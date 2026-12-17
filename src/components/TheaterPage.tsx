@@ -19,7 +19,7 @@ interface Props {
   onSeen: (p: SeenPick) => void
 }
 
-export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMovePin, onEdit, onLogHere, showtimes, onSeen }: Props) {
+export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit, onLogHere, showtimes, onSeen }: Props) {
   const { t } = useI18n()
   const list = screenings.filter((s) => s.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
   const rated = list.filter((s) => s.rating)
@@ -47,7 +47,7 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMoveP
   return (
     <div className="stack theater">
       <button className="back" onClick={onBack}>{t.theater.back}</button>
-      <Hero theater={th} posters={prog?.films.flatMap((f) => (f.poster ? [f.poster] : [])) ?? []}>
+      <Hero theater={th}>
         <span className="hero-facts">{facts}</span>
         <h1>{th.name}</h1>
         <span className="hero-address">{th.address}</span>
@@ -65,9 +65,8 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMoveP
         <div className="tile"><b>{avg}</b><span>{t.theater.avg}</span></div>
         <div className="tile"><b className="small">{list.length ? fmtDate(list[list.length - 1].date, t) : '–'}</b><span>{t.theater.first}</span></div>
       </div>
-      <div className="actions">
+      <div className="actions single">
         <button className="btn" onClick={onLogHere}>{t.theater.logHere}</button>
-        <button className="btn ghost" onClick={onMovePin}>{t.theater.movePin}</button>
       </div>
       {prog && prog.films.length > 0 && <Programme films={prog.films} url={prog.url} seenTitles={seenTitles} onSeen={onSeen} />}
       {!(prog && prog.films.length > 0) && th.programmeUrl && (
