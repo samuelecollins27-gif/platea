@@ -10,25 +10,28 @@ interface Props {
   usedScreens: Map<string, string[]>
   existing?: Screening
   defaultTheaterId?: string
+  /** fields filled in advance, e.g. from the cinema's programme */
+  prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'poster'>>
   onSave: (s: Omit<Screening, 'id' | 'source'>) => void
   onDelete?: () => void
   onCancel?: () => void
 }
 
-export function LogView({ theaters, usedScreens, existing, defaultTheaterId, onSave, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, defaultTheaterId, prefill, onSave, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const [d, setD] = useState({
-    title: existing?.title ?? '',
+    title: existing?.title ?? prefill?.title ?? '',
     year: existing?.year ? String(existing.year) : '',
-    date: existing?.date ?? todayISO(),
+    date: existing?.date ?? prefill?.date ?? todayISO(),
     theaterId: existing?.theaterId ?? defaultTheaterId ?? sorted[0]?.id ?? '',
-    format: existing?.format ?? 'Digital',
+    format: existing?.format ?? prefill?.format ?? 'Digital',
     seat: existing?.seat ?? '',
     screen: existing?.screen ?? '',
     rating: existing?.rating ?? 0,
     note: existing?.note ?? '',
   })
+  const poster = existing?.poster ?? prefill?.poster
   const [error, setError] = useState('')
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
   const theater = theaters.find((x) => x.id === d.theaterId)
@@ -58,6 +61,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, onS
       note: d.note.trim() || undefined,
       rewatch: existing?.rewatch,
       letterboxdUri: existing?.letterboxdUri,
+      poster: d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined,
     })
   }
 
@@ -65,7 +69,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, onS
     <form className="stack" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
-      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined }} theaterName={theater?.name.toUpperCase()} />
+      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined, poster: d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
       <label className="field">{t.log.film}
         <input className="fld" value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={t.log.filmPlaceholder} />
       </label>

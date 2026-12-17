@@ -2,13 +2,18 @@ import type { Theater } from '../types'
 import { useI18n } from '../i18n'
 
 /** The cinema's picture: your own photo, else a freely licensed one, else a marquee-style cover with its name. */
-export function Hero({ theater: th, children }: { theater: Theater; children?: React.ReactNode }) {
+export function Hero({ theater: th, posters = [], children }: { theater: Theater; posters?: string[]; children?: React.ReactNode }) {
   const { t } = useI18n()
   const src = th.userPhoto ?? th.photo?.url
+  const collage = !src && posters.length >= 3
   return (
-    <figure className={`hero${src ? '' : ' marquee'}`}>
+    <figure className={`hero${src ? '' : collage ? ' collage' : ' marquee'}`}>
       {src ? (
         <img src={src} alt="" loading="lazy" decoding="async" />
+      ) : collage ? (
+        <div className="collage-art" aria-hidden="true">
+          {posters.slice(0, 8).map((p) => <img key={p} src={p} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />)}
+        </div>
       ) : (
         <div className="marquee-art" aria-hidden="true">
           <span>{th.name}</span>

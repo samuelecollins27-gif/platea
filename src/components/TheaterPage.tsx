@@ -4,6 +4,8 @@ import { fmtDate, fmtDecimal, useI18n } from '../i18n'
 import { compressPhoto } from '../lib/photo'
 import { Stub } from './Stub'
 import { Hero } from './Hero'
+import { Programme, type SeenPick } from './Programme'
+import type { Showtimes } from '../lib/showtimes'
 
 interface Props {
   theater: Theater
@@ -13,9 +15,11 @@ interface Props {
   onMovePin: () => void
   onEdit: (id: string) => void
   onLogHere: () => void
+  showtimes: Showtimes | null
+  onSeen: (p: SeenPick) => void
 }
 
-export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMovePin, onEdit, onLogHere }: Props) {
+export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMovePin, onEdit, onLogHere, showtimes, onSeen }: Props) {
   const { t } = useI18n()
   const list = screenings.filter((s) => s.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
   const rated = list.filter((s) => s.rating)
@@ -35,12 +39,14 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMoveP
     }
   }
 
+  const prog = showtimes?.cinemas[th.id]
+  const seenTitles = new Set(list.map((s) => s.title.toLowerCase()))
   const facts = [th.area, th.screens ? t.theater.screens(th.screens) : null, th.seasonal ? t.summerOnly : null].filter(Boolean).join(' · ')
 
   return (
     <div className="stack theater">
       <button className="back" onClick={onBack}>{t.theater.back}</button>
-      <Hero theater={th}>
+      <Hero theater={th} posters={prog?.films.flatMap((f) => (f.poster ? [f.poster] : [])) ?? []}>
         <span className="hero-facts">{facts}</span>
         <h1>{th.name}</h1>
         <span className="hero-address">{th.address}</span>
@@ -62,6 +68,7 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMoveP
         <button className="btn" onClick={onLogHere}>{t.theater.logHere}</button>
         <button className="btn ghost" onClick={onMovePin}>{t.theater.movePin}</button>
       </div>
+      {prog && prog.films.length > 0 && <Programme films={prog.films} url={prog.url} seenTitles={seenTitles} onSeen={onSeen} />}
       <label className="card">
         <span className="label">{t.theater.notes}</span>
         <textarea
