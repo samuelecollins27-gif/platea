@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FORMATS, type Screening, type Theater } from '../types'
 import { todayISO } from '../lib/format'
+import { useI18n } from '../i18n'
 import { Stub } from './Stub'
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete, onCancel }: Props) {
+  const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const [d, setD] = useState({
     title: existing?.title ?? '',
@@ -26,7 +28,7 @@ export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete
   })
   const [error, setError] = useState('')
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
-  const theater = theaters.find((t) => t.id === d.theaterId)
+  const theater = theaters.find((x) => x.id === d.theaterId)
 
   function rate(n: number) {
     // tap a star to set it; tap the same star again for a half star; again to clear
@@ -35,7 +37,7 @@ export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!d.title.trim()) { setError('Give the film a title first.'); return }
+    if (!d.title.trim()) { setError(t.log.needTitle); return }
     const year = Number(d.year)
     onSave({
       title: d.title.trim(),
@@ -53,53 +55,53 @@ export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete
 
   return (
     <form className="stack" onSubmit={submit}>
-      {onCancel && <button type="button" className="back" onClick={onCancel}>‹ Back</button>}
-      <h1>{existing ? 'Edit screening' : 'Log a screening'}</h1>
+      {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
+      <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
       <Stub screening={{ ...d, year: Number(d.year) || undefined }} theaterName={theater?.name.toUpperCase()} />
-      <label className="field">Film
-        <input className="fld" value={d.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Sentimental Value" />
+      <label className="field">{t.log.film}
+        <input className="fld" value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={t.log.filmPlaceholder} />
       </label>
       <div className="grid2">
-        <label className="field">Date
+        <label className="field">{t.log.date}
           <input className="fld" type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required />
         </label>
-        <label className="field">Year of film
+        <label className="field">{t.log.year}
           <input className="fld" inputMode="numeric" value={d.year} onChange={(e) => set('year', e.target.value)} placeholder="2025" />
         </label>
       </div>
       <div className="grid2">
-        <label className="field">Cinema
+        <label className="field">{t.log.cinema}
           <select className="fld" value={d.theaterId} onChange={(e) => set('theaterId', e.target.value)}>
-            {existing && <option value="">Not placed yet</option>}
-            {sorted.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {existing && <option value="">{t.log.notPlaced}</option>}
+            {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
-        <label className="field">Seat
+        <label className="field">{t.log.seat}
           <input className="fld" value={d.seat} onChange={(e) => set('seat', e.target.value)} placeholder="F7" />
         </label>
       </div>
       <fieldset className="field">
-        <legend>Format</legend>
+        <legend>{t.log.format}</legend>
         <div className="pills">
           {FORMATS.map((f) => (
-            <button type="button" key={f} className={`pill${d.format === f ? ' on' : ''}`} aria-pressed={d.format === f} onClick={() => set('format', f)}>{f}</button>
+            <button type="button" key={f} className={`pill${d.format === f ? ' on' : ''}`} aria-pressed={d.format === f} onClick={() => set('format', f)}>{t.formats[f]}</button>
           ))}
         </div>
       </fieldset>
       <fieldset className="field">
-        <legend>Rating <span className="hint">(tap again for a half star)</span></legend>
+        <legend>{t.log.rating} <span className="hint">{t.log.ratingHint}</span></legend>
         <div className="stars">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button type="button" key={n} aria-label={`${n} stars`} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
+            <button type="button" key={n} aria-label={t.log.starAria(n)} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
           ))}
         </div>
       </fieldset>
-      <label className="field">Note
-        <textarea className="fld" rows={2} value={d.note} onChange={(e) => set('note', e.target.value)} placeholder="Who you went with, the crowd, the projection…" />
+      <label className="field">{t.log.note}
+        <textarea className="fld" rows={2} value={d.note} onChange={(e) => set('note', e.target.value)} placeholder={t.log.notePlaceholder} />
       </label>
       {error && <div className="banner error">{error}</div>}
-      <button type="submit" className="btn big">{existing ? 'Save changes' : 'Tear the stub, save it'}</button>
-      {onDelete && <button type="button" className="link danger" onClick={onDelete}>Delete this screening</button>}
+      <button type="submit" className="btn big">{existing ? t.log.saveEdit : t.log.save}</button>
+      {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
     </form>
   )
 }
