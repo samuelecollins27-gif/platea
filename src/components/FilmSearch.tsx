@@ -88,6 +88,7 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
               {f.year && <span className="film-hit-year">{f.year}</span>}
             </li>
           ))}
+          <li className="film-hits-credit" aria-hidden="true">Dati e locandine da TMDB</li>
         </ul>
       )}
     </div>
