@@ -22,6 +22,8 @@ export const BRESCIA_THEATERS: Theater[] = [
   { id: 'sereno', name: 'Cinema Sereno', city: 'Brescia', area: 'Villaggio Sereno', address: 'Traversa XII 158', lat: 45.51058, lon: 10.18694, screens: 1 },
   { id: 'arena', name: 'Arena Castello', city: 'Brescia', area: 'Castello', address: 'Castello di Brescia', lat: 45.54269, lon: 10.22505, seasonal: true, screens: 1,
     photo: commons('Brescia_Castello_fortificazioni_ingresso_500esco.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Castello di Brescia') },
+  { id: 'moca', name: 'MO.CA', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53519, lon: 10.22295,
+    photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
   { id: 'moretto-stelle', name: 'Moretto sotto le stelle', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53513, lon: 10.22307, seasonal: true, screens: 1,
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
 ]

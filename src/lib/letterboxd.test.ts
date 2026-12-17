@@ -69,7 +69,7 @@ describe('emoji + cinema name tags (📽️ oz)', () => {
 `
   const r = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, [], id)
   it('keeps them and places each in its cinema', () => {
-    expect(r.kept.map((s) => s.theaterId)).toEqual(['oz', 'moretto', 'moretto-stelle', 'eden', null, 'sociale'])
+    expect(r.kept.map((s) => s.theaterId)).toEqual(['oz', 'moretto', 'moca', 'eden', null, 'sociale'])
     expect(r.kept[1].format).toBe('VO')
     expect(r.unknownCinemas).toEqual(['arcadia'])
   })
@@ -77,6 +77,6 @@ describe('emoji + cinema name tags (📽️ oz)', () => {
     const before = r.kept.map((s) => ({ ...s, theaterId: null }))
     const again = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, before, id)
     expect(again.kept).toHaveLength(0)
-    expect(again.placements.map((p) => p.theaterId)).toEqual(['oz', 'moretto', 'moretto-stelle', 'eden', 'sociale'])
+    expect(again.placements.map((p) => p.theaterId)).toEqual(['oz', 'moretto', 'moca', 'eden', 'sociale'])
   })
 })
