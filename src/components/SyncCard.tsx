@@ -32,7 +32,7 @@ export function SyncCard({ sync }: { sync: Sync }) {
           <button className="btn" disabled={busy}>{t.sync.signIn}</button>
         </form>
       )}
-      {sync.error && <div className="banner error">{sync.error === 'wrongPassword' ? t.sync.wrongPassword : sync.error}</div>}
+      {sync.error && <div className="banner error">{sync.error === 'wrongPassword' ? t.sync.wrongPassword : sync.error === 'noTable' ? t.sync.noTable : sync.error}</div>}
     </div>
   )
 }
