@@ -1,7 +1,7 @@
 import type { Theater } from '../types'
 import plans from '../data/seatmaps.json'
 
-/** A screen's seating: rows lettered from the front (A), seats numbered from the left. */
+/** A screen's seating (made-up grid): rows lettered from the front (A), seats numbered from the left. */
 export interface Layout { rows: number; seats: number }
 
 export const DEFAULT_LAYOUT: Layout = { rows: 12, seats: 16 }
