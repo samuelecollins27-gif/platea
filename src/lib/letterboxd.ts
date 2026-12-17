@@ -12,7 +12,7 @@ export interface ImportReport {
   /** most used tags in the file, to help when nothing matched */
   topTags: string[]
   /** films imported earlier and still unplaced that a cinema tag now places */
-  placements: { id: string; theaterId: string }[]
+  placements: { id: string; theaterId: string | null; tags: string[] }[]
   /** cinema names from tags like "📽️ arcadia" that match no known cinema */
   unknownCinemas: string[]
 }
@@ -39,6 +39,20 @@ export function cinemaNameFromTag(tag: string): string | null {
   if (m) return m[2].trim()
   if (tag.startsWith(TAG_PREFIX)) return tag.slice(TAG_PREFIX.length)
   return null
+}
+
+/** For films not yet placed, finds their cinema from the saved tags (e.g. after a cinema is added). */
+export function placeFromTags(screenings: Screening[], theaters: Theater[]): { id: string; theaterId: string }[] {
+  const out: { id: string; theaterId: string }[] = []
+  for (const s of screenings) {
+    if (s.theaterId || !s.tags) continue
+    for (const t of s.tags) {
+      const name = cinemaNameFromTag(t)
+      const id = name ? resolveCinema(name, theaters) : null
+      if (id) { out.push({ id: s.id, theaterId: id }); break }
+    }
+  }
+  return out
 }
 
 /** Finds a cinema by id, name or alias: "oz", "moretto", "mo.ca", "nuovo-eden"… */
@@ -124,7 +138,7 @@ export function importDiary(
     if (known.has(key)) {
       duplicates++
       const prev = unplacedByKey.get(key)
-      if (prev && theaterId) { placements.push({ id: prev, theaterId }); unplacedByKey.delete(key) }
+      if (prev) { placements.push({ id: prev, theaterId, tags }); unplacedByKey.delete(key) }
       continue
     }
     known.add(key)
@@ -141,6 +155,7 @@ export function importDiary(
       rating: Number.isFinite(rating) && rating > 0 ? rating : undefined,
       rewatch: iRewatch >= 0 ? row[iRewatch]?.trim().toLowerCase() === 'yes' : undefined,
       letterboxdUri,
+      tags,
       source: 'letterboxd',
     })
   }

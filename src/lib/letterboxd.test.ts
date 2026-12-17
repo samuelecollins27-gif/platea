@@ -77,6 +77,6 @@ describe('emoji + cinema name tags (📽️ oz)', () => {
     const before = r.kept.map((s) => ({ ...s, theaterId: null }))
     const again = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, before, id)
     expect(again.kept).toHaveLength(0)
-    expect(again.placements.map((p) => p.theaterId)).toEqual(['oz', 'moretto', 'moca', 'eden', 'sociale'])
+    expect(again.placements.map((p) => p.theaterId)).toEqual(['oz', 'moretto', 'moca', 'eden', null, 'sociale'])
   })
 })

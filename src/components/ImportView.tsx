@@ -7,13 +7,14 @@ interface Props {
   theaters: Theater[]
   screenings: Screening[]
   onImported: (s: Screening[]) => void
-  onPlace: (id: string, theaterId: string, quiet?: boolean) => void
+  onPlace: (id: string, theaterId: string) => void
+  onPatch: (id: string, patch: Partial<Screening>) => void
   onPlaceMany: (ids: string[], theaterId: string) => void
   onIgnore: (id: string) => void
   onAddCinema: () => void
 }
 
-export function ImportView({ theaters, screenings, onImported, onPlace, onPlaceMany, onIgnore, onAddCinema }: Props) {
+export function ImportView({ theaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onAddCinema }: Props) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
@@ -48,7 +49,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPlaceM
       const { csv, name } = await readDiaryFile(file)
       const r = importDiary(csv, name, theaters, screenings)
       onImported(r.kept)
-      if (r.placements.length) for (const p of r.placements) onPlace(p.id, p.theaterId, true)
+      for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
       setReport({ ...r, kept: r.kept.length })
     } catch (err) {
       setReport(null)
@@ -84,7 +85,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPlaceM
           <div>{t.import.read(report.total)}</div>
           <div className="amber">{t.import.added(report.kept)}</div>
           <div>{t.import.auto(report.autoPlaced)}</div>
-          {report.placements.length > 0 && <div className="amber">{t.import.nowPlaced(report.placements.length)}</div>}
+          {report.placements.some((p) => p.theaterId) && <div className="amber">{t.import.nowPlaced(report.placements.filter((p) => p.theaterId).length)}</div>}
           {report.unknownCinemas.length > 0 && <div className="hi">{t.import.unknownCinemas(report.unknownCinemas.join(', '))}</div>}
           <div>{t.import.skipped(report.notCinema, report.duplicates)}</div>
           {report.kept === 0 && report.duplicates === 0 && report.topTags.length > 0 && (

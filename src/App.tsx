@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore, emptyData } from './lib/store'
 import { slugify } from './lib/format'
 import { useI18n } from './i18n'
@@ -11,6 +11,7 @@ import { StatsView } from './components/StatsView'
 import { BackupView } from './components/BackupView'
 import { useShowtimes, formatFromVersion } from './lib/showtimes'
 import { useSync } from './lib/sync'
+import { placeFromTags } from './lib/letterboxd'
 import type { Screening } from './types'
 
 type View =
@@ -38,6 +39,10 @@ export default function App() {
   const [toast, setToast] = useState('')
   const showtimes = useShowtimes()
   const sync = useSync(data, dispatch)
+  // films waiting for a cinema whose tag now matches one (e.g. a cinema added later)
+  useEffect(() => {
+    for (const p of placeFromTags(data.screenings, data.theaters)) dispatch({ type: 'updateScreening', id: p.id, patch: { theaterId: p.theaterId } })
+  }, [data.screenings, data.theaters, dispatch])
 
   const go = (v: View) => { setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
   const usedScreens = useMemo(() => {
@@ -115,9 +120,10 @@ export default function App() {
           theaters={data.theaters}
           screenings={data.screenings}
           onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
-          onPlace={(id, theaterId, quiet) => {
+          onPatch={(id, patch) => dispatch({ type: 'updateScreening', id, patch })}
+          onPlace={(id, theaterId) => {
             dispatch({ type: 'updateScreening', id, patch: { theaterId } })
-            if (!quiet) setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
+            setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
           }}
           onPlaceMany={(ids, theaterId) => {
             for (const id of ids) dispatch({ type: 'updateScreening', id, patch: { theaterId } })
