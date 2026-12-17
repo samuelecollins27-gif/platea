@@ -13,7 +13,7 @@ const client: SupabaseClient | null = SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'platea:auth' } })
   : null
 
-export type SyncStatus = 'off' | 'signedOut' | 'codeSent' | 'syncing' | 'synced' | 'error'
+export type SyncStatus = 'off' | 'signedOut' | 'confirm' | 'syncing' | 'synced' | 'error'
 
 const canon = (d: AppData) => JSON.stringify(mergeData(d, { version: 1, theaters: [], screenings: [] }))
 
@@ -92,25 +92,22 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     return () => clearTimeout(t)
   }, [data, userId, syncNow])
 
-  async function sendCode(addr: string) {
+  /** Signs in; if there is no account for this email yet, creates it. */
+  async function signIn(addr: string, password: string) {
     if (!client) return
     setError('')
-    const { error: e } = await client.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } })
-    if (e) { setError(e.message); return false }
-    setStatus('codeSent')
-    return true
-  }
-  async function verifyCode(addr: string, code: string) {
-    if (!client) return
-    setError('')
-    const { error: e } = await client.auth.verifyOtp({ email: addr, token: code.trim(), type: 'email' })
-    if (e) { setError(e.message); return false }
+    const r = await client.auth.signInWithPassword({ email: addr, password })
+    if (!r.error) return true
+    if (!/invalid login credentials/i.test(r.error.message)) { setError(r.error.message); return false }
+    const up = await client.auth.signUp({ email: addr, password, options: { emailRedirectTo: location.origin + location.pathname } })
+    if (up.error) { setError(/already registered/i.test(up.error.message) ? 'wrongPassword' : up.error.message); return false }
+    if (!up.data.session) setStatus('confirm')
     return true
   }
   async function signOut() {
     await client?.auth.signOut()
     setStatus('signedOut')
   }
-  return { enabled: !!client, email, status, lastSync, error, sendCode, verifyCode, signOut, syncNow }
+  return { enabled: !!client, email, status, lastSync, error, signIn, signOut, syncNow }
 }
 export type Sync = ReturnType<typeof useSync>
