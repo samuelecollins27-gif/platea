@@ -6,6 +6,8 @@ import { Stub } from './Stub'
 
 interface Props {
   theaters: Theater[]
+  /** screens already used at each cinema, offered as quick picks */
+  usedScreens: Map<string, string[]>
   existing?: Screening
   defaultTheaterId?: string
   onSave: (s: Omit<Screening, 'id' | 'source'>) => void
@@ -13,7 +15,7 @@ interface Props {
   onCancel?: () => void
 }
 
-export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, defaultTheaterId, onSave, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const [d, setD] = useState({
@@ -23,12 +25,17 @@ export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete
     theaterId: existing?.theaterId ?? defaultTheaterId ?? sorted[0]?.id ?? '',
     format: existing?.format ?? 'Digital',
     seat: existing?.seat ?? '',
+    screen: existing?.screen ?? '',
     rating: existing?.rating ?? 0,
     note: existing?.note ?? '',
   })
   const [error, setError] = useState('')
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
   const theater = theaters.find((x) => x.id === d.theaterId)
+  const screenOptions = [...new Set([
+    ...Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1)),
+    ...(usedScreens.get(d.theaterId) ?? []),
+  ])]
 
   function rate(n: number) {
     // tap a star to set it; tap the same star again for a half star; again to clear
@@ -46,6 +53,7 @@ export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete
       theaterId: d.theaterId || null,
       format: d.format,
       seat: d.seat.trim() || undefined,
+      screen: d.screen.trim() || undefined,
       rating: d.rating || undefined,
       note: d.note.trim() || undefined,
       rewatch: existing?.rewatch,
@@ -57,7 +65,7 @@ export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete
     <form className="stack" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
-      <Stub screening={{ ...d, year: Number(d.year) || undefined }} theaterName={theater?.name.toUpperCase()} />
+      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined }} theaterName={theater?.name.toUpperCase()} />
       <label className="field">{t.log.film}
         <input className="fld" value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={t.log.filmPlaceholder} />
       </label>
@@ -80,6 +88,17 @@ export function LogView({ theaters, existing, defaultTheaterId, onSave, onDelete
           <input className="fld" value={d.seat} onChange={(e) => set('seat', e.target.value)} placeholder="F7" />
         </label>
       </div>
+      {(screenOptions.length > 0 || theater?.screens !== 1) && (
+        <fieldset className="field">
+          <legend>{t.log.screen}</legend>
+          <div className="pills">
+            {screenOptions.map((name) => (
+              <button type="button" key={name} className={`pill${d.screen === name ? ' on' : ''}`} aria-pressed={d.screen === name} onClick={() => set('screen', d.screen === name ? '' : name)}>{name}</button>
+            ))}
+            <input className="fld pill-input" value={screenOptions.includes(d.screen) ? '' : d.screen} onChange={(e) => set('screen', e.target.value)} placeholder={t.log.otherScreen} aria-label={t.log.otherScreen} />
+          </div>
+        </fieldset>
+      )}
       <fieldset className="field">
         <legend>{t.log.format}</legend>
         <div className="pills">

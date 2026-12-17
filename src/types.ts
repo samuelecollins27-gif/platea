@@ -15,6 +15,12 @@ export interface Theater {
   seasonal?: boolean
   /** true once the user has moved the pin themselves; built-in positions then stop updating */
   moved?: boolean
+  /** a freely licensed photo (Wikimedia Commons), shown with its credit */
+  photo?: { url: string; credit: string; license: string; page: string; caption?: string }
+  /** the user's own photo, a compressed JPEG data URL kept on the device */
+  userPhoto?: string
+  /** number of screens (sale), when known */
+  screens?: number
   /** the user's own notes about the venue */
   note?: string
 }
@@ -28,6 +34,8 @@ export interface Screening {
   theaterId: string | null
   format: Format
   seat?: string
+  /** the screen / room, e.g. "Sala 2" */
+  screen?: string
   /** 0.5 to 5, in half stars */
   rating?: number
   note?: string
