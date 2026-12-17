@@ -57,3 +57,26 @@ describe('importDiary', () => {
     expect(() => importDiary('Date,Name,Year\n2026-01-01,X,2020', 'watched.csv', [], [], id)).toThrow(ImportError)
   })
 })
+
+describe('emoji + cinema name tags (📽️ oz)', () => {
+  const SAM = `Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date
+2026-01-02,One,2025,https://boxd.it/b1,4,,"📽️ oz, with friends",2026-01-02
+2026-01-03,Two,2025,https://boxd.it/b2,4,,"📽️ moretto, o.v.",2026-01-03
+2026-01-04,Three,2025,https://boxd.it/b3,4,,"📽️ mo.ca",2026-01-04
+2026-01-05,Four,2025,https://boxd.it/b4,4,,"📽️ eden",2026-01-05
+2026-01-06,Five,2025,https://boxd.it/b5,4,,"📽️ arcadia",2026-01-06
+2026-01-07,Six,2025,https://boxd.it/b6,4,,"📽️, 📽️ sociale",2026-01-07
+`
+  const r = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, [], id)
+  it('keeps them and places each in its cinema', () => {
+    expect(r.kept.map((s) => s.theaterId)).toEqual(['oz', 'moretto', 'moretto-stelle', 'eden', null, 'sociale'])
+    expect(r.kept[1].format).toBe('VO')
+    expect(r.unknownCinemas).toEqual(['arcadia'])
+  })
+  it('places films imported earlier without a cinema', () => {
+    const before = r.kept.map((s) => ({ ...s, theaterId: null }))
+    const again = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, before, id)
+    expect(again.kept).toHaveLength(0)
+    expect(again.placements.map((p) => p.theaterId)).toEqual(['oz', 'moretto', 'moretto-stelle', 'eden', 'sociale'])
+  })
+})
