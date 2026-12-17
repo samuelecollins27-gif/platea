@@ -23,6 +23,8 @@ export interface Theater {
   userPhoto?: string
   /** number of screens (sale), when known */
   screens?: number
+  /** seating per screen (key: screen name in lower case, '' = the only screen) */
+  layouts?: Record<string, { rows: number; seats: number }>
   /** the user's own notes about the venue */
   note?: string
   /** last change, ms since epoch (for syncing between devices) */

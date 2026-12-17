@@ -3,6 +3,9 @@ import { fmtDate, stars, useI18n } from '../i18n'
 import { formatLabels } from '../lib/format'
 import { useFilmInfo } from '../lib/filmInfo'
 import { Poster } from './Poster'
+import { SeatView } from './SeatView'
+import { SeatMap } from './SeatMap'
+import { layoutFor, parseSeat } from '../lib/seats'
 
 interface Props {
   screening: Screening
@@ -41,6 +44,16 @@ export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpe
           {info?.wikiUrl && <a href={info.wikiUrl} target="_blank" rel="noreferrer">Wikipedia</a>}
         </div>
       </div>
+      {parseSeat(s.seat) && (() => {
+        const layout = layoutFor(theater(s.theaterId), s.screen)
+        return (
+          <section className="stack tight">
+            <h2 className="label">{t.seats.title}</h2>
+            <SeatView seat={s.seat!} layout={layout} poster={s.poster ?? info?.poster} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
+            <SeatMap layout={layout} seat={s.seat} />
+          </section>
+        )
+      })()}
       <h2 className="label">{others.length > 1 ? t.film.seenTimes(others.length) : t.film.yourScreening}</h2>
       {others.map((o) => {
         const th = theater(o.theaterId)

@@ -143,6 +143,10 @@ export default function App() {
           prefill={view.prefill}
           theaters={data.theaters}
           usedScreens={usedScreens}
+          onLayout={(theaterId, screen, l) => {
+            const th = data.theaters.find((x) => x.id === theaterId)
+            dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
+          }}
           defaultTheaterId={view.theaterId ?? lastTheaterId}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
@@ -160,6 +164,10 @@ export default function App() {
           key={s.id}
           theaters={data.theaters}
           usedScreens={usedScreens}
+          onLayout={(theaterId, screen, l) => {
+            const th = data.theaters.find((x) => x.id === theaterId)
+            dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
+          }}
           existing={s}
           onCancel={back}
           onSave={(patch) => {

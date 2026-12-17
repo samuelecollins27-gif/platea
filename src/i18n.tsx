@@ -7,6 +7,21 @@ const LANG_KEY = 'platea:lang'
 
 const it = {
   locale: 'it-IT',
+  seats: {
+    screen: 'SCHERMO',
+    pick: 'Scegli sulla pianta',
+    hide: 'Chiudi la pianta',
+    editLayout: 'Sistema la pianta di questa sala',
+    doneLayout: 'Fatto',
+    rows: 'File',
+    perRow: 'Posti per fila',
+    layoutHint: 'Conta file e posti la prossima volta che sei in sala: la pianta resta salvata per questa sala.',
+    title: 'Da dove l’hai visto',
+    seat: (s: string) => `Posto ${s}`,
+    front: 'nelle prime file', middle: 'a metà sala', back: 'in fondo',
+    centre: 'al centro', left: 'a sinistra', right: 'a destra',
+    viewAria: (s: string) => `Lo schermo visto dal posto ${s}`,
+  },
   film: {
     back: '‹ Indietro',
     by: (names: string) => `Regia di ${names}`,
@@ -215,6 +230,21 @@ export type Dict = typeof it
 
 const en: Dict = {
   locale: 'en-GB',
+  seats: {
+    screen: 'SCREEN',
+    pick: 'Pick on the seat map',
+    hide: 'Close the seat map',
+    editLayout: 'Fix this screen’s seat map',
+    doneLayout: 'Done',
+    rows: 'Rows',
+    perRow: 'Seats per row',
+    layoutHint: 'Count rows and seats next time you’re there: the map is saved for this screen.',
+    title: 'Where you sat',
+    seat: (s) => `Seat ${s}`,
+    front: 'near the front', middle: 'mid-house', back: 'at the back',
+    centre: 'centre', left: 'left side', right: 'right side',
+    viewAria: (s) => `The screen seen from seat ${s}`,
+  },
   film: {
     back: '‹ Back',
     by: (names) => `Directed by ${names}`,
