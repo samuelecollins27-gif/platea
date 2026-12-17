@@ -22,3 +22,6 @@ create policy "update own diary" on public.diaries
   for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "delete own diary" on public.diaries
   for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- New Supabase projects no longer expose new tables to the API by default: let signed-in users reach it.
+grant select, insert, update, delete on public.diaries to authenticated;
