@@ -2,10 +2,13 @@ import type { Screening, Theater } from '../types'
 import type { PickMode } from './CinemaMap'
 import { fmtDate, useI18n } from '../i18n'
 import { Thumb } from './Hero'
+import { todayISO } from '../lib/format'
+import type { Showtimes } from '../lib/showtimes'
 
 interface Props {
   theaters: Theater[]
   screenings: Screening[]
+  showtimes: Showtimes | null
   pickMode: PickMode
   onOpenTheater: (id: string) => void
   onStartAdd: () => void
@@ -23,6 +26,9 @@ export function HomePanel(p: Props) {
   const placed = p.screenings.length - unplaced
   const visited = p.theaters.filter((x) => byTheater.has(x.id)).sort((a, b) => byTheater.get(b.id)!.length - byTheater.get(a.id)!.length)
   const notYet = p.theaters.filter((x) => !byTheater.has(x.id))
+  const today = todayISO()
+  const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
+  const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
   const [films, filmsWord, cinemas, cinemasWord] = t.home.summary(placed, visited.length, p.theaters.length)
 
   return (
@@ -58,6 +64,7 @@ export function HomePanel(p: Props) {
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}</span>
+            {nowOn(x.id)}
           </span>
         </button>
       ))}
@@ -69,6 +76,7 @@ export function HomePanel(p: Props) {
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}</span>
+            {nowOn(x.id)}
           </span>
         </button>
       ))}

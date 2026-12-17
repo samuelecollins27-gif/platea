@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # refresh the cinemas' programme twice a day (05:15 and 13:15 Italian winter time)
+    - cron: '15 4,12 * * *'
 
 permissions:
   contents: read
@@ -25,6 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Fetch this week's programme
+        run: node scripts/fetch-showtimes.mjs
+        continue-on-error: true
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

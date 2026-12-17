@@ -1,0 +1,88 @@
+import { useMemo, useState } from 'react'
+import { useI18n } from '../i18n'
+import { niceTitle, type ProgrammeFilm } from '../lib/showtimes'
+import { todayISO } from '../lib/format'
+import { Poster } from './Poster'
+
+export interface SeenPick { title: string; date: string; poster?: string; version?: string }
+
+interface Props {
+  films: ProgrammeFilm[]
+  url: string
+  seenTitles: Set<string>
+  onSeen: (p: SeenPick) => void
+}
+
+/** What's on at this cinema, day by day, with a button to log a film you've just seen. */
+export function Programme({ films, url, seenTitles, onSeen }: Props) {
+  const { t } = useI18n()
+  const today = todayISO()
+  const days = useMemo(() => [...new Set(films.flatMap((f) => f.shows.map((s) => s.d)))].filter((d) => d >= today).sort().slice(0, 7), [films, today])
+  const [day, setDay] = useState(days[0] ?? today)
+  const [open, setOpen] = useState<string | null>(null)
+  const list = films
+    .map((f) => ({ f, shows: f.shows.filter((s) => s.d === day) }))
+    .filter((x) => x.shows.length)
+  if (!days.length) return null
+
+  return (
+    <section className="programme">
+      <div className="prog-head">
+        <h2 className="label">{t.prog.title}</h2>
+        <a className="sub small" href={url} target="_blank" rel="noreferrer">{t.prog.source}</a>
+      </div>
+      <div className="day-strip" role="tablist">
+        {days.map((d) => (
+          <button key={d} role="tab" aria-selected={d === day} className={`day${d === day ? ' on' : ''}`} onClick={() => { setDay(d); setOpen(null) }}>
+            <span>{dayLabel(d, today, t)}</span>
+            <b>{Number(d.slice(8))}</b>
+          </button>
+        ))}
+      </div>
+      <div key={day} className="prog-list screen-enter">
+        {list.map(({ f, shows }) => {
+          const title = niceTitle(f.title)
+          const isOpen = open === f.title
+          const seen = seenTitles.has(f.title.toLowerCase())
+          const versions = [...new Set(shows.map((s) => s.v ?? ''))]
+          return (
+            <article key={f.title} className={`prog-film${isOpen ? ' open' : ''}`}>
+              <button className="prog-main" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.title)}>
+                <Poster title={title} src={f.poster} className="sm" />
+                <span className="prog-info">
+                  <span className="prog-title">{title}{seen && <span className="seen-dot" title={t.prog.seen}>✓</span>}</span>
+                  <span className="prog-meta">{[f.genre?.split(',')[0], f.runtime ? `${f.runtime}′` : null, f.director].filter(Boolean).join(' · ')}</span>
+                  <span className="prog-times">
+                    {shows.slice(0, 6).map((s, i) => <span key={i} className={`time${s.v ? ' alt' : ''}`}>{s.t}</span>)}
+                    {shows.length > 6 && <span className="time more">+{shows.length - 6}</span>}
+                  </span>
+                </span>
+              </button>
+              {isOpen && (
+                <div className="prog-more">
+                  {versions.map((v) => (
+                    <div key={v} className="prog-version">
+                      <span className="sub small">{v ? niceTitle(v) : t.prog.standard}</span>
+                      <span className="prog-times">{shows.filter((s) => (s.v ?? '') === v).map((s, i) => <span key={i} className="time">{s.t}</span>)}</span>
+                    </div>
+                  ))}
+                  <button className="btn" onClick={() => onSeen({ title, date: day <= today ? day : today, poster: f.poster, version: versions.length === 1 ? versions[0] || undefined : undefined })}>
+                    {t.prog.markSeen}
+                  </button>
+                </div>
+              )}
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function dayLabel(d: string, today: string, t: ReturnType<typeof useI18n>['t']): string {
+  const date = new Date(`${d}T12:00:00`)
+  const diff = Math.round((date.getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000)
+  if (diff === 0) return t.prog.today
+  if (diff === 1) return t.prog.tomorrow
+  return t.weekdays[date.getDay()]
+}

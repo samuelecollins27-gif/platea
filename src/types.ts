@@ -41,6 +41,8 @@ export interface Screening {
   note?: string
   rewatch?: boolean
   letterboxdUri?: string
+  /** poster image URL, when we know it (from the cinema's programme) */
+  poster?: string
   source: 'letterboxd' | 'manual'
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { yearStats } from '../lib/stats'
 import { fmtDecimal, useI18n } from '../i18n'
+import { Poster } from './Poster'
 
 export function StatsView({ screenings, theaters }: { screenings: Screening[]; theaters: Theater[] }) {
   const { t } = useI18n()
@@ -9,6 +10,7 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
   const [year, setYear] = useState(years[0] ?? new Date().getFullYear())
   const st = yearStats(year, screenings, theaters)
   const maxM = Math.max(1, ...st.months)
+  const wall = screenings.filter((s) => s.theaterId && s.date.startsWith(String(year))).sort((a, b) => b.date.localeCompare(a.date))
   const maxF = Math.max(1, ...st.formats.map((f) => f.n))
 
   return (
@@ -25,6 +27,14 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
         <div className="tile"><b className="big">{Math.round(st.films * 2.1)}</b><span>{t.stats.hours}</span></div>
         <div className="tile"><b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : '–'}</b><span>{t.stats.avg}</span></div>
       </div>
+      {wall.length > 0 && (
+        <div className="card">
+          <span className="label">{t.stats.wall(year)}</span>
+          <div className="poster-wall">
+            {wall.map((s) => <Poster key={s.id} title={s.title} year={s.year} src={s.poster} />)}
+          </div>
+        </div>
+      )}
       {st.home && (
         <div className="card warm">
           <span className="label">{t.stats.home}</span>

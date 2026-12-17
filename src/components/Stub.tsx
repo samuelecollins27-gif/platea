@@ -1,16 +1,20 @@
 import { fmtDate, stars, useI18n } from '../i18n'
 import type { Screening } from '../types'
+import { Poster } from './Poster'
 
 interface Props {
-  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen'>
+  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen' | 'poster'>
   theaterName?: string
   onClick?: () => void
+  /** look the poster up on Wikipedia when it isn't saved (off while typing a title) */
+  lookup?: boolean
 }
 
-export function Stub({ screening: s, theaterName, onClick }: Props) {
+export function Stub({ screening: s, theaterName, onClick, lookup = true }: Props) {
   const { t } = useI18n()
   const body = (
     <>
+      {s.title ? <Poster title={s.title} year={s.year} src={s.poster} className="stub-poster" lookup={lookup} /> : null}
       <div className="stub-main">
         {theaterName && <div className="stub-venue">{theaterName}</div>}
         <div className="stub-title">{s.title || t.filmTitle}</div>

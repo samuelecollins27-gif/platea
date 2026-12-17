@@ -9,12 +9,14 @@ import { ImportView } from './components/ImportView'
 import { LogView } from './components/LogView'
 import { StatsView } from './components/StatsView'
 import { BackupView } from './components/BackupView'
+import { useShowtimes, formatFromVersion } from './lib/showtimes'
+import type { Screening } from './types'
 
 type View =
   | { name: 'map' }
   | { name: 'theater'; id: string }
   | { name: 'import' }
-  | { name: 'log'; theaterId?: string }
+  | { name: 'log'; theaterId?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'poster'>> }
   | { name: 'edit'; id: string }
   | { name: 'stats' }
   | { name: 'data' }
@@ -33,6 +35,7 @@ export default function App() {
   const [view, setView] = useState<View>({ name: 'map' })
   const [pickMode, setPickMode] = useState<PickMode>(null)
   const [toast, setToast] = useState('')
+  const showtimes = useShowtimes()
 
   const go = (v: View) => { setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
   const usedScreens = useMemo(() => {
@@ -76,6 +79,7 @@ export default function App() {
         <HomePanel
           theaters={data.theaters}
           screenings={data.screenings}
+          showtimes={showtimes}
           pickMode={pickMode}
           onOpenTheater={(id) => go({ name: 'theater', id })}
           onStartAdd={() => setPickMode({ kind: 'add' })}
@@ -97,6 +101,8 @@ export default function App() {
           onMovePin={() => { setPickMode({ kind: 'move', id: th.id }); go({ name: 'map' }) }}
           onEdit={(id) => go({ name: 'edit', id })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
+          showtimes={showtimes}
+          onSeen={(p) => go({ name: 'log', theaterId: th.id, prefill: { title: p.title, date: p.date, poster: p.poster, format: formatFromVersion(p.version) } })}
         />
       ) : null
       break
@@ -118,7 +124,8 @@ export default function App() {
     case 'log':
       screen = (
         <LogView
-          key={view.theaterId ?? 'log'}
+          key={`${view.theaterId ?? 'log'}-${view.prefill?.title ?? ''}`}
+          prefill={view.prefill}
           theaters={data.theaters}
           usedScreens={usedScreens}
           defaultTheaterId={view.theaterId ?? lastTheaterId}
