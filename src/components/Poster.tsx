@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePoster } from '../lib/posters'
 
-/** A film poster, looked up when it scrolls into view. Shows a plain frame until then or if none is found. */
+/** A film poster, looked up when it scrolls into view. Until then, or if none is found, shows a typeset card with the title. */
 export function Poster({ title, year, src, className = '', lookup = true }: { title: string; year?: number; src?: string; className?: string; lookup?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [visible, setVisible] = useState(false)
@@ -17,7 +17,7 @@ export function Poster({ title, year, src, className = '', lookup = true }: { ti
   const failed = !!url && failedUrl === url
   return (
     <span ref={ref} className={`poster ${className}${url && !failed ? ' has' : ''}`} aria-hidden="true">
-      {url && !failed ? <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} /> : <span className="poster-blank">{title.slice(0, 1)}</span>}
+      {url && !failed ? <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} /> : <span className="poster-blank"><b>{title}</b>{year ? <i>{year}</i> : null}</span>}
     </span>
   )
 }
