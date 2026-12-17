@@ -462,11 +462,13 @@ h1, .welcome h1 { font-stretch: 78%; font-variation-settings: 'wdth' 78, 'opsz' 
 .summary { font-size: 18px; color: var(--muted); }
 .summary b { font-stretch: 78%; font-variation-settings: 'wdth' 78, 'opsz' 72; font-size: 34px; color: var(--amber); letter-spacing: -0.3px; }
 
-/* cinemas not yet visited: a quiet list, full contrast, rows split by a hairline instead of boxes */
-.row.quiet { opacity: 1; filter: none; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 2px; min-height: 64px; }
-.row.quiet + .row.quiet { margin-top: -8px; }
+/* cinemas not yet visited: compact, quiet cards */
+.row.quiet { opacity: 1; filter: none; background: #1a1511; border: 1px solid rgba(255, 235, 210, 0.05); border-radius: 12px; padding: 10px 12px; min-height: 64px; gap: 12px;
+  transition: background-color 180ms ease, border-color 180ms ease; }
+.row.quiet + .row.quiet { margin-top: -6px; }
 .row.quiet .row-title { font-weight: 600; }
-.row.quiet:hover, .row.quiet:focus-visible { background: #1b1612; border-color: var(--line); box-shadow: none; }
+.row.quiet:hover, .row.quiet:focus-visible { background: #211a14; border-color: rgba(244, 169, 64, 0.28); box-shadow: none; }
+.panel .search { margin: 2px 0 2px; border-radius: 12px; padding-left: 14px; }
 
 /* neighbourhood chips read as words, not code */
 .chip { font-family: inherit; font-weight: 600; }
@@ -475,15 +477,17 @@ h1, .welcome h1 { font-stretch: 78%; font-variation-settings: 'wdth' 78, 'opsz' 
 
 /* cinema stamps in the Cinema list (CinemaStamp.tsx) */
 .cstamp { flex-shrink: 0; width: 48px; height: 48px; overflow: visible; }
-.cstamp-ink { fill: none; stroke: #8a7e72; stroke-width: 1.8; stroke-dasharray: 3.2 2.6; color: #8a7e72; opacity: 0.7; transition: opacity 160ms ease; }
+.cstamp-ink { fill: none; stroke: rgba(203, 188, 173, 0.35); stroke-width: 1.2; color: #cbbcad; transition: stroke 180ms ease, color 180ms ease; }
+.cstamp-ink .thin { stroke: rgba(203, 188, 173, 0.2); }
 .cstamp-ink .thin { stroke-width: 0.9; }
 .cstamp text { fill: currentColor; stroke: none; font-size: 15px; font-weight: 800; font-stretch: 78%; font-variation-settings: 'wdth' 78, 'opsz' 48; letter-spacing: 0.5px; }
 .cstamp.visited { background: radial-gradient(circle, #2c2117 0%, transparent 72%); }
-.cstamp.visited .cstamp-ink { stroke: var(--amber); color: var(--amber); stroke-dasharray: none; opacity: 1; transform: rotate(-3deg); transform-origin: 24px 24px; }
+.cstamp.visited .cstamp-ink, .cstamp.visited .cstamp-ink .thin { stroke: var(--amber); color: var(--amber); stroke-dasharray: none; opacity: 1; transform: rotate(-3deg); transform-origin: 24px 24px; }
 .cstamp.visited.storico .cstamp-ink { transform: rotate(2.5deg); }
 .cstamp.visited.arena .cstamp-ink { transform: rotate(-2deg); }
-.row:hover .cstamp-ink, .row:focus-visible .cstamp-ink { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .cstamp-ink { transition: none; } }
+.row.quiet:hover .cstamp-ink, .row.quiet:focus-visible .cstamp-ink { stroke: rgba(244, 169, 64, 0.7); color: #f6c47c; }
+.row.quiet:hover .cstamp-ink .thin, .row.quiet:focus-visible .cstamp-ink .thin { stroke: rgba(244, 169, 64, 0.4); }
+@media (prefers-reduced-motion: reduce) { .cstamp-ink, .row.quiet { transition: none; } }
 
 /* cinema page header without a photo: warm dark panel, amber glow, the cinema's stamp as a watermark */
 .hero.plain { background: radial-gradient(90% 80% at 85% 20%, rgba(244, 169, 64, 0.16), transparent 60%), linear-gradient(160deg, #2a2018 0%, #1a1410 60%, #140f0c 100%);
