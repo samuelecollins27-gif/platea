@@ -42,10 +42,9 @@ function applyPalette(map: MlMap) {
       paint(id, 'text-halo-color', '#15110e')
     }
   }
-  // street names and one-way arrows are noise at this scale
-  for (const id of ['highway_name_other', 'highway_name_motorway', 'road_oneway', 'road_oneway_opposite']) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
-  }
+  // street names only once you're zoomed into a neighbourhood; one-way arrows never
+  for (const id of ['highway_name_other', 'highway_name_motorway']) if (map.getLayer(id)) map.setLayerZoomRange(id, 15, 24)
+  for (const id of ['road_oneway', 'road_oneway_opposite']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
 }
 
 function pinElement(className: string, count: string, label: string, aria: string) {
@@ -136,7 +135,7 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
           `${group.length} cinemas close together: ${group.map((g) => g.theater.name).join(', ')}. Zoom in`)
         el.addEventListener('click', (e) => {
           e.stopPropagation()
-          m.fitBounds(bounds, { padding: 120, maxZoom: 17, duration: 600 })
+          m.fitBounds(bounds, { padding: 90, maxZoom: 15.5, duration: 600 })
         })
         clusters.current.push(new Marker({ element: el, anchor: 'left', offset: [-16, 0] }).setLngLat(bounds.getCenter()).addTo(m))
       }
