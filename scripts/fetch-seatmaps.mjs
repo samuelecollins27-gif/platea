@@ -19,10 +19,9 @@ export const VENUES = {
 const KIND = { STANDARD: 'S', DISABILE: 'D', ACCOMPAGNATORE: 'A', RISERVATO: 'R' }
 
 /**
- * Turns Webtic's seat list into rows ordered from the screen (row A) backwards. Each row is
+ * Turns Webtic's seat list into rows ordered from the screen backwards. Each row is
  * [letter, [[column, seat number, kind?]…]] with columns counted from the left as you face
- * the screen. Wheelchair spaces have no number (0). Webtic draws some plans with the screen
- * at the bottom: those are turned round so the screen is always in front.
+ * the screen. Wheelchair spaces have no number (0).
  */
 export function toPlan(posti) {
   const seen = new Set()
@@ -39,13 +38,12 @@ export function toPlan(posti) {
   // each grid line takes the letter most of its seats carry (wheelchair spaces have none)
   const letterOf = new Map()
   for (const s of seats) if (s.row) letterOf.set(s.fila, letterOf.get(s.fila) ?? s.row)
+  // Webtic draws every plan with the screen at the top: its first grid line is the front row,
+  // whatever letter it carries (some halls letter from the back), and left is your left.
   const filas = [...new Set(seats.map((s) => s.fila))].sort((a, b) => a - b)
-  const aFirst = (letterOf.get(filas[0]) ?? 'Z') <= (letterOf.get(filas.at(-1)) ?? 'Z')
   const minCol = Math.min(...seats.map((s) => s.col)), maxCol = Math.max(...seats.map((s) => s.col))
-  // screen at the bottom of Webtic's drawing → turn the plan 180° (rows and sides swap)
-  const col = (c) => (aFirst ? c - minCol : maxCol - c) + 1
-  const rows = (aFirst ? filas : [...filas].reverse()).map((f) => {
-    const line = seats.filter((s) => s.fila === f).map((s) => (s.kind === 'S' ? [col(s.col), s.num] : [col(s.col), s.num, s.kind]))
+  const rows = filas.map((f) => {
+    const line = seats.filter((s) => s.fila === f).map((s) => { const c = s.col - minCol + 1; return s.kind === 'S' ? [c, s.num] : [c, s.num, s.kind] })
     line.sort((a, b) => a[0] - b[0])
     return [letterOf.get(f) ?? '', line]
   })

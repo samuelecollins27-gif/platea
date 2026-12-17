@@ -6,7 +6,7 @@ import { placeSeat, planFor, layoutFor } from '../src/lib/seats'
 const seat = (fila: number, colonna: number, alias: string, tipologia = 'STANDARD') => ({ fila, colonna, alias, tipologia, web_visible: 1 })
 
 describe('toPlan', () => {
-  it('turns a plan drawn with the screen at the bottom so row A is in front', () => {
+  it('keeps Webtic\'s order: the top line is the front row, whatever its letter', () => {
     const plan = toPlan([
       seat(2, 3, 'B/1'), seat(2, 4, 'FILA B POSTO 2'),
       seat(3, 2, 'P.D.', 'DISABILE'), seat(3, 3, 'FILA A POSTO 1'), seat(3, 4, 'FILA A POSTO 2'),
@@ -14,8 +14,8 @@ describe('toPlan', () => {
     ])
     expect(plan.cols).toBe(3)
     expect(plan.rows).toEqual([
-      ['A', [[1, 2], [2, 1], [3, 0, 'D']]],
-      ['B', [[1, 2], [2, 1]]],
+      ['B', [[2, 1], [3, 2]]],
+      ['A', [[1, 0, 'D'], [2, 1], [3, 2]]],
     ])
   })
 })
@@ -30,7 +30,7 @@ describe('real plans', () => {
   it('places a seat where it really is', () => {
     const plan = planFor('sociale', '')!
     const layout = layoutFor({ id: 'sociale' } as never, '')
-    const p = placeSeat('A1', layout, plan)!
+    const p = placeSeat('P1', layout, plan)!
     expect(p.row).toBe(0)
     expect(p.x).toBeGreaterThan(0)
     expect(p.x).toBeLessThanOrEqual(layout.seats)
