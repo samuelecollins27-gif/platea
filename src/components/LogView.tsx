@@ -4,7 +4,7 @@ import { formatParts, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { Stub } from './Stub'
 import { SeatMap } from './SeatMap'
-import { layoutFor, layoutKey, type Layout } from '../lib/seats'
+import { layoutFor, layoutKey, planFor, planScreens, type Layout } from '../lib/seats'
 
 interface Props {
   theaters: Theater[]
@@ -44,8 +44,11 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
   const [editing, setEditing] = useState(false)
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
   const theater = theaters.find((x) => x.id === d.theaterId)
+  const realScreens = planScreens(theater?.id)
+  const plan = theater ? planFor(theater.id, d.screen) : null
   const screenOptions = [...new Set([
-    ...Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1)),
+    ...realScreens,
+    ...(realScreens.length ? [] : Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1))),
     ...(usedScreens.get(d.theaterId) ?? []),
   ])]
 
@@ -124,12 +127,13 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
             <>
               <SeatMap
                 layout={layoutFor(theater, d.screen)}
+                plan={plan}
                 seat={d.seat}
-                onPick={editing ? undefined : (s) => set('seat', s)}
-                onLayout={editing ? (l) => onLayout(theater.id, theater.screens === 1 ? '' : layoutKey(d.screen), l) : undefined}
+                onPick={editing && !plan ? undefined : (s) => set('seat', s)}
+                onLayout={editing && !plan ? (l) => onLayout(theater.id, theater.screens === 1 ? '' : layoutKey(d.screen), l) : undefined}
               />
-              {editing && <p className="sub small">{t.seats.layoutHint}</p>}
-              <button type="button" className="link" onClick={() => setEditing(!editing)}>{editing ? t.seats.doneLayout : t.seats.editLayout}</button>
+              {!plan && editing && <p className="sub small">{t.seats.layoutHint}</p>}
+              {!plan && <button type="button" className="link" onClick={() => setEditing(!editing)}>{editing ? t.seats.doneLayout : t.seats.editLayout}</button>}
             </>
           )}
         </div>

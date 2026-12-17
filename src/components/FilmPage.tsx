@@ -5,7 +5,7 @@ import { useFilmInfo } from '../lib/filmInfo'
 import { Poster } from './Poster'
 import { SeatView } from './SeatView'
 import { SeatMap } from './SeatMap'
-import { layoutFor, parseSeat } from '../lib/seats'
+import { layoutFor, parseSeat, planFor } from '../lib/seats'
 
 interface Props {
   screening: Screening
@@ -46,11 +46,12 @@ export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpe
       </div>
       {parseSeat(s.seat) && (() => {
         const layout = layoutFor(theater(s.theaterId), s.screen)
+        const plan = planFor(s.theaterId, s.screen)
         return (
           <section className="stack tight">
             <h2 className="label">{t.seats.title}</h2>
-            <SeatView seat={s.seat!} layout={layout} poster={s.poster ?? info?.poster} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
-            <SeatMap layout={layout} seat={s.seat} />
+            <SeatView seat={s.seat!} layout={layout} plan={plan} poster={s.poster ?? info?.poster} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
+            <SeatMap layout={layout} plan={plan} seat={s.seat} />
           </section>
         )
       })()}
