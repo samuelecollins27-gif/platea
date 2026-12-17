@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react'
 import type { AppData, Screening, Theater } from '../types'
-import { BRESCIA_THEATERS } from '../data/theaters'
+import { ALL_THEATERS } from '../data/theaters'
 
 const KEY = 'platea:data:v1'
 
@@ -15,7 +15,7 @@ export type Action =
   | { type: 'synced'; data: AppData }
 
 export function emptyData(): AppData {
-  return { version: 1, theaters: BRESCIA_THEATERS.map((t) => ({ ...t })), screenings: [] }
+  return { version: 1, theaters: ALL_THEATERS.map((t) => ({ ...t })), screenings: [] }
 }
 
 /**
@@ -23,14 +23,14 @@ export function emptyData(): AppData {
  * refreshes built-in names, addresses and positions, keeping the user's notes and moved pins.
  */
 export function withDefaults(data: AppData): AppData {
-  const builtIn = new Map(BRESCIA_THEATERS.map((t) => [t.id, t]))
+  const builtIn = new Map(ALL_THEATERS.map((t) => [t.id, t]))
   const theaters = data.theaters.map((t) => {
     const d = builtIn.get(t.id)
     if (!d || t.custom) return t
     return { ...t, name: d.name, area: d.area, address: d.address, city: d.city, seasonal: d.seasonal, photo: d.photo, screens: d.screens, programmeUrl: d.programmeUrl, ...(t.moved ? {} : { lat: d.lat, lon: d.lon }) }
   })
   const have = new Set(theaters.map((t) => t.id))
-  return { ...data, theaters: [...theaters, ...BRESCIA_THEATERS.filter((t) => !have.has(t.id))] }
+  return { ...data, theaters: [...theaters, ...ALL_THEATERS.filter((t) => !have.has(t.id))] }
 }
 
 export function validate(raw: unknown): AppData {

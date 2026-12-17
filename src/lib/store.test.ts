@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { withDefaults, emptyData, mergeData, reducer } from './store'
-import { BRESCIA_THEATERS } from '../data/theaters'
+import { ALL_THEATERS } from '../data/theaters'
 
 describe('withDefaults', () => {
-  const oz = BRESCIA_THEATERS.find((t) => t.id === 'oz')!
+  const oz = ALL_THEATERS.find((t) => t.id === 'oz')!
   it('updates old built-in positions but keeps notes', () => {
     const d = withDefaults({ version: 1, screenings: [], theaters: [{ ...oz, lat: 45.57, lon: 10.2135, note: 'good seats' }] })
     const t = d.theaters.find((x) => x.id === 'oz')!
     expect([t.lat, t.lon, t.note]).toEqual([oz.lat, oz.lon, 'good seats'])
-    expect(d.theaters).toHaveLength(BRESCIA_THEATERS.length)
+    expect(d.theaters).toHaveLength(ALL_THEATERS.length)
   })
   it('keeps pins the user moved, and custom cinemas', () => {
     const custom = { id: 'x', name: 'X', city: '', area: '', address: '', lat: 1, lon: 2, custom: true }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import type { PickMode } from './CinemaMap'
 import { fmtDate, useI18n } from '../i18n'
@@ -27,7 +28,14 @@ export function HomePanel(p: Props) {
   const unplaced = p.screenings.filter((s) => !s.theaterId).length
   const placed = p.screenings.length - unplaced
   const visited = p.theaters.filter((x) => byTheater.has(x.id)).sort((a, b) => byTheater.get(b.id)!.length - byTheater.get(a.id)!.length)
-  const notYet = p.theaters.filter((x) => !byTheater.has(x.id))
+  const [query, setQuery] = useState('')
+  const q = fold(query.trim())
+  // with all of Lombardy loaded, the list shows Brescia until you search for a cinema or a town
+  const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id))
+  const notYet = q
+    ? notYetAll.filter((x) => fold(`${x.name} ${x.city} ${x.area}`).includes(q)).slice(0, 60)
+    : notYetAll.filter((x) => x.city === 'Brescia' || x.custom)
+  const elsewhere = notYetAll.length - notYetAll.filter((x) => x.city === 'Brescia' || x.custom).length
   const today = todayISO()
   const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
   const fallback = (id: string) => p.showtimes?.cinemas[id]?.films.find((f) => f.poster)?.poster
@@ -73,13 +81,15 @@ export function HomePanel(p: Props) {
         </button>
       ))}
 
-      <h2 className="label">{visited.length ? t.home.notYet : t.home.allCinemas}</h2>
+      <h2 className="label">{q ? t.home.found(notYet.length) : visited.length ? t.home.notYet : t.home.allCinemas}</h2>
+      <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+        placeholder={t.home.searchCinemas(elsewhere)} aria-label={t.home.searchAria} />
       {notYet.map((x) => (
         <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <Thumb theater={x} fallback={fallback(x.id)} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
-            <span className="row-sub">{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}</span>
+            <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}</span>
             {nowOn(x.id)}
           </span>
         </button>
@@ -88,3 +98,6 @@ export function HomePanel(p: Props) {
     </div>
   )
 }
+
+/** lower case without accents, for searching */
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')

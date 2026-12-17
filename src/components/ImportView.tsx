@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CinemaOptions } from './CinemaOptions'
 import type { Screening, Theater } from '../types'
 import { ImportError, importDiary, readDiaryFile, type ImportReport } from '../lib/letterboxd'
 import { fmtDate, stars, useI18n } from '../i18n'
@@ -96,7 +97,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPatch,
       <details className="card">
         <summary>{t.import.tagsTitle}</summary>
         <div className="mono taglist">
-          {sorted.map((x) => <div key={x.id} className="tag-line"><Tag tag={`📽️ ${x.id}`} /> <span>{x.name}</span></div>)}
+          {sorted.filter((x) => !x.id.startsWith('lo-')).map((x) => <div key={x.id} className="tag-line"><Tag tag={`📽️ ${x.id}`} /> <span>{x.name}</span></div>)}
           <div>{t.import.formatTags}</div>
         </div>
       </details>
@@ -110,7 +111,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPatch,
           <span>{t.import.assignTo(selected.length)}</span>
           <select className="fld" defaultValue="" onChange={(e) => { if (e.target.value) { onPlaceMany(selected, e.target.value); setSel(new Set()) } }}>
             <option value="">{t.import.pick}</option>
-            {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            <CinemaOptions theaters={sorted} />
           </select>
           <button type="button" className="link" onClick={() => setSel(new Set())}>{t.import.clearSel}</button>
         </div>
@@ -125,7 +126,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPatch,
             </span>
             <select className="pile-select" defaultValue="" aria-label={t.import.where} onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
               <option value="">{t.log.cinema}</option>
-              {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              <CinemaOptions theaters={sorted} />
             </select>
             <button type="button" className="pile-ignore" onClick={() => onIgnore(s.id)} aria-label={t.import.ignoreAria(s.title)} title={t.import.ignore}>✕</button>
           </div>
