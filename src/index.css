@@ -127,3 +127,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.05; font-weight: 800; letter-spa
 .chip { border: 1px solid var(--amber); color: var(--amber); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-family: var(--mono); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* OpenStreetMap's standard tiles, turned into a dark, warm map to match the app */
+.dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) sepia(0.25) saturate(0.7); }
+.leaflet-control-attribution { background: rgba(18, 15, 13, 0.8) !important; color: var(--muted); }
+.leaflet-control-attribution a { color: var(--amber); }
