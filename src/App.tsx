@@ -10,6 +10,7 @@ import { LogView } from './components/LogView'
 import { StatsView } from './components/StatsView'
 import { BackupView } from './components/BackupView'
 import { useShowtimes, formatFromVersion } from './lib/showtimes'
+import { useSync } from './lib/sync'
 import type { Screening } from './types'
 
 type View =
@@ -36,6 +37,7 @@ export default function App() {
   const [pickMode, setPickMode] = useState<PickMode>(null)
   const [toast, setToast] = useState('')
   const showtimes = useShowtimes()
+  const sync = useSync(data, dispatch)
 
   const go = (v: View) => { setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
   const usedScreens = useMemo(() => {
@@ -173,6 +175,7 @@ export default function App() {
       screen = (
         <BackupView
           data={data}
+          sync={sync}
           onRestore={(d) => dispatch({ type: 'replaceAll', data: d })}
           onErase={() => dispatch({ type: 'replaceAll', data: emptyData() })}
         />

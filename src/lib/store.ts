@@ -11,6 +11,8 @@ export type Action =
   | { type: 'addTheater'; theater: Theater }
   | { type: 'updateTheater'; id: string; patch: Partial<Theater> }
   | { type: 'replaceAll'; data: AppData }
+  /** data merged with another device: taken as is */
+  | { type: 'synced'; data: AppData }
 
 export function emptyData(): AppData {
   return { version: 1, theaters: BRESCIA_THEATERS.map((t) => ({ ...t })), screenings: [] }
@@ -49,20 +51,48 @@ export function load(): AppData {
 }
 
 export function reducer(state: AppData, a: Action): AppData {
+  const now = Date.now()
   switch (a.type) {
     case 'addScreenings':
-      return { ...state, screenings: [...state.screenings, ...a.screenings] }
+      return { ...state, screenings: [...state.screenings, ...a.screenings.map((s) => ({ ...s, updatedAt: now }))] }
     case 'updateScreening':
-      return { ...state, screenings: state.screenings.map((s) => (s.id === a.id ? { ...s, ...a.patch } : s)) }
+      return { ...state, screenings: state.screenings.map((s) => (s.id === a.id ? { ...s, ...a.patch, updatedAt: now } : s)) }
     case 'deleteScreening':
-      return { ...state, screenings: state.screenings.filter((s) => s.id !== a.id) }
+      return { ...state, screenings: state.screenings.filter((s) => s.id !== a.id), deleted: { ...state.deleted, [a.id]: now } }
     case 'addTheater':
-      return { ...state, theaters: [...state.theaters, a.theater] }
+      return { ...state, theaters: [...state.theaters, { ...a.theater, updatedAt: now }] }
     case 'updateTheater':
-      return { ...state, theaters: state.theaters.map((t) => (t.id === a.id ? { ...t, ...a.patch } : t)) }
-    case 'replaceAll':
+      return { ...state, theaters: state.theaters.map((t) => (t.id === a.id ? { ...t, ...a.patch, updatedAt: now } : t)) }
+    case 'replaceAll': {
+      // restore or erase: screenings that disappear count as deleted, so other devices follow
+      const keep = new Set(a.data.screenings.map((s) => s.id))
+      const deleted = { ...state.deleted, ...a.data.deleted }
+      for (const s of state.screenings) if (!keep.has(s.id)) deleted[s.id] = now
+      return withDefaults({ ...a.data, screenings: a.data.screenings.map((s) => ({ ...s, updatedAt: now })), deleted })
+    }
+    case 'synced':
       return withDefaults(a.data)
   }
+}
+
+/**
+ * Joins two copies of the diary (this device and the cloud). Each screening and cinema keeps
+ * its most recent version; deletions win over older edits. The result is sorted so two
+ * equal diaries serialize the same way.
+ */
+export function mergeData(a: AppData, b: AppData): AppData {
+  const deleted: Record<string, number> = { ...a.deleted }
+  for (const [id, at] of Object.entries(b.deleted ?? {})) deleted[id] = Math.max(at, deleted[id] ?? 0)
+  const newest = <T extends { id: string; updatedAt?: number }>(xs: T[], ys: T[]) => {
+    const m = new Map<string, T>()
+    for (const x of [...xs, ...ys]) {
+      const prev = m.get(x.id)
+      if (!prev || (x.updatedAt ?? 0) > (prev.updatedAt ?? 0)) m.set(x.id, x)
+    }
+    return [...m.values()].sort((p, q) => p.id.localeCompare(q.id))
+  }
+  const screenings = newest(a.screenings, b.screenings).filter((s) => !(deleted[s.id] && deleted[s.id] >= (s.updatedAt ?? 0)))
+  return { version: 1, theaters: newest(a.theaters, b.theaters), screenings, deleted }
 }
 
 export function useStore() {

@@ -25,6 +25,8 @@ export interface Theater {
   screens?: number
   /** the user's own notes about the venue */
   note?: string
+  /** last change, ms since epoch (for syncing between devices) */
+  updatedAt?: number
 }
 
 export interface Screening {
@@ -50,10 +52,14 @@ export interface Screening {
   /** poster image URL, when we know it (from the cinema's programme) */
   poster?: string
   source: 'letterboxd' | 'manual'
+  /** last change, ms since epoch (for syncing between devices) */
+  updatedAt?: number
 }
 
 export interface AppData {
   version: 1
   theaters: Theater[]
   screenings: Screening[]
+  /** ids of deleted screenings → when they were deleted, so a deletion reaches other devices */
+  deleted?: Record<string, number>
 }

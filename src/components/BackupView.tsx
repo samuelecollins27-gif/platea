@@ -3,8 +3,10 @@ import type { AppData } from '../types'
 import { validate } from '../lib/store'
 import { todayISO } from '../lib/format'
 import { fmtDate, useI18n, type Lang } from '../i18n'
+import { SyncCard } from './SyncCard'
+import type { Sync } from '../lib/sync'
 
-export function BackupView({ data, onRestore, onErase }: { data: AppData; onRestore: (d: AppData) => void; onErase: () => void }) {
+export function BackupView({ data, sync, onRestore, onErase }: { data: AppData; sync: Sync; onRestore: (d: AppData) => void; onErase: () => void }) {
   const { t, lang, setLang } = useI18n()
   const [msg, setMsg] = useState('')
   const [lastBackup, setLastBackup] = useState(() => localStorage.getItem('platea:lastBackup'))
@@ -45,6 +47,7 @@ export function BackupView({ data, onRestore, onErase }: { data: AppData; onRest
         <div>{t.data.screenings(data.screenings.length, placed, data.screenings.length - placed)}</div>
         <div>{t.data.cinemas(data.theaters.length, data.theaters.filter((x) => x.custom).length)}</div>
       </div>
+      <SyncCard sync={sync} />
       <div className="stack tight">
         <button className="btn" onClick={download}>{t.data.download}</button>
         <span className="sub small center">{t.data.lastBackup(lastBackup ? fmtDate(lastBackup, t) : null)}</span>
