@@ -7,7 +7,7 @@ Starts with the cinemas of Brescia; you can add any other cinema from the map.
 
 - **Map** of your cinemas (OpenStreetMap tiles), with a pin per cinema showing how many films you've seen there.
 - **Cinema pages** with your ticket stubs, average rating, first visit and your own venue notes. "Move pin" fixes a cinema's position.
-- **Letterboxd import**: pick the export ZIP (or `diary.csv` from inside it). Only diary entries tagged `cinema`
+- **Letterboxd import**: pick the export ZIP (or `diary.csv` from inside it). Only diary entries tagged `📽️` (also 🎬, 🎟️), `cinema`
   or `cinema-<id>` are imported. `cinema-<id>` (e.g. `cinema-eden`) places the film at that cinema automatically;
   `imax`, `70mm`, `35mm`, `vo`, `open-air` set the format. Everything else lands in an "unplaced" pile.
   Re-importing a newer export only adds new entries.

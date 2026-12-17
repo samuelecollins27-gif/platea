@@ -11,6 +11,8 @@ const CSV = `\ufeffDate,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Dat
 2026-11-20,Aftersun,2022,https://boxd.it/a5,4.5,,,2026-11-20
 2026-12-06,Hamnet,2025,https://boxd.it/a7,,,"Cinema-Sociale",2026-12-05
 2026-12-07,Cinematic Thing,2025,https://boxd.it/a8,3,,cinematic,2026-12-07
+2026-12-08,Emoji One,2025,https://boxd.it/a9,4,,"📽️, friends",2026-12-08
+2026-12-09,Emoji Two,2025,https://boxd.it/a10,4,,📽,2026-12-09
 `
 
 let n = 0
@@ -25,9 +27,9 @@ describe('parseCSV', () => {
 describe('importDiary', () => {
   const r = importDiary(CSV, 'diary.csv', BRESCIA_THEATERS, [], id)
 
-  it('keeps only entries tagged cinema or cinema-<id>', () => {
-    expect(r.kept.map((s) => s.title)).toEqual(['Bugonia', 'Sentimental Value', 'Paris, Texas', 'Hamnet'])
-    expect(r.total).toBe(7)
+  it('keeps only entries tagged cinema, 📽️ (with or without variation selector) or cinema-<id>', () => {
+    expect(r.kept.map((s) => s.title)).toEqual(['Bugonia', 'Sentimental Value', 'Paris, Texas', 'Hamnet', 'Emoji One', 'Emoji Two'])
+    expect(r.total).toBe(9)
     expect(r.notCinema).toBe(3)
   })
 
@@ -48,7 +50,7 @@ describe('importDiary', () => {
   it('skips entries already imported', () => {
     const again = importDiary(CSV, 'diary.csv', BRESCIA_THEATERS, r.kept, id)
     expect(again.kept).toHaveLength(0)
-    expect(again.duplicates).toBe(4)
+    expect(again.duplicates).toBe(6)
   })
 
   it('rejects files without a Tags column', () => {
