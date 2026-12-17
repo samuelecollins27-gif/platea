@@ -2,7 +2,7 @@ import { fmtDate, stars, useI18n } from '../i18n'
 import type { Screening } from '../types'
 
 interface Props {
-  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating'>
+  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen'>
   theaterName?: string
   onClick?: () => void
 }
@@ -17,7 +17,7 @@ export function Stub({ screening: s, theaterName, onClick }: Props) {
         <div className="stub-meta">
           {s.year ? `${s.year} · ` : ''}<span className="stub-stars">{stars(s.rating, t)}</span>
         </div>
-        <div className="stub-mono">{fmtDate(s.date, t)} · {t.formats[s.format]}</div>
+        <div className="stub-mono">{[fmtDate(s.date, t), s.screen, t.formats[s.format]].filter(Boolean).join(' · ')}</div>
       </div>
       <div className="stub-seat">
         <span>{t.seat}</span>

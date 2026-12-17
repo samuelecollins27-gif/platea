@@ -35,6 +35,11 @@ export default function App() {
   const [toast, setToast] = useState('')
 
   const go = (v: View) => { setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
+  const usedScreens = useMemo(() => {
+    const m = new Map<string, string[]>()
+    for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
+    return m
+  }, [data.screenings])
   const counts = useMemo(() => {
     const m = new Map<string, number>()
     for (const s of data.screenings) if (s.theaterId) m.set(s.theaterId, (m.get(s.theaterId) ?? 0) + 1)
@@ -88,7 +93,7 @@ export default function App() {
           theater={th}
           screenings={data.screenings}
           onBack={() => go({ name: 'map' })}
-          onSaveNote={(note) => dispatch({ type: 'updateTheater', id: th.id, patch: { note } })}
+          onUpdate={(patch) => dispatch({ type: 'updateTheater', id: th.id, patch })}
           onMovePin={() => { setPickMode({ kind: 'move', id: th.id }); go({ name: 'map' }) }}
           onEdit={(id) => go({ name: 'edit', id })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
@@ -115,6 +120,7 @@ export default function App() {
         <LogView
           key={view.theaterId ?? 'log'}
           theaters={data.theaters}
+          usedScreens={usedScreens}
           defaultTheaterId={view.theaterId ?? lastTheaterId}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
@@ -131,6 +137,7 @@ export default function App() {
         <LogView
           key={s.id}
           theaters={data.theaters}
+          usedScreens={usedScreens}
           existing={s}
           onCancel={back}
           onSave={(patch) => {
@@ -161,10 +168,11 @@ export default function App() {
       break
   }
 
-  const mapOnPhone = view.name === 'map' || view.name === 'theater'
+  const mapOnPhone = view.name === 'map'
+  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' ? `edit-${view.id}` : view.name
 
   return (
-    <div className={`app${mapOnPhone ? ' with-map' : ''}${view.name === 'theater' ? ' map-short' : ''}`}>
+    <div className={`app${mapOnPhone ? ' with-map' : ''}`}>
       <header className="top">
         <div className="brand"><span className="logo">Platea</span><span className="tag">{t.tagline}</span></div>
         <nav className="tabs" aria-label="Sections">
@@ -190,7 +198,7 @@ export default function App() {
         </section>
         <main className="panel">
           {toast && <div className="toast" role="status">{toast}</div>}
-          {screen}
+          <div key={viewKey} className="screen-enter">{screen}</div>
         </main>
       </div>
     </div>

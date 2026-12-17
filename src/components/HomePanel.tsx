@@ -1,6 +1,7 @@
 import type { Screening, Theater } from '../types'
 import type { PickMode } from './CinemaMap'
 import { fmtDate, useI18n } from '../i18n'
+import { Thumb } from './Hero'
 
 interface Props {
   theaters: Theater[]
@@ -53,7 +54,7 @@ export function HomePanel(p: Props) {
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
       {visited.map((x) => (
         <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)}>
-          <span className="count">{byTheater.get(x.id)!.length}</span>
+          <Thumb theater={x} count={byTheater.get(x.id)!.length} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}</span>
@@ -64,7 +65,7 @@ export function HomePanel(p: Props) {
       <h2 className="label">{visited.length ? t.home.notYet : t.home.allCinemas}</h2>
       {notYet.map((x) => (
         <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)}>
-          <span className="count off" />
+          <Thumb theater={x} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}</span>
