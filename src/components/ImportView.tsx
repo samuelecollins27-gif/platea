@@ -8,21 +8,41 @@ interface Props {
   screenings: Screening[]
   onImported: (s: Screening[]) => void
   onPlace: (id: string, theaterId: string) => void
+  onPlaceMany: (ids: string[], theaterId: string) => void
+  onIgnore: (id: string) => void
   onAddCinema: () => void
 }
 
-export function ImportView({ theaters, screenings, onImported, onPlace, onAddCinema }: Props) {
+export function ImportView({ theaters, screenings, onImported, onPlace, onPlaceMany, onIgnore, onAddCinema }: Props) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const unplaced = screenings.filter((s) => !s.theaterId).sort((a, b) => b.date.localeCompare(a.date))
+  const [query, setQuery] = useState('')
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const [dragging, setDragging] = useState(false)
+  const [copied, setCopied] = useState('')
+  const allUnplaced = screenings.filter((s) => !s.theaterId).sort((a, b) => b.date.localeCompare(a.date))
+  const q = query.trim().toLowerCase()
+  const unplaced = q ? allUnplaced.filter((s) => s.title.toLowerCase().includes(q) || String(s.year ?? '').includes(q)) : allUnplaced
+  const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
+  const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
+
+  function copy(tag: string) {
+    navigator.clipboard?.writeText(tag).then(() => setCopied(tag), () => {})
+  }
+  const Tag = ({ tag }: { tag: string }) => (
+    <button type="button" className="tag-badge" onClick={() => copy(tag)} title={t.import.copyHint}>{tag}</button>
+  )
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
+    if (file) await readFile(file)
+  }
+
+  async function readFile(file: File) {
     setBusy(true); setError('')
     try {
       const { csv, name } = await readDiaryFile(file)
@@ -42,10 +62,17 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onAddCin
       <div>
         <h1>{t.import.title}</h1>
         <p className="sub">{t.import.howTo}</p>
-        <p className="sub">{t.import.rule}</p>
+        <p className="sub">{t.import.ruleKeep} <Tag tag="📽️" /> <Tag tag="cinema" /></p>
+        <p className="sub">{t.import.rulePlace} <Tag tag="cinema-eden" /></p>
+        <p className="sub small">{copied ? t.import.copied(copied) : t.import.copyHint}</p>
       </div>
-      <label className="drop">
-        <span className="drop-title">{busy ? t.import.reading : t.import.choose}</span>
+      <label
+        className={`drop${dragging ? ' over' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f) readFile(f) }}
+      >
+        <span className="drop-title">{busy ? t.import.reading : dragging ? t.import.dropNow : t.import.choose}</span>
         <span className="sub">{t.import.local}</span>
         <input className="vh" type="file" accept=".csv,.zip,text/csv,application/zip" onChange={onFile} />
       </label>
@@ -65,27 +92,42 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onAddCin
       <details className="card">
         <summary>{t.import.tagsTitle}</summary>
         <div className="mono taglist">
-          {sorted.map((x) => <div key={x.id}><span className="amber">cinema-{x.id}</span> · {x.name}</div>)}
+          {sorted.map((x) => <div key={x.id} className="tag-line"><Tag tag={`cinema-${x.id}`} /> <span>{x.name}</span></div>)}
           <div>{t.import.formatTags}</div>
         </div>
       </details>
-      <h2 className="label">{t.import.pile(unplaced.length)}</h2>
-      {unplaced.length === 0 && <p className="sub">{t.import.pileEmpty}</p>}
-      {unplaced.map((s) => (
-        <div key={s.id} className="paper">
-          <div>
-            <div className="stub-title">{s.title} <span className="year">{s.year}</span></div>
-            <div className="stub-mono">{fmtDate(s.date, t)} · <span className="stub-stars">{stars(s.rating, t)}</span></div>
-          </div>
-          <label className="paper-label">{t.import.where}
-            <select defaultValue="" onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
+      <h2 className="label">{t.import.pile(allUnplaced.length)}</h2>
+      {allUnplaced.length === 0 && <p className="sub">{t.import.pileEmpty}</p>}
+      {allUnplaced.length > 3 && (
+        <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.import.search} aria-label={t.import.search} />
+      )}
+      {selected.length > 0 && (
+        <div className="bulk-bar">
+          <span>{t.import.assignTo(selected.length)}</span>
+          <select className="fld" defaultValue="" onChange={(e) => { if (e.target.value) { onPlaceMany(selected, e.target.value); setSel(new Set()) } }}>
+            <option value="">{t.import.pick}</option>
+            {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+          <button type="button" className="link" onClick={() => setSel(new Set())}>{t.import.clearSel}</button>
+        </div>
+      )}
+      <div className="pile">
+        {unplaced.map((s) => (
+          <div key={s.id} className={`pile-row${sel.has(s.id) ? ' on' : ''}`}>
+            <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={t.import.selectAria(s.title)} />
+            <span className="pile-text">
+              <span className="pile-title">{s.title} <span className="year">{s.year}</span></span>
+              <span className="pile-meta">{fmtDate(s.date, t)}{s.rating ? ` · ${stars(s.rating, t)}` : ''}</span>
+            </span>
+            <select className="pile-select" defaultValue="" aria-label={t.import.where} onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
               <option value="">{t.import.pick}</option>
               {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
-          </label>
-        </div>
-      ))}
-      {unplaced.length > 0 && <button className="link" onClick={onAddCinema}>{t.import.missing}</button>}
+            <button type="button" className="pile-ignore" onClick={() => onIgnore(s.id)} aria-label={t.import.ignoreAria(s.title)} title={t.import.ignore}>✕</button>
+          </div>
+        ))}
+      </div>
+      {allUnplaced.length > 0 && <button className="link" onClick={onAddCinema}>{t.import.missing}</button>}
     </div>
   )
 }

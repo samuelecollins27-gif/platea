@@ -30,12 +30,11 @@ export function Hero({ theater: th, posters = [], children }: { theater: Theater
   )
 }
 
-export function Thumb({ theater: th, count }: { theater: Theater; count?: number }) {
-  const src = th.userPhoto ?? th.photo?.url
+export function Thumb({ theater: th, fallback }: { theater: Theater; fallback?: string }) {
+  const src = th.userPhoto ?? th.photo?.url ?? fallback
   return (
-    <span className={`thumb${src ? '' : ' marquee'}${count ? ' on' : ''}`} aria-hidden="true">
-      {src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="thumb-initial">{th.name.replace(/^(Cinema|Multisala|Arena)\s+/i, '').slice(0, 1)}</span>}
-      {count ? <span className="thumb-count">{count}</span> : null}
+    <span className={`thumb${src ? '' : ' marquee'}`} aria-hidden="true">
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span className="thumb-initial">{th.name.replace(/^(Cinema|Multisala|Arena)\s+/i, '').slice(0, 1)}</span>}
     </span>
   )
 }

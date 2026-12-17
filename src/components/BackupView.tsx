@@ -2,11 +2,13 @@ import { useState } from 'react'
 import type { AppData } from '../types'
 import { validate } from '../lib/store'
 import { todayISO } from '../lib/format'
-import { useI18n, type Lang } from '../i18n'
+import { fmtDate, useI18n, type Lang } from '../i18n'
 
 export function BackupView({ data, onRestore, onErase }: { data: AppData; onRestore: (d: AppData) => void; onErase: () => void }) {
   const { t, lang, setLang } = useI18n()
   const [msg, setMsg] = useState('')
+  const [lastBackup, setLastBackup] = useState(() => localStorage.getItem('platea:lastBackup'))
+  const placed = data.screenings.filter((s) => s.theaterId).length
 
   function download() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -15,6 +17,8 @@ export function BackupView({ data, onRestore, onErase }: { data: AppData; onRest
     a.download = `platea-backup-${todayISO()}.json`
     a.click()
     URL.revokeObjectURL(a.href)
+    localStorage.setItem('platea:lastBackup', todayISO())
+    setLastBackup(todayISO())
   }
 
   async function restore(e: React.ChangeEvent<HTMLInputElement>) {
@@ -38,10 +42,13 @@ export function BackupView({ data, onRestore, onErase }: { data: AppData; onRest
       <h1>{t.data.title}</h1>
       <p className="sub">{t.data.intro}</p>
       <div className="card mono">
-        <div>{t.data.screenings(data.screenings.length)}</div>
+        <div>{t.data.screenings(data.screenings.length, placed, data.screenings.length - placed)}</div>
         <div>{t.data.cinemas(data.theaters.length, data.theaters.filter((x) => x.custom).length)}</div>
       </div>
-      <button className="btn" onClick={download}>{t.data.download}</button>
+      <div className="stack tight">
+        <button className="btn" onClick={download}>{t.data.download}</button>
+        <span className="sub small center">{t.data.lastBackup(lastBackup ? fmtDate(lastBackup, t) : null)}</span>
+      </div>
       <label className="btn ghost">{t.data.restore}<input className="vh" type="file" accept="application/json,.json" onChange={restore} /></label>
       {msg && <div className="banner">{msg}</div>}
       <fieldset className="field">
@@ -52,6 +59,7 @@ export function BackupView({ data, onRestore, onErase }: { data: AppData; onRest
           ))}
         </div>
       </fieldset>
+      <hr className="divider" />
       <button className="link danger" onClick={() => confirm(t.data.eraseConfirm) && onErase()}>{t.data.erase}</button>
     </div>
   )
