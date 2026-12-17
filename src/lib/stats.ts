@@ -1,0 +1,42 @@
+import type { Screening, Theater } from '../types'
+
+export interface YearStats {
+  films: number
+  cinemas: number
+  avgRating: number | null
+  months: number[]
+  formats: { label: string; n: number }[]
+  home: { theater: Theater; n: number } | null
+  areas: string[]
+}
+
+export function yearStats(year: number, screenings: Screening[], theaters: Theater[]): YearStats {
+  const byId = new Map(theaters.map((t) => [t.id, t]))
+  const list = screenings.filter((s) => s.theaterId && s.date.startsWith(String(year)))
+  const months = new Array(12).fill(0)
+  const formats = new Map<string, number>()
+  const perTheater = new Map<string, number>()
+  let rSum = 0, rN = 0
+  for (const s of list) {
+    const m = Number(s.date.slice(5, 7)) - 1
+    if (m >= 0 && m < 12) months[m]++
+    formats.set(s.format, (formats.get(s.format) ?? 0) + 1)
+    perTheater.set(s.theaterId!, (perTheater.get(s.theaterId!) ?? 0) + 1)
+    if (s.rating) { rSum += s.rating; rN++ }
+  }
+  let home: YearStats['home'] = null
+  for (const [id, n] of perTheater) {
+    const theater = byId.get(id)
+    if (theater && (!home || n > home.n)) home = { theater, n }
+  }
+  const areas = [...new Set([...perTheater.keys()].map((id) => byId.get(id)?.area).filter((a): a is string => !!a))]
+  return {
+    films: list.length,
+    cinemas: perTheater.size,
+    avgRating: rN ? rSum / rN : null,
+    months,
+    formats: [...formats].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n),
+    home,
+    areas,
+  }
+}

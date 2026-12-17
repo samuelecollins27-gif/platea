@@ -1,0 +1,179 @@
+import { useState } from 'react'
+import { useStore, emptyData } from './lib/store'
+import { slugify } from './lib/format'
+import { MapView, type PickMode } from './components/MapView'
+import { TheaterPage } from './components/TheaterPage'
+import { ImportView } from './components/ImportView'
+import { LogView } from './components/LogView'
+import { StatsView } from './components/StatsView'
+import { BackupView } from './components/BackupView'
+
+type View =
+  | { name: 'map' }
+  | { name: 'theater'; id: string }
+  | { name: 'import' }
+  | { name: 'log'; theaterId?: string }
+  | { name: 'edit'; id: string }
+  | { name: 'stats' }
+  | { name: 'data' }
+
+const TABS = [
+  { name: 'map', label: 'Map', icon: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
+  { name: 'import', label: 'Import', icon: 'M12 4v12M6 10l6 6 6-6M4 20h16' },
+  { name: 'log', label: 'Log', icon: 'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM12 7v12' },
+  { name: 'stats', label: 'Stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
+  { name: 'data', label: 'Data', icon: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
+] as const
+
+export default function App() {
+  const { data, dispatch } = useStore()
+  const [view, setView] = useState<View>({ name: 'map' })
+  const [pickMode, setPickMode] = useState<PickMode>(null)
+  const [toast, setToast] = useState('')
+
+  const go = (v: View) => { setView(v); setToast(''); window.scrollTo(0, 0) }
+  const theaterName = (id: string) => data.theaters.find((t) => t.id === id)?.name ?? 'that cinema'
+  const unplaced = data.screenings.filter((s) => !s.theaterId).length
+  const placedCount = data.screenings.length - unplaced
+  const lastTheaterId = [...data.screenings].filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
+  const activeTab = view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name
+
+  function onPick(lat: number, lon: number) {
+    if (!pickMode) return
+    if (pickMode.kind === 'move') {
+      dispatch({ type: 'updateTheater', id: pickMode.id, patch: { lat, lon } })
+      setPickMode(null)
+      go({ name: 'theater', id: pickMode.id })
+      setToast('Pin moved.')
+      return
+    }
+    const name = prompt('Name of the cinema?')?.trim()
+    setPickMode(null)
+    if (!name) return
+    let id = slugify(name) || 'cinema'
+    while (data.theaters.some((t) => t.id === id)) id += '-2'
+    const area = prompt('Neighbourhood or town (optional)')?.trim() || ''
+    dispatch({ type: 'addTheater', theater: { id, name, city: '', area, address: '', lat, lon, custom: true } })
+    go({ name: 'theater', id })
+    setToast(`${name} added. Its Letterboxd tag is cinema-${id}.`)
+  }
+
+  let screen: React.ReactNode
+  switch (view.name) {
+    case 'map':
+      screen = (
+        <MapView
+          theaters={data.theaters}
+          screenings={data.screenings}
+          pickMode={pickMode}
+          onPick={onPick}
+          onCancelPick={() => setPickMode(null)}
+          onOpenTheater={(id) => go({ name: 'theater', id })}
+          onStartAdd={() => setPickMode({ kind: 'add' })}
+          unplacedCount={unplaced}
+          onGoImport={() => go({ name: 'import' })}
+        />
+      )
+      break
+    case 'theater': {
+      const t = data.theaters.find((x) => x.id === view.id)
+      screen = t ? (
+        <TheaterPage
+          key={t.id}
+          theater={t}
+          screenings={data.screenings}
+          onBack={() => go({ name: 'map' })}
+          onSaveNote={(note) => dispatch({ type: 'updateTheater', id: t.id, patch: { note } })}
+          onMovePin={() => { setPickMode({ kind: 'move', id: t.id }); go({ name: 'map' }) }}
+          onEdit={(id) => go({ name: 'edit', id })}
+          onLogHere={() => go({ name: 'log', theaterId: t.id })}
+        />
+      ) : null
+      break
+    }
+    case 'import':
+      screen = (
+        <ImportView
+          theaters={data.theaters}
+          screenings={data.screenings}
+          onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
+          onPlace={(id, theaterId) => {
+            dispatch({ type: 'updateScreening', id, patch: { theaterId } })
+            setToast(`${data.screenings.find((s) => s.id === id)?.title} pinned to ${theaterName(theaterId)}.`)
+          }}
+          onAddCinema={() => { setPickMode({ kind: 'add' }); go({ name: 'map' }) }}
+        />
+      )
+      break
+    case 'log':
+      screen = (
+        <LogView
+          key={view.theaterId ?? 'log'}
+          theaters={data.theaters}
+          defaultTheaterId={view.theaterId ?? lastTheaterId}
+          onSave={(s) => {
+            dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
+            if (s.theaterId) go({ name: 'theater', id: s.theaterId })
+            setToast(`Stub saved. ${s.title} is now part of ${s.theaterId ? theaterName(s.theaterId) : 'your diary'}.`)
+          }}
+        />
+      )
+      break
+    case 'edit': {
+      const s = data.screenings.find((x) => x.id === view.id)
+      const back = () => go(s?.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'import' })
+      screen = s ? (
+        <LogView
+          key={s.id}
+          theaters={data.theaters}
+          existing={s}
+          onCancel={back}
+          onSave={(patch) => {
+            dispatch({ type: 'updateScreening', id: s.id, patch })
+            go(patch.theaterId ? { name: 'theater', id: patch.theaterId } : { name: 'import' })
+            setToast('Saved.')
+          }}
+          onDelete={() => {
+            if (!confirm(`Delete ${s.title}?`)) return
+            dispatch({ type: 'deleteScreening', id: s.id })
+            back()
+          }}
+        />
+      ) : null
+      break
+    }
+    case 'stats':
+      screen = <StatsView screenings={data.screenings} theaters={data.theaters} />
+      break
+    case 'data':
+      screen = (
+        <BackupView
+          data={data}
+          onRestore={(d) => dispatch({ type: 'replaceAll', data: d })}
+          onErase={() => dispatch({ type: 'replaceAll', data: emptyData() })}
+        />
+      )
+      break
+  }
+
+  return (
+    <div className="app">
+      <header className="top">
+        <div className="brand"><span className="logo">Platea</span><span className="tag">CINEMA PASSPORT</span></div>
+        <span className="mono muted">{placedCount} STUBS</span>
+      </header>
+      <main className="content">
+        {toast && <div className="toast" role="status">{toast}</div>}
+        {screen}
+      </main>
+      <nav className="tabs">
+        {TABS.map((t) => (
+          <button key={t.name} className={activeTab === t.name ? 'on' : ''} aria-current={activeTab === t.name ? 'page' : undefined} onClick={() => go({ name: t.name })}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  )
+}
