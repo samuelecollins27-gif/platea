@@ -48,10 +48,26 @@ function applyPalette(map: MlMap) {
   }
 }
 
+function pinElement(className: string, count: string, label: string, aria: string) {
+  const el = document.createElement('button')
+  el.type = 'button'
+  el.className = className
+  el.setAttribute('aria-label', aria)
+  const dot = document.createElement('span')
+  dot.className = 'pin-dot'
+  dot.textContent = count
+  const text = document.createElement('span')
+  text.className = 'pin-label'
+  text.textContent = label
+  el.append(dot, text)
+  return el
+}
+
 export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
-  const markers = useRef<Marker[]>([])
+  const markers = useRef<{ marker: Marker; theater: Theater; n: number }[]>([])
+  const clusters = useRef<Marker[]>([])
   const handlers = useRef({ onOpen, onPick, pickMode })
   handlers.current = { onOpen, onPick, pickMode }
 
@@ -85,27 +101,49 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
   useEffect(() => {
     const m = map.current
     if (!m) return
-    markers.current.forEach((mk) => mk.remove())
+    markers.current.forEach(({ marker }) => marker.remove())
     markers.current = theaters.map((t) => {
       const n = counts.get(t.id) ?? 0
-      const el = document.createElement('button')
-      el.type = 'button'
-      el.className = `pin${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`
-      el.setAttribute('aria-label', `${t.name}, ${n} ${n === 1 ? 'film' : 'films'}`)
-      const dot = document.createElement('span')
-      dot.className = 'pin-dot'
-      dot.textContent = n ? String(n) : ''
-      const label = document.createElement('span')
-      label.className = 'pin-label'
-      label.textContent = t.name
-      el.append(dot, label)
+      const el = pinElement(`pin${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`, n ? String(n) : '', t.name,
+        `${t.name}, ${n} ${n === 1 ? 'film' : 'films'}`)
       el.addEventListener('click', (e) => {
         if (handlers.current.pickMode) return
         e.stopPropagation()
         handlers.current.onOpen(t.id)
       })
-      return new Marker({ element: el, anchor: 'left', offset: [-16, 0] }).setLngLat([t.lon, t.lat]).addTo(m)
+      return { marker: new Marker({ element: el, anchor: 'left', offset: [-16, 0] }).setLngLat([t.lon, t.lat]).addTo(m), theater: t, n }
     })
+
+    /** Pins closer than this on screen are grouped into one bubble that zooms in when tapped. */
+    const GROUP_PX = 44
+    const regroup = () => {
+      clusters.current.forEach((c) => c.remove())
+      clusters.current = []
+      const items = markers.current.map((it) => ({ ...it, p: m.project([it.theater.lon, it.theater.lat]) }))
+        .sort((a, b) => b.n - a.n)
+      const used = new Set<string>()
+      for (const it of items) {
+        if (used.has(it.theater.id)) continue
+        const group = items.filter((o) => !used.has(o.theater.id) && Math.hypot(o.p.x - it.p.x, o.p.y - it.p.y) < GROUP_PX)
+        group.forEach((g) => used.add(g.theater.id))
+        const solo = group.length === 1 || group.some((g) => g.theater.id === selectedId)
+        group.forEach((g) => { g.marker.getElement().style.visibility = solo ? '' : 'hidden' })
+        if (solo) continue
+        const films = group.reduce((sum, g) => sum + g.n, 0)
+        const bounds = new LngLatBounds()
+        group.forEach((g) => bounds.extend([g.theater.lon, g.theater.lat]))
+        const el = pinElement(`pin cluster${films ? ' visited' : ''}`, String(films || group.length), `${group.length} cinemas`,
+          `${group.length} cinemas close together: ${group.map((g) => g.theater.name).join(', ')}. Zoom in`)
+        el.addEventListener('click', (e) => {
+          e.stopPropagation()
+          m.fitBounds(bounds, { padding: 120, maxZoom: 17, duration: 600 })
+        })
+        clusters.current.push(new Marker({ element: el, anchor: 'left', offset: [-16, 0] }).setLngLat(bounds.getCenter()).addTo(m))
+      }
+    }
+    regroup()
+    m.on('zoomend', regroup)
+    return () => { m.off('zoomend', regroup) }
   }, [theaters, counts, selectedId])
 
   useEffect(() => {
