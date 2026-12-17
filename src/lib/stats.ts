@@ -11,9 +11,9 @@ export interface YearStats {
   areas: string[]
 }
 
-export function yearStats(year: number, screenings: Screening[], theaters: Theater[]): YearStats {
+export function yearStats(year: number | 'all', screenings: Screening[], theaters: Theater[]): YearStats {
   const byId = new Map(theaters.map((t) => [t.id, t]))
-  const list = screenings.filter((s) => s.theaterId && s.date.startsWith(String(year)))
+  const list = screenings.filter((s) => s.theaterId && (year === 'all' || s.date.startsWith(String(year))))
   const months = new Array(12).fill(0)
   const formats = new Map<string, number>()
   const perTheater = new Map<string, number>()

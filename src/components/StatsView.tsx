@@ -4,23 +4,29 @@ import { yearStats } from '../lib/stats'
 import { fmtDecimal, useI18n } from '../i18n'
 import { Poster } from './Poster'
 
-export function StatsView({ screenings, theaters }: { screenings: Screening[]; theaters: Theater[] }) {
+export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Screening[]; theaters: Theater[]; onOpenFilm: (id: string) => void }) {
   const { t } = useI18n()
   const years = [...new Set(screenings.filter((s) => s.theaterId).map((s) => Number(s.date.slice(0, 4))))].filter(Boolean).sort((a, b) => b - a)
-  const [year, setYear] = useState(() => years[0] ?? new Date().getFullYear())
+  const [year, setYear] = useState<number | 'all'>(() => years[0] ?? new Date().getFullYear())
+  const all = year === 'all'
   const placedTotal = screenings.filter((s) => s.theaterId).length
   const st = yearStats(year, screenings, theaters)
-  const maxM = Math.max(1, ...st.months)
-  const wall = screenings.filter((s) => s.theaterId && s.date.startsWith(String(year))).sort((a, b) => b.date.localeCompare(a.date))
+  const asc = [...years].sort((a, b) => a - b)
+  const perYear = asc.map((y) => screenings.filter((s) => s.theaterId && s.date.startsWith(String(y))).length)
+  const bars = all ? perYear : st.months
+  const barLabels = all ? asc.map((y) => `’${String(y).slice(2)}`) : t.months
+  const maxM = Math.max(1, ...bars)
+  const wall = screenings.filter((s) => s.theaterId && (all || s.date.startsWith(String(year)))).sort((a, b) => b.date.localeCompare(a.date))
   const maxF = Math.max(1, ...st.formats.map((f) => f.n))
 
   return (
     <div className="stack">
       <div className="title-row">
-        <h1>{t.stats.title}</h1>
+        <h1>{all ? t.stats.titleAll : t.stats.title}</h1>
         {years.length > 0 && (
-          <select className="year-select" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label={t.stats.year}>
+          <select className="year-select" value={year} onChange={(e) => setYear(e.target.value === 'all' ? 'all' : Number(e.target.value))} aria-label={t.stats.year}>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
+            <option value="all">{t.stats.allTime}</option>
           </select>
         )}
       </div>
@@ -32,9 +38,9 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
       </div>
       {wall.length > 0 && (
         <div className="card">
-          <span className="label">{t.stats.wall(year)}</span>
+          <span className="label">{all ? t.stats.wallAll : t.stats.wall(year)}</span>
           <div className="poster-wall">
-            {wall.map((s) => <Poster key={s.id} title={s.title} year={s.year} src={s.poster} />)}
+            {wall.map((s) => <button key={s.id} type="button" className="poster-btn" onClick={() => onOpenFilm(s.id)} aria-label={s.title}><Poster title={s.title} year={s.year} src={s.poster} /></button>)}
           </div>
         </div>
       )}
@@ -42,17 +48,17 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
         <div className="card warm">
           <span className="label">{t.stats.home}</span>
           <div className="home">{st.home.theater.name}</div>
-          <span className="sub">{t.stats.homeLine(st.home.n, year)}</span>
+          <span className="sub">{all ? t.stats.homeLineAll(st.home.n) : t.stats.homeLine(st.home.n, year)}</span>
         </div>
       )}
       <div className="card">
-        <span className="label">{t.stats.perMonth(year)}</span>
+        <span className="label">{all ? t.stats.perYear : t.stats.perMonth(year)}</span>
         <div className="bars">
-          {st.months.map((n, i) => (
+          {bars.map((n, i) => (
             <div key={i} className="bar-col">
               <span>{n || ''}</span>
               <div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxM) * 70)) }} />
-              <span>{t.months[i]}</span>
+              <span>{barLabels[i]}</span>
             </div>
           ))}
         </div>
