@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "showtimes": "node scripts/fetch-showtimes.mjs"
+    "showtimes": "node scripts/fetch-showtimes.mjs",
+    "seatmaps": "node scripts/fetch-seatmaps.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",

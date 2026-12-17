@@ -1,18 +1,18 @@
 import { useI18n } from '../i18n'
-import { parseSeat, viewFromSeat, type Layout } from '../lib/seats'
+import { placeSeat, viewFromSeat, type Layout, type Plan } from '../lib/seats'
 
 /** The screen as you saw it from your seat, with the rows in front of you. */
-export function SeatView({ seat, layout, poster, title }: { seat: string; layout: Layout; poster?: string; title: string }) {
+export function SeatView({ seat, layout, plan, poster, title }: { seat: string; layout: Layout; plan?: Plan | null; poster?: string; title: string }) {
   const { t } = useI18n()
-  const p = parseSeat(seat)
+  const p = placeSeat(seat, layout, plan ?? null)
   if (!p) return null
-  const row = Math.min(p.row, layout.rows - 1)
-  const { corners, back } = viewFromSeat(row, Math.min(p.seat, layout.seats), layout)
+  const { row } = p
+  const { corners, back } = viewFromSeat(row, p.x, layout)
   const pts = corners.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')
   const ahead = Math.min(row, 4)
   const id = `clip-${seat}`
   const where = back < 0.25 ? t.seats.front : back > 0.7 ? t.seats.back : t.seats.middle
-  const side = (() => { const c = (layout.seats + 1) / 2, d = p.seat - c; return Math.abs(d) <= layout.seats * 0.15 ? t.seats.centre : d < 0 ? t.seats.left : t.seats.right })()
+  const side = (() => { const c = (layout.seats + 1) / 2, d = p.x - c; return Math.abs(d) <= layout.seats * 0.15 ? t.seats.centre : d < 0 ? t.seats.left : t.seats.right })()
   return (
     <figure className="seatview">
       <svg viewBox="0 0 100 60" role="img" aria-label={t.seats.viewAria(seat)}>

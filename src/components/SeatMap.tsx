@@ -1,8 +1,10 @@
 import { useI18n } from '../i18n'
-import { ROWS, parseSeat, seatName, type Layout } from '../lib/seats'
+import { ROWS, parseSeat, planSeats, seatName, type Layout, type Plan } from '../lib/seats'
 
 interface Props {
   layout: Layout
+  /** the screen's real plan, when we have it: drawn as is, and not editable */
+  plan?: Plan | null
   seat?: string
   /** pick mode: tap a seat to choose it */
   onPick?: (seat: string) => void
@@ -11,9 +13,10 @@ interface Props {
 }
 
 /** The screen's seating plan, screen at the top, row A nearest. */
-export function SeatMap({ layout, seat, onPick, onLayout }: Props) {
+export function SeatMap({ layout, plan, seat, onPick, onLayout }: Props) {
   const { t } = useI18n()
   const sel = parseSeat(seat)
+  if (plan) return <RealMap plan={plan} seat={sel ? seatName(sel.row, sel.seat) : undefined} onPick={onPick} />
   const aisle = layout.seats >= 12 ? Math.ceil(layout.seats / 2) : 0
   const step = (k: keyof Layout, d: number, min: number, max: number) => onLayout?.({ ...layout, [k]: Math.min(max, Math.max(min, layout[k] + d)) })
   return (
@@ -51,6 +54,37 @@ export function SeatMap({ layout, seat, onPick, onLayout }: Props) {
           <button type="button" className="chip-btn" onClick={() => step('seats', 1, 4, 40)}>+</button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** A real plan: every seat where it actually is, gaps for the aisles, wheelchair spaces marked. */
+function RealMap({ plan, seat, onPick }: { plan: Plan; seat?: string; onPick?: (seat: string) => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="seatmap real">
+      <div className="seat-screen">{t.seats.screen}</div>
+      <div className="seat-rows">
+        {plan.rows.map((row, r) => (
+          <div key={r} className="seat-row">
+            <span className="seat-label">{row[0]}</span>
+            <div className="seat-line" style={{ gridTemplateColumns: `repeat(${plan.cols}, 1fr)` }}>
+              {planSeats(row).map(({ col, num, kind }) => {
+                const style = { gridColumn: col }
+                if (kind === 'D' || !num) return <span key={col} className="seat wheel" style={style} title={t.seats.wheelchair} aria-hidden="true" />
+                const name = `${row[0]}${num}`
+                const on = seat === name
+                const cls = `seat${on ? ' on' : ''}${kind ? ' k' + kind : ''}`
+                return onPick
+                  ? <button key={col} type="button" className={cls} style={style} aria-label={name} aria-pressed={on} title={name} onClick={() => onPick(name)} />
+                  : <span key={col} className={cls} style={style} title={name} />
+              })}
+            </div>
+            <span className="seat-label">{row[0]}</span>
+          </div>
+        ))}
+      </div>
+      <p className="sub small seat-source">{t.seats.realPlan}</p>
     </div>
   )
 }

@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+// @ts-expect-error plain JS module
+import { toPlan } from './fetch-seatmaps.mjs'
+import { placeSeat, planFor, layoutFor } from '../src/lib/seats'
+
+const seat = (fila: number, colonna: number, alias: string, tipologia = 'STANDARD') => ({ fila, colonna, alias, tipologia, web_visible: 1 })
+
+describe('toPlan', () => {
+  it('turns a plan drawn with the screen at the bottom so row A is in front', () => {
+    const plan = toPlan([
+      seat(2, 3, 'B/1'), seat(2, 4, 'FILA B POSTO 2'),
+      seat(3, 2, 'P.D.', 'DISABILE'), seat(3, 3, 'FILA A POSTO 1'), seat(3, 4, 'FILA A POSTO 2'),
+      seat(3, 4, 'FILA A POSTO 2'), // group seats come twice
+    ])
+    expect(plan.cols).toBe(3)
+    expect(plan.rows).toEqual([
+      ['A', [[1, 2], [2, 1], [3, 0, 'D']]],
+      ['B', [[1, 2], [2, 1]]],
+    ])
+  })
+})
+
+describe('real plans', () => {
+  it('finds Oz screens however the number is written', () => {
+    expect(planFor('oz', 'Sala 5')?.name).toBe('Sala 5')
+    expect(planFor('oz', 'sala 05')?.name).toBe('Sala 5')
+    expect(planFor('sociale', undefined)).not.toBeNull()
+    expect(planFor('eden', 'Sala 1')).toBeNull()
+  })
+  it('places a seat where it really is', () => {
+    const plan = planFor('sociale', '')!
+    const layout = layoutFor({ id: 'sociale' } as never, '')
+    const p = placeSeat('A1', layout, plan)!
+    expect(p.row).toBe(0)
+    expect(p.x).toBeGreaterThan(0)
+    expect(p.x).toBeLessThanOrEqual(layout.seats)
+  })
+})
