@@ -13,7 +13,8 @@ const commons = (file: string, credit: string, license: string, caption?: string
  * checked against OpenStreetMap (Nominatim) on 2026-12-17. Users can still "Move pin".
  */
 export const BRESCIA_THEATERS: Theater[] = [
-  { id: 'eden', name: 'Nuovo Eden', city: 'Brescia', area: 'Centro storico', address: 'Via Nino Bixio 9', lat: 45.5444, lon: 10.21739, screens: 2 },
+  { id: 'eden', name: 'Nuovo Eden', city: 'Brescia', area: 'Centro storico', address: 'Via Nino Bixio 9', lat: 45.5444, lon: 10.21739, screens: 2,
+    programmeUrl: 'https://www.bresciamusei.com/musei-e-luoghi/cinema-nuovo-eden/agenda-cinema/' },
   { id: 'moretto', name: 'Cinema Moretto', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 71', lat: 45.53564, lon: 10.21792, screens: 4 },
   { id: 'sociale', name: 'Cinema Sociale', city: 'Brescia', area: 'Centro storico', address: 'Via Felice Cavallotti 20', lat: 45.53614, lon: 10.22021, screens: 1,
     photo: commons('Sociale_Brescia.jpg', 'BresciaCity', 'CC BY-SA 3.0', 'Teatro Sociale') },
