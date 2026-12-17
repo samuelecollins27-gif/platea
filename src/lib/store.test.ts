@@ -35,4 +35,14 @@ describe('mergeData', () => {
     const edited = { ...base, screenings: [s('a', 'X edited later', Date.now() + 10_000)] }
     expect(mergeData(del, edited).screenings.map((x) => x.id)).toEqual(['a', 'b'])
   })
+  it('drops the same Letterboxd entry imported on both devices', () => {
+    const lb = (id: string, theaterId: string | null, updatedAt: number) => ({ ...s(id, 'Dune', updatedAt), letterboxdUri: 'https://boxd.it/x', theaterId })
+    const phone = { ...base, screenings: [lb('p1', null, 9), s('m', 'Mine', 1)] }
+    const pc = { ...base, screenings: [lb('c1', 'oz', 2)] }
+    const m = mergeData(phone, pc)
+    expect(m.screenings.map((x) => x.id)).toEqual(['c1', 'm'])
+    expect(m.deleted?.p1).toBe(9)
+    expect(mergeData(pc, phone)).toEqual(m)
+    expect(mergeData(m, phone)).toEqual(m)
+  })
 })
