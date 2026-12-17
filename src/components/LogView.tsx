@@ -4,6 +4,7 @@ import { formatParts, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { Stub } from './Stub'
 import { SeatMap } from './SeatMap'
+import { FilmSearch } from './FilmSearch'
 import { layoutFor, layoutKey, planFor, planScreens, type Layout } from '../lib/seats'
 
 interface Props {
@@ -39,6 +40,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     note: existing?.note ?? '',
   })
   const poster = existing?.poster ?? prefill?.poster
+  // film chosen from the search: its poster is kept while the title stays the same
+  const [picked, setPicked] = useState<{ title: string; poster?: string } | null>(null)
   const [error, setError] = useState('')
   const [mapOpen, setMapOpen] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -75,7 +78,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       note: d.note.trim() || undefined,
       rewatch: existing?.rewatch,
       letterboxdUri: existing?.letterboxdUri,
-      poster: d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined,
+      poster: picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined,
     })
   }
 
@@ -83,9 +86,14 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     <form className="stack log-form" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
-      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined, poster: d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
+      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined, poster: picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
       <label className="field">{t.log.film}
-        <input className="fld" value={d.title} onChange={(e) => set('title', e.target.value)} placeholder={t.log.filmPlaceholder} />
+        <FilmSearch
+          value={d.title}
+          placeholder={t.log.filmPlaceholder}
+          onChange={(v) => set('title', v)}
+          onPick={(f) => { setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year }); setPicked({ title: f.title, poster: f.poster }) }}
+        />
       </label>
       <div className="grid2">
         <label className="field">{t.log.date}
