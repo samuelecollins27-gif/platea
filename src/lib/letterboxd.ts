@@ -11,6 +11,10 @@ export interface ImportReport {
   notCinema: number
   /** most used tags in the file, to help when nothing matched */
   topTags: string[]
+  /** films imported earlier and still unplaced that a cinema tag now places */
+  placements: { id: string; theaterId: string }[]
+  /** cinema names from tags like "📽️ arcadia" that match no known cinema */
+  unknownCinemas: string[]
 }
 
 export type ImportErrorCode = 'empty' | 'noColumns' | 'noDiary'
@@ -22,6 +26,31 @@ export class ImportError extends Error {
 /** Tags that mark a diary entry as watched at the cinema. Emoji are compared without variation selectors. */
 const CINEMA_TAGS = new Set(['cinema', '📽', '🎬', '🎟'])
 const TAG_PREFIX = 'cinema-'
+/** "📽 oz", "📽-moretto", "🎬 eden": a cinema emoji followed by the cinema's name */
+const EMOJI_NAMED = /^(📽|🎬|🎟)[\s\-_:]*(.+)$/u
+
+const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')
+/** Extra names people use for the built-in cinemas. */
+const ALIASES: Record<string, string> = { moca: 'moretto-stelle', morettosottolestelle: 'moretto-stelle', nuovoeden: 'eden', multisalaoz: 'oz', castello: 'arena', arenacastello: 'arena' }
+
+/** The cinema name a tag points at ("📽 oz" → "oz", "cinema-eden" → "eden"), or null. Expects a normalized tag. */
+export function cinemaNameFromTag(tag: string): string | null {
+  const m = tag.match(EMOJI_NAMED)
+  if (m) return m[2].trim()
+  if (tag.startsWith(TAG_PREFIX)) return tag.slice(TAG_PREFIX.length)
+  return null
+}
+
+/** Finds a cinema by id, name or alias: "oz", "moretto", "mo.ca", "nuovo-eden"… */
+export function resolveCinema(name: string, theaters: Theater[]): string | null {
+  const k = slug(name)
+  if (!k) return null
+  if (ALIASES[k] && theaters.some((t) => t.id === ALIASES[k])) return ALIASES[k]
+  const short = (n: string) => slug(n.replace(/^(cinema|multisala|arena|cine|teatro)\s+/i, ''))
+  return theaters.find((t) => slug(t.id) === k)?.id
+    ?? theaters.find((t) => slug(t.name) === k || short(t.name) === k)?.id
+    ?? null
+}
 
 /** Lowercase, trim and drop emoji variation selectors so "📽️" and "📽" match. */
 export function normalizeTag(tag: string): string {
@@ -34,14 +63,14 @@ export function screeningKey(s: Pick<Screening, 'title' | 'date' | 'letterboxdUr
 
 /** Tags a diary entry must carry to be imported: "cinema", 📽️ (or 🎬 🎟️), or "cinema-<theater id>". Expects normalized tags. */
 export function isCinemaTag(tag: string): boolean {
-  return CINEMA_TAGS.has(tag) || tag.startsWith(TAG_PREFIX)
+  return CINEMA_TAGS.has(tag) || tag.startsWith(TAG_PREFIX) || EMOJI_NAMED.test(tag)
 }
 
 function formatFromTags(tags: string[]): Format {
   if (tags.includes('imax')) return 'IMAX'
   if (tags.includes('70mm')) return '70mm'
   if (tags.includes('35mm')) return '35mm'
-  if (tags.includes('vo') || tags.includes('original-language')) return 'VO'
+  if (tags.some((t) => ['vo', 'v.o.', 'ov', 'o.v.', 'original-language', 'versione originale', 'lingua originale'].includes(t))) return 'VO'
   if (tags.includes('open-air') || tags.includes('arena')) return 'Open air'
   return 'Digital'
 }
@@ -67,7 +96,9 @@ export function importDiary(
     throw new ImportError('noColumns')
   }
   const known = new Set(existing.map(screeningKey))
-  const theaterIds = new Set(theaters.map((t) => t.id))
+  const unplacedByKey = new Map(existing.filter((s) => !s.theaterId).map((s) => [screeningKey(s), s.id]))
+  const placements: ImportReport['placements'] = []
+  const unknown = new Set<string>()
   const kept: Screening[] = []
   let total = 0, autoPlaced = 0, duplicates = 0, notCinema = 0
   const tagCounts = new Map<string, number>()
@@ -82,10 +113,21 @@ export function importDiary(
     const date = ((iWatched >= 0 && row[iWatched]) || (iDate >= 0 ? row[iDate] : '') || '').trim()
     const letterboxdUri = iUri >= 0 && row[iUri] ? row[iUri].trim() : undefined
     const key = screeningKey({ title, date, letterboxdUri })
-    if (known.has(key)) { duplicates++; continue }
+    let theaterId: string | null = null
+    for (const t of tags) {
+      const name = cinemaNameFromTag(t)
+      if (!name) continue
+      const id = resolveCinema(name, theaters)
+      if (id) { theaterId = id; break }
+      unknown.add(name)
+    }
+    if (known.has(key)) {
+      duplicates++
+      const prev = unplacedByKey.get(key)
+      if (prev && theaterId) { placements.push({ id: prev, theaterId }); unplacedByKey.delete(key) }
+      continue
+    }
     known.add(key)
-    const placeTag = tags.find((t) => t.startsWith(TAG_PREFIX) && theaterIds.has(t.slice(TAG_PREFIX.length)))
-    const theaterId = placeTag ? placeTag.slice(TAG_PREFIX.length) : null
     if (theaterId) autoPlaced++
     const rating = iRating >= 0 ? Number(row[iRating]) : NaN
     const year = iYear >= 0 ? Number(row[iYear]) : NaN
@@ -103,7 +145,7 @@ export function importDiary(
     })
   }
   const topTags = [...tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t)
-  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags }
+  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, unknownCinemas: [...unknown] }
 }
 
 /** Accepts either diary.csv or the whole Letterboxd export ZIP. */

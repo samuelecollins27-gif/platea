@@ -113,9 +113,9 @@ export default function App() {
           theaters={data.theaters}
           screenings={data.screenings}
           onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
-          onPlace={(id, theaterId) => {
+          onPlace={(id, theaterId, quiet) => {
             dispatch({ type: 'updateScreening', id, patch: { theaterId } })
-            setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
+            if (!quiet) setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
           }}
           onPlaceMany={(ids, theaterId) => {
             for (const id of ids) dispatch({ type: 'updateScreening', id, patch: { theaterId } })
