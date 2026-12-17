@@ -69,6 +69,9 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMoveP
         <button className="btn ghost" onClick={onMovePin}>{t.theater.movePin}</button>
       </div>
       {prog && prog.films.length > 0 && <Programme films={prog.films} url={prog.url} seenTitles={seenTitles} onSeen={onSeen} />}
+      {!(prog && prog.films.length > 0) && th.programmeUrl && (
+        <a className="btn ghost" href={th.programmeUrl} target="_blank" rel="noreferrer">{t.prog.onSite} ↗</a>
+      )}
       <label className="card">
         <span className="label">{t.theater.notes}</span>
         <textarea

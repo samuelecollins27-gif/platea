@@ -25,6 +25,8 @@ export interface Theater {
   screens?: number
   /** seating per screen (key: screen name in lower case, '' = the only screen) */
   layouts?: Record<string, { rows: number; seats: number }>
+  /** the cinema's own programme page, when we can't show its times in the app */
+  programmeUrl?: string
   /** the user's own notes about the venue */
   note?: string
   /** last change, ms since epoch (for syncing between devices) */
