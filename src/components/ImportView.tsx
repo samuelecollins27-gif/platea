@@ -32,10 +32,15 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPatch,
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
 
   function copy(tag: string) {
-    navigator.clipboard?.writeText(tag).then(() => setCopied(tag), () => {})
+    navigator.clipboard?.writeText(tag).then(() => {
+      setCopied(tag)
+      window.setTimeout(() => setCopied((c) => (c === tag ? '' : c)), 1200)
+    }, () => {})
   }
   const Tag = ({ tag }: { tag: string }) => (
-    <button type="button" className="tag-badge" onClick={() => copy(tag)} title={t.import.copyHint}>{tag}</button>
+    <button type="button" className={`tag-badge${copied === tag ? ' copied' : ''}`} onClick={() => copy(tag)} title={t.import.copyHint}>
+      {copied === tag ? t.import.copiedShort : tag}
+    </button>
   )
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -65,9 +70,11 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPatch,
       <div>
         <h1>{t.import.title}</h1>
         <p className="sub">{t.import.howTo}</p>
-        <p className="sub">{t.import.ruleKeep} <Tag tag="📽️" /> <Tag tag="cinema" /></p>
-        <p className="sub">{t.import.rulePlace} <Tag tag="📽️ eden" /> <Tag tag="cinema-eden" /></p>
-        <p className="sub small">{copied ? t.import.copied(copied) : t.import.copyHint}</p>
+        <p className="sub">{t.import.ruleKeep}</p>
+        <div className="tag-pair"><Tag tag="📽️" /><Tag tag="cinema" /></div>
+        <p className="sub">{t.import.rulePlace}</p>
+        <div className="tag-pair"><Tag tag="📽️ eden" /><Tag tag="cinema-eden" /></div>
+        <p className="copy-hint" aria-live="polite">{copied ? t.import.copied(copied) : t.import.copyHint}</p>
       </div>
       <label
         className={`drop${dragging ? ' over' : ''}`}
