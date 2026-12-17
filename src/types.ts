@@ -53,6 +53,8 @@ export interface Screening {
   vo?: boolean
   /** open-air screening */
   openAir?: boolean
+  /** an old film back in cinemas (re-release / riedizione) */
+  reRelease?: boolean
   /** Letterboxd tags, kept so films can be placed later when a new cinema matches */
   tags?: string[]
   /** poster image URL, when we know it (from the cinema's programme) */

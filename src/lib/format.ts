@@ -11,6 +11,14 @@ export function formatParts(s: Pick<Screening, 'format' | 'vo' | 'openAir'>): { 
   return { projection: legacyVo || legacyAir ? 'Digital' : s.format, vo: !!s.vo || legacyVo, openAir: !!s.openAir || legacyAir }
 }
 
+/** Letterboxd tags that mark an old film back in cinemas (Sam uses "re release"). */
+export const RE_RELEASE_TAGS = /^(re[\s._-]?release|riedizione|restaurato|restored)$/
+
+/** True for a re-release, from the flag or, for films imported before the flag existed, from the saved tags. */
+export function isReRelease(s: Pick<Screening, 'reRelease' | 'tags'>): boolean {
+  return !!s.reRelease || !!s.tags?.some((t) => RE_RELEASE_TAGS.test(t))
+}
+
 /** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Plain digital alone shows as "Digital". */
 export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'>): Format[] {
   const p = formatParts(s)

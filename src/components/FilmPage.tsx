@@ -1,6 +1,6 @@
 import type { Screening, Theater } from '../types'
 import { fmtDate, stars, useI18n } from '../i18n'
-import { formatLabels } from '../lib/format'
+import { formatLabels, isReRelease } from '../lib/format'
 import { useFilmInfo } from '../lib/filmInfo'
 import { Poster } from './Poster'
 import { SeatView } from './SeatView'
@@ -66,7 +66,7 @@ export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpe
             </div>
             <div className="sub">
               {th ? <button className="link inline" onClick={() => onOpenTheater(th.id)}>{th.name}</button> : t.log.notPlaced}
-              {[o.screen, o.seat ? `${t.log.seat} ${o.seat}` : null, ...formatLabels(o).map((f) => t.formats[f])].filter(Boolean).map((x) => ` · ${x}`).join('')}
+              {[o.screen, o.seat ? `${t.log.seat} ${o.seat}` : null, ...formatLabels(o).map((f) => t.formats[f]), isReRelease(o) ? t.log.reRelease : null].filter(Boolean).map((x) => ` · ${x}`).join('')}
             </div>
             {o.note && <p className="film-note">“{o.note}”</p>}
           </div>

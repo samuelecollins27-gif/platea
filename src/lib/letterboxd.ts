@@ -1,3 +1,4 @@
+import { RE_RELEASE_TAGS } from './format'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
 import type { Format, Screening, Theater } from '../types'
@@ -152,6 +153,7 @@ export function importDiary(
       date,
       theaterId,
       format: formatFromTags(tags),
+      reRelease: tags.some((t) => RE_RELEASE_TAGS.test(t)) || undefined,
       rating: Number.isFinite(rating) && rating > 0 ? rating : undefined,
       rewatch: iRewatch >= 0 ? row[iRewatch]?.trim().toLowerCase() === 'yes' : undefined,
       letterboxdUri,

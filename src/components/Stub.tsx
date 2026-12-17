@@ -1,10 +1,10 @@
 import { fmtDate, stars, useI18n } from '../i18n'
 import type { Screening } from '../types'
 import { Poster } from './Poster'
-import { formatLabels } from '../lib/format'
+import { formatLabels, isReRelease } from '../lib/format'
 
 interface Props {
-  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen' | 'poster' | 'vo' | 'openAir'>
+  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen' | 'poster' | 'vo' | 'openAir' | 'reRelease' | 'tags'>
   theaterName?: string
   onClick?: () => void
   /** look the poster up on Wikipedia when it isn't saved (off while typing a title) */
@@ -22,7 +22,7 @@ export function Stub({ screening: s, theaterName, onClick, lookup = true }: Prop
         <div className="stub-meta">
           {s.year ? `${s.year} · ` : ''}<span className="stub-stars">{stars(s.rating, t)}</span>
         </div>
-        <div className="stub-mono">{[fmtDate(s.date, t), s.screen, ...formatLabels(s).map((f) => t.formats[f])].filter(Boolean).join(' · ')}</div>
+        <div className="stub-mono">{[fmtDate(s.date, t), s.screen, ...formatLabels(s).map((f) => t.formats[f]), isReRelease(s) ? t.log.reRelease : null].filter(Boolean).join(' · ')}</div>
       </div>
       <div className="stub-seat">
         <span>{t.seat}</span>

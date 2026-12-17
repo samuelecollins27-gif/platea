@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Screening, type Theater } from '../types'
-import { formatParts, todayISO } from '../lib/format'
+import { formatParts, isReRelease, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { Stub } from './Stub'
 import { SeatMap } from './SeatMap'
@@ -35,6 +35,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     format: fp.projection,
     vo: fp.vo,
     openAir: fp.openAir,
+    reRelease: isReRelease(existing ?? {}),
     seat: existing?.seat ?? '',
     screen: existing?.screen ?? '',
     rating: existing?.rating ?? 0,
@@ -73,6 +74,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       format: d.format,
       vo: d.vo || undefined,
       openAir: d.openAir || undefined,
+      reRelease: d.reRelease || undefined,
       seat: d.seat.trim() || undefined,
       screen: d.screen.trim() || undefined,
       rating: d.rating || undefined,
@@ -167,6 +169,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
           <legend>{t.log.where}</legend>
           <div className="pills tight">
             <button type="button" className={`pill${d.openAir ? ' on' : ''}`} aria-pressed={d.openAir} onClick={() => set('openAir', !d.openAir)}>{t.formats['Open air']}</button>
+            <button type="button" className={`pill${d.reRelease ? ' on' : ''}`} aria-pressed={d.reRelease} onClick={() => set('reRelease', !d.reRelease)}>{t.log.reRelease}</button>
           </div>
         </fieldset>
       </div>
