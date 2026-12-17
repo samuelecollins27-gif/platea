@@ -298,14 +298,14 @@ button:active, .btn:active, .chip-btn:active, .row:active, .stub:active, .pill:a
 .bulk-bar .fld { flex: 1; min-width: 150px; min-height: 40px; padding: 6px 10px; font-size: 15px; }
 .bulk-bar .link { min-height: 36px; padding: 0; }
 .pile { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
-.pile-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 132px) auto; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-top: 1px solid var(--line); }
+.pile-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 118px) auto; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-top: 1px solid var(--line); }
 .pile-row:first-child { border-top: 0; }
 .pile-row.on { background: #241c15; }
 .pile-row input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--amber); margin: 0; }
 .pile-text { display: flex; flex-direction: column; min-width: 0; }
 .pile-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pile-title .year { font-weight: 400; color: var(--muted); font-size: 13px; }
-.pile-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.pile-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pile-select { width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font-size: 14px; padding: 0 6px; }
 .pile-ignore { width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; color: var(--muted); font-size: 14px; }
 .pile-ignore:hover { color: #e27b86; background: #2b1a1d; }
@@ -341,3 +341,5 @@ input[type='date'].fld { -webkit-appearance: none; appearance: none; display: bl
 .stack.tight { gap: 6px; }
 .center { text-align: center; }
 .divider { border: 0; border-top: 1px solid var(--line2); margin: 18px 0 2px; }
+.pills.scroll .pill { padding: 0 10px; }
+.pills.scroll .pill-input { width: 90px; padding: 0 10px; }
