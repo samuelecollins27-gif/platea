@@ -103,8 +103,30 @@ export function mergeData(a: AppData, b: AppData): AppData {
     }
     return [...m.values()].sort((p, q) => p.id.localeCompare(q.id))
   }
-  const screenings = newest(a.screenings, b.screenings).filter((s) => !(deleted[s.id] && deleted[s.id] >= (s.updatedAt ?? 0)))
+  const live = newest(a.screenings, b.screenings).filter((s) => !(deleted[s.id] && deleted[s.id] >= (s.updatedAt ?? 0)))
+  const screenings = dedupe(live, deleted)
   return { version: 1, theaters: newest(a.theaters, b.theaters), screenings, deleted }
+}
+
+/**
+ * The same viewing added on two devices (typically the same Letterboxd diary imported on both)
+ * arrives with two ids. Keep one per Letterboxd entry, or per title + year + date for entries
+ * logged by hand, and record the copies as deleted so every
+ * device drops them. Same result on every device, whatever order the data comes in.
+ */
+function dedupe(list: Screening[], deleted: Record<string, number>): Screening[] {
+  const key = (s: Screening) => s.letterboxdUri ? `lb:${s.letterboxdUri}` : `t:${s.title.trim().toLowerCase()}|${s.year ?? ''}|${s.date}`
+  const groups = new Map<string, Screening[]>()
+  for (const s of list) groups.set(key(s), [...(groups.get(key(s)) ?? []), s])
+  const out: Screening[] = []
+  for (const g of groups.values()) {
+    if (g.length === 1) { out.push(g[0]); continue }
+    // keep the copy placed in a cinema, then the most recently edited, then the smallest id
+    g.sort((p, q) => Number(!!q.theaterId) - Number(!!p.theaterId) || (q.updatedAt ?? 0) - (p.updatedAt ?? 0) || p.id.localeCompare(q.id))
+    for (const other of g.slice(1)) deleted[other.id] = Math.max(deleted[other.id] ?? 0, other.updatedAt ?? 1)
+    out.push(g[0])
+  }
+  return out.sort((p, q) => p.id.localeCompare(q.id))
 }
 
 export function useStore() {
