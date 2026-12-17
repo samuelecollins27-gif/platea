@@ -3,6 +3,8 @@ import { PROJECTIONS, type Screening, type Theater } from '../types'
 import { formatParts, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { Stub } from './Stub'
+import { SeatMap } from './SeatMap'
+import { layoutFor, layoutKey, type Layout } from '../lib/seats'
 
 interface Props {
   theaters: Theater[]
@@ -15,9 +17,11 @@ interface Props {
   onSave: (s: Omit<Screening, 'id' | 'source'>) => void
   onDelete?: () => void
   onCancel?: () => void
+  /** save a screen's seat layout on its cinema */
+  onLayout: (theaterId: string, screen: string, l: Layout) => void
 }
 
-export function LogView({ theaters, usedScreens, existing, defaultTheaterId, prefill, onSave, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, defaultTheaterId, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital' })
@@ -36,6 +40,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
   })
   const poster = existing?.poster ?? prefill?.poster
   const [error, setError] = useState('')
+  const [mapOpen, setMapOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
   const theater = theaters.find((x) => x.id === d.theaterId)
   const screenOptions = [...new Set([
@@ -110,6 +116,23 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
             <input className="fld pill-input" value={screenOptions.includes(d.screen) ? '' : d.screen} onChange={(e) => set('screen', e.target.value)} placeholder={t.log.otherScreen} aria-label={t.log.otherScreen} />
           </div>
         </fieldset>
+      )}
+      {theater && (
+        <div className="seat-block">
+          <button type="button" className="chip-btn" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
+          {mapOpen && (
+            <>
+              <SeatMap
+                layout={layoutFor(theater, d.screen)}
+                seat={d.seat}
+                onPick={editing ? undefined : (s) => set('seat', s)}
+                onLayout={editing ? (l) => onLayout(theater.id, theater.screens === 1 ? '' : layoutKey(d.screen), l) : undefined}
+              />
+              {editing && <p className="sub small">{t.seats.layoutHint}</p>}
+              <button type="button" className="link" onClick={() => setEditing(!editing)}>{editing ? t.seats.doneLayout : t.seats.editLayout}</button>
+            </>
+          )}
+        </div>
       )}
       <fieldset className="field">
         <legend>{t.log.format}</legend>
