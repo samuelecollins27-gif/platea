@@ -451,3 +451,40 @@ button.seat:hover { background: #5a4a3e; }
 .panel::-webkit-scrollbar-thumb { background: #3a302a; border-radius: 8px; border: 2px solid var(--bg); }
 .panel::-webkit-scrollbar-thumb:hover { background: #54463b; }
 @media (prefers-reduced-motion: reduce) { .row, .pin-dot, .row-count { transition: none; } .pin.hover .pin-dot { transform: none; } }
+
+/* ---------- design pass 2 (2026-12): marquee titles, passport stamps, quiet list ---------- */
+/* page titles in the condensed cut of Bricolage, like letters on a cinema marquee */
+h1, .welcome h1 { font-stretch: 78%; font-variation-settings: 'wdth' 78, 'opsz' 72; font-size: 38px; line-height: 0.98; letter-spacing: -0.4px; text-wrap: balance; }
+.hero-text h1 { font-size: 40px; }
+.hero.marquee .hero-text h1 { font-size: 44px; }
+.film-titles h1 { font-size: 34px; }
+
+.summary { font-size: 18px; color: var(--muted); }
+.summary b { font-stretch: 78%; font-variation-settings: 'wdth' 78, 'opsz' 72; font-size: 34px; color: var(--amber); letter-spacing: -0.3px; }
+
+/* visited cinemas: passport stamps in projector-amber ink */
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 10px; margin: 4px 0 10px; }
+.stamp { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 4px; background: none; border: 0; border-radius: 16px; text-align: center; color: var(--text); }
+.stamp-ink { position: relative; width: 132px; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 18px;
+  color: var(--amber); border: 3px solid currentColor; box-shadow: inset 0 0 0 5px var(--bg), inset 0 0 0 6.5px rgba(244, 169, 64, 0.55);
+  background: radial-gradient(circle at 50% 40%, rgba(244, 169, 64, 0.1), transparent 70%); transform: rotate(var(--tilt, 0deg)); transition: transform 160ms ease, background-color 160ms ease; }
+.stamp-ink b { font-size: 46px; line-height: 0.9; font-weight: 800; font-stretch: 75%; font-variation-settings: 'wdth' 75, 'opsz' 72; font-variant-numeric: tabular-nums; }
+.stamp-name { font-size: 15px; line-height: 1.05; font-weight: 700; font-stretch: 78%; font-variation-settings: 'wdth' 78; overflow-wrap: anywhere; text-wrap: balance;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.stamp-when { font-size: 13.5px; color: var(--muted); }
+.stamp .now-on { margin-top: 0; }
+.stamp:hover .stamp-ink, .stamp:focus-visible .stamp-ink { transform: rotate(0deg) scale(1.04); background-color: rgba(244, 169, 64, 0.08); }
+.stamp:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* cinemas not yet visited: a quiet list, full contrast, rows split by a hairline instead of boxes */
+.row.quiet { opacity: 1; filter: none; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 2px; min-height: 64px; }
+.row.quiet + .row.quiet { margin-top: -8px; }
+.row.quiet .row-title { font-weight: 600; }
+.row.quiet:hover, .row.quiet:focus-visible { background: #1b1612; border-color: var(--line); box-shadow: none; }
+.row.quiet .thumb { width: 44px; height: 44px; border-radius: 50%; }
+
+/* neighbourhood chips read as words, not code */
+.chip { font-family: inherit; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .stamp-ink { transition: none; } .stamp:hover .stamp-ink { transform: rotate(var(--tilt, 0deg)); } }
+.tile b { font-stretch: 78%; font-variation-settings: 'wdth' 78, 'opsz' 72; font-size: 34px; letter-spacing: -0.3px; }
+.tile b.small { font-stretch: 100%; font-variation-settings: normal; font-size: 16px; letter-spacing: 0; }

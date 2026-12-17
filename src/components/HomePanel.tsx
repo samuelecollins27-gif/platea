@@ -69,17 +69,25 @@ export function HomePanel(p: Props) {
       )}
 
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
-      {visited.map((x) => (
-        <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
-          <Thumb theater={x} fallback={fallback(x.id)} />
-          <span className="row-text">
-            <span className="row-title">{x.name}</span>
-            <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}</span>
-            {nowOn(x.id)}
-          </span>
-          <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>
-        </button>
-      ))}
+      {visited.length > 0 && (
+        <div className="stamps">
+          {visited.map((x) => {
+            const n = byTheater.get(x.id)!.length
+            return (
+              <button key={x.id} className="stamp" style={{ '--tilt': `${tilt(x.id)}deg` } as React.CSSProperties}
+                onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}
+                aria-label={`${x.name}: ${t.home.stampAria(n)}`}>
+                <span className="stamp-ink" aria-hidden="true">
+                  <b>{n}</b>
+                  <span className="stamp-name">{x.name.replace(/^(Cinema|Multisala)\s+/i, '')}</span>
+                </span>
+                <span className="stamp-when">{fmtDate(byTheater.get(x.id)![0].date, t)}</span>
+                {nowOn(x.id)}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <h2 className="label">{q ? t.home.found(notYet.length) : visited.length ? t.home.notYet : t.home.allCinemas}</h2>
       <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
@@ -101,3 +109,10 @@ export function HomePanel(p: Props) {
 
 /** lower case without accents, for searching */
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+/** A small fixed tilt per cinema, so the stamps look pressed by hand but stay put between visits. */
+function tilt(id: string) {
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0
+  return ((Math.abs(h) % 9) - 4) * 1.1
+}
