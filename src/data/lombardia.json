@@ -1,0 +1,2486 @@
+[
+ {
+  "id": "lo-cinema-teatro-al-corso-abbiategrasso",
+  "name": "Cinema Teatro Al Corso",
+  "city": "Abbiategrasso",
+  "area": "Abbiategrasso",
+  "address": "Corso San Pietro, 49",
+  "lat": 45.40204,
+  "lon": 8.91511
+ },
+ {
+  "id": "lo-sala-della-comunita-giovanni-paolo-ii-agnosine",
+  "name": "Sala della Comunità Giovanni Paolo II",
+  "city": "Agnosine",
+  "area": "Agnosine",
+  "address": "Via Guglielmo Marconi 43",
+  "lat": 45.65064,
+  "lon": 10.35334
+ },
+ {
+  "id": "lo-cinema-nuovo-omate-agrate-brianza",
+  "name": "Cinema Nuovo Omate",
+  "city": "Agrate Brianza",
+  "area": "Agrate Brianza",
+  "address": "Via Fabio Filzi 35",
+  "lat": 45.57891,
+  "lon": 9.38027
+ },
+ {
+  "id": "lo-cineteatro-duse-agrate-brianza",
+  "name": "Cineteatro Duse",
+  "city": "Agrate Brianza",
+  "area": "Agrate Brianza",
+  "address": "Via Marco d'Agrate, 49",
+  "lat": 45.57455,
+  "lon": 9.35041
+ },
+ {
+  "id": "lo-cinema-smeraldo-airuno",
+  "name": "Cinema Smeraldo",
+  "city": "Airuno",
+  "area": "Airuno",
+  "address": "Via Postale Vecchia, 24",
+  "lat": 45.75113,
+  "lon": 9.42598
+ },
+ {
+  "id": "lo-cine-teatro-della-rosa-albavilla",
+  "name": "Cine-teatro Della Rosa",
+  "city": "Albavilla",
+  "area": "Albavilla",
+  "address": "Via Patrizi 6",
+  "lat": 45.80423,
+  "lon": 9.19017
+ },
+ {
+  "id": "lo-nuovo-cineteatro-albino-albino",
+  "name": "Nuovo Cineteatro Albino",
+  "city": "Albino",
+  "area": "Albino",
+  "address": "Via Vittorio Veneto 18",
+  "lat": 45.79613,
+  "lon": 9.83436
+ },
+ {
+  "id": "lo-cinema-s-fermo-alme",
+  "name": "Cinema S. Fermo",
+  "city": "Almè",
+  "area": "Almè",
+  "address": "Via Guglielmo Marconi 14",
+  "lat": 45.73971,
+  "lon": 9.61746
+ },
+ {
+  "id": "lo-cineteatro-aladino-oratorio-immacolata-alzano-al",
+  "name": "Cineteatro Aladino Oratorio Immacolata Alzano",
+  "city": "Alzano Lombardo",
+  "area": "Alzano Lombardo",
+  "address": "Via Monsignor Santo Balduzzi, 5",
+  "lat": 45.73556,
+  "lon": 9.72948
+ },
+ {
+  "id": "lo-cineteatro-san-francesco-appiano-gentile",
+  "name": "Cineteatro San Francesco",
+  "city": "Appiano Gentile",
+  "area": "Appiano Gentile",
+  "address": "Viale Alessandro Manzoni, 4",
+  "lat": 45.73551,
+  "lon": 8.9819
+ },
+ {
+  "id": "lo-cinema-aprica-aprica",
+  "name": "Cinema Aprica",
+  "city": "Aprica",
+  "area": "Aprica",
+  "address": "Corso Roma 192",
+  "lat": 46.15499,
+  "lon": 10.15806
+ },
+ {
+  "id": "lo-sala-della-comunita-san-ambrogio-arluno",
+  "name": "Sala della Comunità San Ambrogio",
+  "city": "Arluno",
+  "area": "Arluno",
+  "address": "Corso Papa Giovanni XXIII, 30",
+  "lat": 45.50557,
+  "lon": 8.93671
+ },
+ {
+  "id": "lo-cinelandia-park-arosio-arosio",
+  "name": "Cinelandia Park Arosio",
+  "city": "Arosio",
+  "area": "Arosio",
+  "address": "Via Vallassina, 30",
+  "lat": 45.72152,
+  "lon": 9.21503
+ },
+ {
+  "id": "lo-cinema-d-alpiaz-artogne",
+  "name": "Cinema d'Alpiaz",
+  "city": "Artogne",
+  "area": "Artogne",
+  "address": "Via Pradosole di Montecampione, 36",
+  "lat": 45.82923,
+  "lon": 10.18653
+ },
+ {
+  "id": "lo-cinema-san-carlo-asola",
+  "name": "Cinema San Carlo",
+  "city": "Asola",
+  "area": "Asola",
+  "address": "Via Libertà, 1",
+  "lat": 45.2216,
+  "lon": 10.41357
+ },
+ {
+  "id": "lo-uci-cinemas-assago-assago",
+  "name": "UCI Cinemas Assago",
+  "city": "Assago",
+  "area": "Assago",
+  "address": "V.le Milanofiori",
+  "lat": 45.40783,
+  "lon": 9.15126
+ },
+ {
+  "id": "lo-uci-cinemas-azzano-san-paolo-azzano-san-paolo",
+  "name": "UCI Cinemas Azzano San Paolo",
+  "city": "Azzano San Paolo",
+  "area": "Azzano San Paolo",
+  "address": "Via Portico, 71",
+  "lat": 45.66129,
+  "lon": 9.69655
+ },
+ {
+  "id": "lo-cinema-teatro-castellani-azzate",
+  "name": "Cinema-teatro Castellani",
+  "city": "Azzate",
+  "area": "Azzate",
+  "address": "Via Acquadro, 32",
+  "lat": 45.7782,
+  "lon": 8.79511
+ },
+ {
+  "id": "lo-cinema-pio-xi-bagnolo-mella",
+  "name": "Cinema Pio XI",
+  "city": "Bagnolo Mella",
+  "area": "Bagnolo Mella",
+  "address": "Viale della Memoria, 4",
+  "lat": 45.42902,
+  "lon": 10.17763
+ },
+ {
+  "id": "lo-cinema-aurora-bagolino-bagolino",
+  "name": "Cinema Aurora Bagolino",
+  "city": "Bagolino",
+  "area": "Bagolino",
+  "address": "Via Caduti 63",
+  "lat": 45.82246,
+  "lon": 10.52808
+ },
+ {
+  "id": "lo-cineteatro-st-louis-bareggio",
+  "name": "CineTeatro St. Louis",
+  "city": "Bareggio",
+  "area": "Bareggio",
+  "address": "Via IV Novembre, 42",
+  "lat": 45.47496,
+  "lon": 8.9978
+ },
+ {
+  "id": "lo-cinema-civenna-bellagio-bellagio",
+  "name": "Cinema Civenna - Bellagio",
+  "city": "Bellagio",
+  "area": "Bellagio",
+  "address": "Piazza Abati di Sant'Ambrogio, 3",
+  "lat": 45.93502,
+  "lon": 9.27121
+ },
+ {
+  "id": "lo-cinema-di-bellano-bellano",
+  "name": "Cinema Di Bellano",
+  "city": "Bellano",
+  "area": "Bellano",
+  "address": "Via Roma, 3",
+  "lat": 46.04273,
+  "lon": 9.30291
+ },
+ {
+  "id": "lo-cinema-arcadia-bellinzago-lombardo",
+  "name": "Cinema Arcadia",
+  "city": "Bellinzago Lombardo",
+  "area": "Bellinzago Lombardo",
+  "address": "Strada Provinciale Padana Superiore, 122",
+  "lat": 45.54578,
+  "lon": 9.45365
+ },
+ {
+  "id": "lo-cinema-capitol-bergamo-bergamo",
+  "name": "Cinema Capitol Bergamo",
+  "city": "Bergamo",
+  "area": "Bergamo",
+  "address": "Via Torquato Tasso, 41",
+  "lat": 45.69661,
+  "lon": 9.67304
+ },
+ {
+  "id": "lo-cinema-conca-verde-del-borgo-arena-santa-lucia-b",
+  "name": "Cinema Conca Verde, Del Borgo, Arena Santa Lucia",
+  "city": "Bergamo",
+  "area": "Bergamo",
+  "address": "Via Borgo Palazzo 51",
+  "lat": 45.69619,
+  "lon": 9.6825
+ },
+ {
+  "id": "lo-cinema-san-marco-casa-del-cinema-bergamo",
+  "name": "Cinema San Marco (Casa del Cinema)",
+  "city": "Bergamo",
+  "area": "Bergamo",
+  "address": "Piazza della Repubblica, 2",
+  "lat": 45.69786,
+  "lon": 9.66757
+ },
+ {
+  "id": "lo-cineteatro-boccaleone-bergamo",
+  "name": "Cineteatro Boccaleone",
+  "city": "Bergamo",
+  "area": "Bergamo",
+  "address": "Via Santa Bartolomea Capitanio 8",
+  "lat": 45.68864,
+  "lon": 9.69066
+ },
+ {
+  "id": "lo-qoelet-di-redona-cineteatro-bergamo",
+  "name": "Qoelet Di Redona Cineteatro",
+  "city": "Bergamo",
+  "area": "Bergamo",
+  "address": "Via Leone Xiii 20",
+  "lat": 45.71077,
+  "lon": 9.69217
+ },
+ {
+  "id": "lo-cineteatro-edelweiss-besana-in-brianza",
+  "name": "Cineteatro Edelweiss",
+  "city": "Besana in Brianza",
+  "area": "Besana in Brianza",
+  "address": "Piazza Cuzzi, 8",
+  "lat": 45.7019,
+  "lon": 9.28958
+ },
+ {
+  "id": "lo-cinema-in-cascina-besate",
+  "name": "Cinema in cascina",
+  "city": "Besate",
+  "area": "Besate",
+  "address": "Via Giacomo Matteotti, 8",
+  "lat": 45.31147,
+  "lon": 8.96923
+ },
+ {
+  "id": "lo-cinema-incontro-besnate",
+  "name": "Cinema Incontro",
+  "city": "Besnate",
+  "area": "Besnate",
+  "address": "Via Paolo Rosa, 5",
+  "lat": 45.69933,
+  "lon": 8.7688
+ },
+ {
+  "id": "lo-cinema-sotto-le-stelle-biassono-biassono",
+  "name": "Cinema Sotto Le Stelle Biassono",
+  "city": "Biassono",
+  "area": "Biassono",
+  "address": "Villa Monguzzi, Via Cesana e Villa, 34",
+  "lat": 45.62857,
+  "lon": 9.27447
+ },
+ {
+  "id": "lo-cinema-teatro-san-luigi-binasco-binasco",
+  "name": "Cinema Teatro San Luigi Binasco",
+  "city": "Binasco",
+  "area": "Binasco",
+  "address": "Largo Andrea Loriga, 1",
+  "lat": 45.33322,
+  "lon": 9.10026
+ },
+ {
+  "id": "lo-cinema-san-giorgio-bisuschio-bisuschio",
+  "name": "Cinema San Giorgio Bisuschio",
+  "city": "Bisuschio",
+  "area": "Bisuschio",
+  "address": "Via Repubblica, 16",
+  "lat": 45.87499,
+  "lon": 8.87273
+ },
+ {
+  "id": "lo-cinema-teatro-san-giorgio-bisuschio",
+  "name": "Cinema Teatro San Giorgio",
+  "city": "Bisuschio",
+  "area": "Bisuschio",
+  "address": "Via Repubblica 23",
+  "lat": 45.87229,
+  "lon": 8.87027
+ },
+ {
+  "id": "lo-cineteatro-don-bosco-bolgare-bolgare",
+  "name": "Cineteatro Don Bosco Bolgare",
+  "city": "Bolgare",
+  "area": "Bolgare",
+  "address": "Piazza caduti di Nassirya",
+  "lat": 45.63435,
+  "lon": 9.8134
+ },
+ {
+  "id": "lo-cinema-auditorium-don-bosco-bollate",
+  "name": "Cinema Auditorium Don Bosco",
+  "city": "Bollate",
+  "area": "Bollate",
+  "address": "Via C. Battisti, 14",
+  "lat": 45.54767,
+  "lon": 9.14187
+ },
+ {
+  "id": "lo-cinema-teatro-splendor-bollate",
+  "name": "Cinema Teatro Splendor",
+  "city": "Bollate",
+  "area": "Bollate",
+  "address": "Piazza S. Martino, 5",
+  "lat": 45.54231,
+  "lon": 9.11362
+ },
+ {
+  "id": "lo-cinema-teatro-giuseppe-verdi-bonate-sopra",
+  "name": "Cinema Teatro Giuseppe Verdi",
+  "city": "Bonate Sopra",
+  "area": "Bonate Sopra",
+  "address": "Via Roma, 2",
+  "lat": 45.68246,
+  "lon": 9.55791
+ },
+ {
+  "id": "lo-cinema-ducale-revere-borgo-mantovano",
+  "name": "Cinema Ducale Revere",
+  "city": "Borgo Mantovano",
+  "area": "Borgo Mantovano",
+  "address": "Via Dante Alighieri, 2",
+  "lat": 45.05492,
+  "lon": 11.13195
+ },
+ {
+  "id": "lo-cinema-plinius-bormio",
+  "name": "Cinema Plinius",
+  "city": "Bormio",
+  "area": "Bormio",
+  "address": "Via Maurizio Quadrio, 9",
+  "lat": 46.46776,
+  "lon": 10.37109
+ },
+ {
+  "id": "lo-cinema-di-branzi-branzi",
+  "name": "Cinema Di Branzi",
+  "city": "Branzi",
+  "area": "Branzi",
+  "address": "Via Follo, 7",
+  "lat": 46.00317,
+  "lon": 9.75991
+ },
+ {
+  "id": "lo-cinema-teatro-giardino-breno",
+  "name": "Cinema Teatro Giardino",
+  "city": "Breno",
+  "area": "Breno",
+  "address": "Viale 28 Aprile",
+  "lat": 45.95811,
+  "lon": 10.30431
+ },
+ {
+  "id": "lo-cinema-teatro-colonna-brescia",
+  "name": "Cinema Teatro Colonna",
+  "city": "Brescia",
+  "area": "Brescia",
+  "address": "Via Chiusure, 79/C",
+  "lat": 45.55241,
+  "lon": 10.19075
+ },
+ {
+  "id": "lo-cinema-teatro-san-giuseppe-bresso-bresso",
+  "name": "Cinema Teatro San Giuseppe Bresso",
+  "city": "Bresso",
+  "area": "Bresso",
+  "address": "Via I. Isimbardi, 30",
+  "lat": 45.53755,
+  "lon": 9.18828
+ },
+ {
+  "id": "lo-cinema-teatro-san-giuseppe-brugherio-brugherio",
+  "name": "Cinema Teatro San Giuseppe Brugherio",
+  "city": "Brugherio",
+  "area": "Brugherio",
+  "address": "Via Italia, 76",
+  "lat": 45.55303,
+  "lon": 9.30276
+ },
+ {
+  "id": "lo-cinelandia-busto-arsizio-busto-arsizio",
+  "name": "Cinelandia Busto Arsizio",
+  "city": "Busto Arsizio",
+  "area": "Busto Arsizio",
+  "address": "Corso Sempione 194",
+  "lat": 45.63544,
+  "lon": 8.83333
+ },
+ {
+  "id": "lo-cinema-teatro-manzoni-busto-arsizio-busto-arsizi",
+  "name": "Cinema Teatro Manzoni Busto Arsizio",
+  "city": "Busto Arsizio",
+  "area": "Busto Arsizio",
+  "address": "Via Calatafimi, 5",
+  "lat": 45.61551,
+  "lon": 8.84476
+ },
+ {
+  "id": "lo-cineteatrolux-busto-arsizio",
+  "name": "Cineteatrolux",
+  "city": "Busto Arsizio",
+  "area": "Busto Arsizio",
+  "address": "Piazza San Donato 4",
+  "lat": 45.59804,
+  "lon": 8.84152
+ },
+ {
+  "id": "lo-cinema-teatro-sacro-cuore-busto-garolfo",
+  "name": "Cinema Teatro Sacro Cuore",
+  "city": "Busto Garolfo",
+  "area": "Busto Garolfo",
+  "address": "Via Giuseppe Mazzini 27",
+  "lat": 45.54652,
+  "lon": 8.88703
+ },
+ {
+  "id": "lo-sala-della-comunita-karol-wojtyla-cabiate",
+  "name": "Sala della Comunità Karol Wojtyla",
+  "city": "Cabiate",
+  "area": "Cabiate",
+  "address": "Via Baracca",
+  "lat": 45.67242,
+  "lon": 9.17529
+ },
+ {
+  "id": "lo-cinema-calcinate-sala-della-comunita-calcinate",
+  "name": "Cinema Calcinate - Sala della Comunità",
+  "city": "Calcinate",
+  "area": "Calcinate",
+  "address": "Piazza Chiesa, 2",
+  "lat": 45.61826,
+  "lon": 9.79808
+ },
+ {
+  "id": "lo-cinema-auditorium-calolziocorte-calolziocorte",
+  "name": "Cinema Auditorium Calolziocorte",
+  "city": "Calolziocorte",
+  "area": "Calolziocorte",
+  "address": "Piazza Arcipresbiterale, 3",
+  "lat": 45.80316,
+  "lon": 9.43101
+ },
+ {
+  "id": "lo-cineteatro-san-fedele-calusco-d-adda",
+  "name": "Cineteatro San Fedele",
+  "city": "Calusco d'Adda",
+  "area": "Calusco d'Adda",
+  "address": "Via Giuseppe Verdi, 18",
+  "lat": 45.68831,
+  "lon": 9.47152
+ },
+ {
+  "id": "lo-multisala-gemini-capriolo",
+  "name": "Multisala Gemini",
+  "city": "Capriolo",
+  "area": "Capriolo",
+  "address": "Via Palazzolo 66",
+  "lat": 45.63187,
+  "lon": 9.9312
+ },
+ {
+  "id": "lo-cineteatro-l-agora-carate-brianza",
+  "name": "Cineteatro L'Agora",
+  "city": "Carate Brianza",
+  "area": "Carate Brianza",
+  "address": "Via Amedeo Colombo, 2",
+  "lat": 45.67377,
+  "lon": 9.2405
+ },
+ {
+  "id": "lo-cinema-di-caronno-pertusella-caronno-pertusella",
+  "name": "Cinema di Caronno Pertusella",
+  "city": "Caronno Pertusella",
+  "area": "Caronno Pertusella",
+  "address": "Via Adua, 119",
+  "lat": 45.59782,
+  "lon": 9.04352
+ },
+ {
+  "id": "lo-cineteatro-don-bosco-carugate-carugate",
+  "name": "CineTeatro Don Bosco Carugate",
+  "city": "Carugate",
+  "area": "Carugate",
+  "address": "Via Pio XI, 34",
+  "lat": 45.55368,
+  "lon": 9.33713
+ },
+ {
+  "id": "lo-cinema-teatro-casazza-casazza",
+  "name": "Cinema-Teatro Casazza",
+  "city": "Casazza",
+  "area": "Casazza",
+  "address": "Via Domenico Suardi, 1",
+  "lat": 45.75135,
+  "lon": 9.90801
+ },
+ {
+  "id": "lo-cinema-teatro-s-luigi-castel-goffredo-castel-gof",
+  "name": "Cinema Teatro S. Luigi Castel Goffredo",
+  "city": "Castel Goffredo",
+  "area": "Castel Goffredo",
+  "address": "Via Disciplini, 22",
+  "lat": 45.29774,
+  "lon": 10.47286
+ },
+ {
+  "id": "lo-cinema-teatro-dante-castellanza",
+  "name": "Cinema Teatro Dante",
+  "city": "Castellanza",
+  "area": "Castellanza",
+  "address": "Via Dante Alighieri, 5",
+  "lat": 45.61117,
+  "lon": 8.89868
+ },
+ {
+  "id": "lo-cinema-teatro-giovanni-paolo-ii-castelleone",
+  "name": "Cinema Teatro Giovanni Paolo II",
+  "city": "Castelleone",
+  "area": "Castelleone",
+  "address": "Viale Santuario 5",
+  "lat": 45.29563,
+  "lon": 9.7623
+ },
+ {
+  "id": "lo-teatro-parrocchiale-ideal-castenedolo",
+  "name": "Teatro Parrocchiale Ideal",
+  "city": "Castenedolo",
+  "area": "Castenedolo",
+  "address": "Piazza Martiri della Libertà 4",
+  "lat": 45.47079,
+  "lon": 10.29998
+ },
+ {
+  "id": "lo-cinema-agli-abeti-castione-della-presolana",
+  "name": "Cinema Agli Abeti",
+  "city": "Castione della Presolana",
+  "area": "Castione della Presolana",
+  "address": "Via Provinciale, 8",
+  "lat": 45.915,
+  "lon": 10.0566
+ },
+ {
+  "id": "lo-cinema-presolana-castione-della-presolana",
+  "name": "Cinema Presolana",
+  "city": "Castione della Presolana",
+  "area": "Castione della Presolana",
+  "address": "Via Andrea Fantoni 16",
+  "lat": 45.91417,
+  "lon": 10.06068
+ },
+ {
+  "id": "lo-cinema-teatro-agora-cernusco-sul-naviglio-cernus",
+  "name": "Cinema Teatro Agora Cernusco sul Naviglio",
+  "city": "Cernusco sul Naviglio",
+  "area": "Cernusco sul Naviglio",
+  "address": "Via delle Marcelline 37",
+  "lat": 45.52645,
+  "lon": 9.33218
+ },
+ {
+  "id": "lo-the-space-cinema-cerro-maggiore-cerro-maggiore",
+  "name": "The Space Cinema Cerro Maggiore",
+  "city": "Cerro Maggiore",
+  "area": "Cerro Maggiore",
+  "address": "Via F. Turati, 72",
+  "lat": 45.60107,
+  "lon": 8.94829
+ },
+ {
+  "id": "lo-excelsior-cinema-e-teatro-cesano-maderno",
+  "name": "Excelsior Cinema e Teatro",
+  "city": "Cesano Maderno",
+  "area": "Cesano Maderno",
+  "address": "Via S. Carlo, 20",
+  "lat": 45.63086,
+  "lon": 9.14747
+ },
+ {
+  "id": "lo-cineteatro-victoria-chiavenna",
+  "name": "Cineteatro Victoria",
+  "city": "Chiavenna",
+  "area": "Chiavenna",
+  "address": "V. G. B. Picchi, 2",
+  "lat": 46.3218,
+  "lon": 9.40715
+ },
+ {
+  "id": "lo-cinema-teatro-bernina-chiesa-in-valmalenco",
+  "name": "Cinema Teatro Bernina",
+  "city": "Chiesa in Valmalenco",
+  "area": "Chiesa in Valmalenco",
+  "address": "P.zza Santuario degli Alpini",
+  "lat": 46.26443,
+  "lon": 9.84826
+ },
+ {
+  "id": "lo-cinema-teatro-nuovo-chiuduno-chiuduno",
+  "name": "Cinema Teatro Nuovo Chiuduno",
+  "city": "Chiuduno",
+  "area": "Chiuduno",
+  "address": "40 Via Tenente Mario Belotti",
+  "lat": 45.65,
+  "lon": 9.84989
+ },
+ {
+  "id": "lo-cineteatro-pax-cinisello-balsamo",
+  "name": "CineTeatro Pax",
+  "city": "Cinisello Balsamo",
+  "area": "Cinisello Balsamo",
+  "address": "Vicolo Fiume 4",
+  "lat": 45.56528,
+  "lon": 9.26987
+ },
+ {
+  "id": "lo-cinema-nel-parco-villa-ghirlanda-cinisello-balsa",
+  "name": "Cinema Nel Parco Villa Ghirlanda",
+  "city": "Cinisello Balsamo",
+  "area": "Cinisello Balsamo",
+  "address": "Via Giovanni Frova 10",
+  "lat": 45.55739,
+  "lon": 9.21563
+ },
+ {
+  "id": "lo-cinema-garden-clusone-clusone",
+  "name": "Cinema Garden Clusone",
+  "city": "Clusone",
+  "area": "Clusone",
+  "address": "Via 25 Aprile, 1",
+  "lat": 45.8887,
+  "lon": 9.94755
+ },
+ {
+  "id": "lo-cinema-di-collebeato-collebeato",
+  "name": "Cinema Di Collebeato",
+  "city": "Collebeato",
+  "area": "Collebeato",
+  "address": "Via Giuseppe Borghini 7",
+  "lat": 45.58454,
+  "lon": 10.21422
+ },
+ {
+  "id": "lo-cinema-teatro-parrocchiale-cologne-cologne",
+  "name": "Cinema Teatro Parrocchiale Cologne",
+  "city": "Cologne",
+  "area": "Cologne",
+  "address": "Via Arturo Martinelli 22",
+  "lat": 45.5837,
+  "lon": 9.94139
+ },
+ {
+  "id": "lo-cine-teatro-san-marco-cologno-monzese",
+  "name": "Cine-Teatro San Marco",
+  "city": "Cologno Monzese",
+  "area": "Cologno Monzese",
+  "address": "Via Don Pietro Giudici, 19",
+  "lat": 45.52984,
+  "lon": 9.28125
+ },
+ {
+  "id": "lo-cinema-sotto-le-stelle-cologno-al-serio-cologno",
+  "name": "Cinema sotto le stelle Cologno al Serio",
+  "city": "Cologno al Serio",
+  "area": "Cologno al Serio",
+  "address": "Via Alessandro Manzoni, 15",
+  "lat": 45.57904,
+  "lon": 9.70661
+ },
+ {
+  "id": "lo-cinelandia-como-como",
+  "name": "Cinelandia Como",
+  "city": "Como",
+  "area": "Como",
+  "address": "Via Pasquale Paoli",
+  "lat": 45.79025,
+  "lon": 9.08218
+ },
+ {
+  "id": "lo-cinema-astra-como",
+  "name": "Cinema Astra",
+  "city": "Como",
+  "area": "Como",
+  "address": "Viale Giulio Cesare, 3",
+  "lat": 45.80231,
+  "lon": 9.08685
+ },
+ {
+  "id": "lo-spazio-gloria-como",
+  "name": "Spazio Gloria",
+  "city": "Como",
+  "area": "Como",
+  "address": "Via Varesina, 72",
+  "lat": 45.79132,
+  "lon": 9.07746
+ },
+ {
+  "id": "lo-cinema-teatro-l-incontro-comun-nuovo",
+  "name": "Cinema Teatro L'incontro",
+  "city": "Comun Nuovo",
+  "area": "Comun Nuovo",
+  "address": "Via Guglielmo Marconi, 5",
+  "lat": 45.62142,
+  "lon": 9.65863
+ },
+ {
+  "id": "lo-cinema-mignon-cornaredo-cornaredo",
+  "name": "Cinema Mignon Cornaredo",
+  "city": "Cornaredo",
+  "area": "Cornaredo",
+  "address": "piazzale Don Carlo Aresi, 1",
+  "lat": 45.49636,
+  "lon": 9.02466
+ },
+ {
+  "id": "lo-cine-teatro-ars-cornate-d-adda",
+  "name": "Cine Teatro Ars",
+  "city": "Cornate D'adda",
+  "area": "Cornate D'adda",
+  "address": "Via Alessandro Volta 54",
+  "lat": 45.64956,
+  "lon": 9.46444
+ },
+ {
+  "id": "lo-movie-planet-busnago-cornate-d-adda",
+  "name": "Movie Planet Busnago",
+  "city": "Cornate d'Adda",
+  "area": "Cornate d'Adda",
+  "address": "Via Enrico Berlinguer, 48",
+  "lat": 45.62315,
+  "lon": 9.47519
+ },
+ {
+  "id": "lo-multiplex-nexus-corte-franca",
+  "name": "Multiplex Nexus",
+  "city": "Corte Franca",
+  "area": "Corte Franca",
+  "address": "Via Roma, 78",
+  "lat": 45.64243,
+  "lon": 10.01279
+ },
+ {
+  "id": "lo-cinestar-cortenuova-qmi-cortenuova",
+  "name": "Cinestar Cortenuova - Qmi",
+  "city": "Cortenuova",
+  "area": "Cortenuova",
+  "address": "Via Trieste 15",
+  "lat": 45.52837,
+  "lon": 9.82096
+ },
+ {
+  "id": "lo-cinema-iride-costa-volpino",
+  "name": "Cinema Iride",
+  "city": "Costa Volpino",
+  "area": "Costa Volpino",
+  "address": "Via Torrione",
+  "lat": 45.82615,
+  "lon": 10.09527
+ },
+ {
+  "id": "lo-multisala-portanova-crema",
+  "name": "Multisala Portanova",
+  "city": "Crema",
+  "area": "Crema",
+  "address": "Via Indipendenza, 44",
+  "lat": 45.36796,
+  "lon": 9.67954
+ },
+ {
+  "id": "lo-anteo-spaziocinema-cremonapo-cremona",
+  "name": "Anteo SpazioCinema CremonaPo",
+  "city": "Cremona",
+  "area": "Cremona",
+  "address": "Via Castelleone, 108",
+  "lat": 45.14968,
+  "lon": 9.99748
+ },
+ {
+  "id": "lo-arena-giardino-cremona",
+  "name": "Arena Giardino",
+  "city": "Cremona",
+  "area": "Cremona",
+  "address": "Parco Ugo Tognazzi, Viale Po",
+  "lat": 45.13156,
+  "lon": 10.01404
+ },
+ {
+  "id": "lo-cinema-chaplin-cremona",
+  "name": "Cinema Chaplin",
+  "city": "Cremona",
+  "area": "Cremona",
+  "address": "Via Antiche Fornaci, 58",
+  "lat": 45.13907,
+  "lon": 10.04069
+ },
+ {
+  "id": "lo-cinema-teatro-filo-cremona",
+  "name": "Cinema Teatro Filo",
+  "city": "Cremona",
+  "area": "Cremona",
+  "address": "Piazza dei Filodrammatici 4",
+  "lat": 45.13582,
+  "lon": 10.02466
+ },
+ {
+  "id": "lo-sala-della-comunita-cuggiono-cuggiono",
+  "name": "Sala della Comunità Cuggiono",
+  "city": "Cuggiono",
+  "area": "Cuggiono",
+  "address": "Via C. Cicogna 8",
+  "lat": 45.50334,
+  "lon": 8.81548
+ },
+ {
+  "id": "lo-notorious-cinemas-curno-curno",
+  "name": "Notorious Cinemas Curno",
+  "city": "Curno",
+  "area": "Curno",
+  "address": "Via Lega Lombarda, 39",
+  "lat": 45.68469,
+  "lon": 9.61199
+ },
+ {
+  "id": "lo-multisala-starplex-curtatone-curtatone",
+  "name": "Multisala Starplex Curtatone",
+  "city": "Curtatone",
+  "area": "Curtatone",
+  "address": "Via Giuseppe Montanelli",
+  "lat": 45.15169,
+  "lon": 10.72754
+ },
+ {
+  "id": "lo-cinema-teatro-san-giovanni-bosco-cusano-milanino",
+  "name": "Cinema Teatro San Giovanni Bosco Cusano Milanino",
+  "city": "Cusano Milanino",
+  "area": "Cusano Milanino",
+  "address": "Via Lauro 2",
+  "lat": 45.55618,
+  "lon": 9.19271
+ },
+ {
+  "id": "lo-cinema-le-muse-teatro-dalmine",
+  "name": "Cinema Le Muse Teatro",
+  "city": "Dalmine",
+  "area": "Dalmine",
+  "address": "Via Monte Santo 1",
+  "lat": 45.63874,
+  "lon": 9.58775
+ },
+ {
+  "id": "lo-multisala-garden-iride-darfo-boario-terme",
+  "name": "Multisala Garden Iride",
+  "city": "Darfo Boario Terme",
+  "area": "Darfo Boario Terme",
+  "address": "P.za Medaglie d'Oro, 2",
+  "lat": 45.88247,
+  "lon": 10.17893
+ },
+ {
+  "id": "lo-cine-teatro-paradise-dervio",
+  "name": "Cine Teatro Paradise",
+  "city": "Dervio",
+  "area": "Dervio",
+  "address": "Via Don Invernizzi 32",
+  "lat": 46.0767,
+  "lon": 9.30236
+ },
+ {
+  "id": "lo-cinema-teatro-comunale-di-dosolo-dosolo",
+  "name": "Cinema Teatro Comunale Di Dosolo",
+  "city": "Dosolo",
+  "area": "Dosolo",
+  "address": "Via Luciano Cerati 9",
+  "lat": 44.95344,
+  "lon": 10.64057
+ },
+ {
+  "id": "lo-cinema-teatro-san-giovanni-bosco-edolo-edolo",
+  "name": "Cinema Teatro San Giovanni Bosco Edolo",
+  "city": "Edolo",
+  "area": "Edolo",
+  "address": "Via Roma, 3",
+  "lat": 46.18047,
+  "lon": 10.33542
+ },
+ {
+  "id": "lo-cinema-teatro-excelsior-erba-erba",
+  "name": "Cinema Teatro Excelsior Erba",
+  "city": "Erba",
+  "area": "Erba",
+  "address": "Via A. Diaz, 5",
+  "lat": 45.80954,
+  "lon": 9.22434
+ },
+ {
+  "id": "lo-arcadia-cinema-porte-franche-erbusco",
+  "name": "Arcadia Cinema Porte Franche",
+  "city": "Erbusco",
+  "area": "Erbusco",
+  "address": "Via Rovato, 44",
+  "lat": 45.57985,
+  "lon": 9.99966
+ },
+ {
+  "id": "lo-cinema-fara-fara-gera-d-adda",
+  "name": "Cinema Fara",
+  "city": "Fara Gera d'Adda",
+  "area": "Fara Gera d'Adda",
+  "address": "Via Dante Alighieri, 8",
+  "lat": 45.55529,
+  "lon": 9.53355
+ },
+ {
+  "id": "lo-cinema-teatro-cardinal-ferrari-galbiate",
+  "name": "Cinema Teatro Cardinal Ferrari",
+  "city": "Galbiate",
+  "area": "Galbiate",
+  "address": "Largo Indipendenza, 2",
+  "lat": 45.81672,
+  "lon": 9.37625
+ },
+ {
+  "id": "lo-cinelandia-gallarate-gallarate",
+  "name": "Cinelandia Gallarate",
+  "city": "Gallarate",
+  "area": "Gallarate",
+  "address": "Viale Lombardia, 51",
+  "lat": 45.65879,
+  "lon": 8.80975
+ },
+ {
+  "id": "lo-cinema-teatro-loverini-gandino",
+  "name": "Cinema Teatro Loverini",
+  "city": "Gandino",
+  "area": "Gandino",
+  "address": "Via San Giovanni Bosco 11",
+  "lat": 45.80991,
+  "lon": 9.89793
+ },
+ {
+  "id": "lo-cinema-teatro-italia-garbagnate-milanese",
+  "name": "Cinema Teatro Italia",
+  "city": "Garbagnate Milanese",
+  "area": "Garbagnate Milanese",
+  "address": "Via Varese, 29",
+  "lat": 45.57566,
+  "lon": 9.0765
+ },
+ {
+  "id": "lo-cinema-teatro-inzino-gardone-val-trompia",
+  "name": "Cinema teatro Inzino",
+  "city": "Gardone Val Trompia",
+  "area": "Gardone Val Trompia",
+  "address": "Via Alessandro Volta",
+  "lat": 45.69922,
+  "lon": 10.18758
+ },
+ {
+  "id": "lo-cinema-il-teatrino-gargnano",
+  "name": "Cinema Il Teatrino",
+  "city": "Gargnano",
+  "area": "Gargnano",
+  "address": "Via Don Primo Adami, 46",
+  "lat": 45.68953,
+  "lon": 10.6641
+ },
+ {
+  "id": "lo-teatro-salone-pio-xi-gavardo",
+  "name": "Teatro Salone Pio XI",
+  "city": "Gavardo",
+  "area": "Gavardo",
+  "address": "Via Mangano 8",
+  "lat": 45.5852,
+  "lon": 10.43899
+ },
+ {
+  "id": "lo-cinema-garden-gavirate-gavirate",
+  "name": "Cinema Garden Gavirate",
+  "city": "Gavirate",
+  "area": "Gavirate",
+  "address": "Via IV Novembre, 17",
+  "lat": 45.84343,
+  "lon": 8.71429
+ },
+ {
+  "id": "lo-multisala-electric-gavirate",
+  "name": "Multisala Electric",
+  "city": "Gavirate",
+  "area": "Gavirate",
+  "address": "Viale Ticino 82 c/o, 5° Piano",
+  "lat": 45.83873,
+  "lon": 8.70464
+ },
+ {
+  "id": "lo-cine-teatro-san-giovanni-bosco-gessate",
+  "name": "Cine-Teatro San Giovanni Bosco",
+  "city": "Gessate",
+  "area": "Gessate",
+  "address": "Piazza Roma, 4",
+  "lat": 45.55698,
+  "lon": 9.43476
+ },
+ {
+  "id": "lo-teatro-gabbiano-ghedi",
+  "name": "Teatro Gabbiano",
+  "city": "Ghedi",
+  "area": "Ghedi",
+  "address": "Via Lapapasini, 34",
+  "lat": 45.4043,
+  "lon": 10.27847
+ },
+ {
+  "id": "lo-sala-argentia-cinema-theater-gorgonzola",
+  "name": "Sala Argentia Cinema Theater",
+  "city": "Gorgonzola",
+  "area": "Gorgonzola",
+  "address": "Via Giacomo Matteotti, 30",
+  "lat": 45.53254,
+  "lon": 9.40308
+ },
+ {
+  "id": "lo-cineteatro-sorriso-gorle",
+  "name": "Cineteatro Sorriso",
+  "city": "Gorle",
+  "area": "Gorle",
+  "address": "Piazza Papa Giovanni XXIII, 1",
+  "lat": 45.70435,
+  "lon": 9.72089
+ },
+ {
+  "id": "lo-cinema-mignon-grantola-grantola",
+  "name": "Cinema Mignon Grantola",
+  "city": "Grantola",
+  "area": "Grantola",
+  "address": "Viale R. Beverina, 16",
+  "lat": 45.95028,
+  "lon": 8.77288
+ },
+ {
+  "id": "lo-cinema-aurora-grumello-del-monte-grumello-del-mo",
+  "name": "Cinema Aurora Grumello del Monte",
+  "city": "Grumello del Monte",
+  "area": "Grumello del Monte",
+  "address": "Piazza Monsignor Franco Carminati, 2",
+  "lat": 45.63639,
+  "lon": 9.86882
+ },
+ {
+  "id": "lo-cinema-teatro-brera-inveruno",
+  "name": "Cinema Teatro Brera",
+  "city": "Inveruno",
+  "area": "Inveruno",
+  "address": "Via Achille Grandi, 10",
+  "lat": 45.51497,
+  "lon": 8.8506
+ },
+ {
+  "id": "lo-nuovo-giglio-cinema-teatro-inzago",
+  "name": "Nuovo Giglio Cinema Teatro",
+  "city": "Inzago",
+  "area": "Inzago",
+  "address": "Via Giuseppe Brambilla, 3",
+  "lat": 45.54065,
+  "lon": 9.48329
+ },
+ {
+  "id": "lo-cinema-mignon-lecco-lecco",
+  "name": "Cinema Mignon Lecco",
+  "city": "Lecco",
+  "area": "Lecco",
+  "address": "Piazza Giuseppe Mazzini, 23",
+  "lat": 45.85147,
+  "lon": 9.39049
+ },
+ {
+  "id": "lo-cineteatro-palladium-lecco",
+  "name": "Cineteatro Palladium",
+  "city": "Lecco",
+  "area": "Lecco",
+  "address": "Via Fiumicella, 12",
+  "lat": 45.86029,
+  "lon": 9.39596
+ },
+ {
+  "id": "lo-cinema-teatro-centrale-leffe-leffe",
+  "name": "Cinema Teatro Centrale Leffe",
+  "city": "Leffe",
+  "area": "Leffe",
+  "address": "Piazza della Libertà, 1",
+  "lat": 45.80012,
+  "lon": 9.8856
+ },
+ {
+  "id": "lo-cinema-a-leno-leno",
+  "name": "Cinema a Leno",
+  "city": "Leno",
+  "area": "Leno",
+  "address": "Via Dante Alighieri, 7",
+  "lat": 45.36614,
+  "lon": 10.21899
+ },
+ {
+  "id": "lo-uci-cinemas-lissone-lissone",
+  "name": "UCI Cinemas Lissone",
+  "city": "Lissone",
+  "area": "Lissone",
+  "address": "Via Madre Teresa",
+  "lat": 45.6339,
+  "lon": 9.22403
+ },
+ {
+  "id": "lo-cinelux-livigno-livigno",
+  "name": "Cinelux Livigno",
+  "city": "Livigno",
+  "area": "Livigno",
+  "address": "Via dalla Gésa 335b",
+  "lat": 46.5448,
+  "lon": 10.1408
+ },
+ {
+  "id": "lo-cinema-fanfulla-lodi",
+  "name": "Cinema Fanfulla",
+  "city": "Lodi",
+  "area": "Lodi",
+  "address": "Viale Pavia, 4",
+  "lat": 45.30834,
+  "lon": 9.49743
+ },
+ {
+  "id": "lo-cinema-moderno-lodi-lodi",
+  "name": "Cinema Moderno Lodi",
+  "city": "Lodi",
+  "area": "Lodi",
+  "address": "Corso Adda, 97",
+  "lat": 45.31688,
+  "lon": 9.50677
+ },
+ {
+  "id": "lo-cinema-teatro-aurora-lodi-vecchio-lodi-vecchio",
+  "name": "Cinema Teatro Aurora Lodi Vecchio",
+  "city": "Lodi Vecchio",
+  "area": "Lodi Vecchio",
+  "address": "Piazza Vittorio Emanuele Ii 17",
+  "lat": 45.30072,
+  "lon": 9.41613
+ },
+ {
+  "id": "lo-cinema-parrocchiale-lodrino-lodrino",
+  "name": "Cinema Parrocchiale Lodrino",
+  "city": "Lodrino",
+  "area": "Lodrino",
+  "address": "vicolo prandini, 1",
+  "lat": 45.71914,
+  "lon": 10.27753
+ },
+ {
+  "id": "lo-teatro-comunale-lograto-lograto",
+  "name": "Teatro Comunale Lograto",
+  "city": "Lograto",
+  "area": "Lograto",
+  "address": "Via IV Novembre, 2",
+  "lat": 45.48408,
+  "lon": 10.05365
+ },
+ {
+  "id": "lo-multisala-king-lonato-del-garda",
+  "name": "Multisala King",
+  "city": "Lonato del Garda",
+  "area": "Lonato del Garda",
+  "address": "Via Fornaci dei Gorghi, 4",
+  "lat": 45.42317,
+  "lon": 10.50553
+ },
+ {
+  "id": "lo-cinema-teatro-crystal-lovere",
+  "name": "Cinema Teatro Crystal",
+  "city": "Lovere",
+  "area": "Lovere",
+  "address": "Via Valvendra, 15",
+  "lat": 45.82024,
+  "lon": 10.07539
+ },
+ {
+  "id": "lo-cinema-sociale-luino-luino",
+  "name": "Cinema Sociale Luino",
+  "city": "Luino",
+  "area": "Luino",
+  "address": "Corso 25 Aprile, 13",
+  "lat": 45.99986,
+  "lon": 8.74376
+ },
+ {
+  "id": "lo-cinema-teatro-astra-lumezzane",
+  "name": "Cinema Teatro Astra",
+  "city": "Lumezzane",
+  "area": "Lumezzane",
+  "address": "Largo della Vittoria 4",
+  "lat": 45.6515,
+  "lon": 10.27862
+ },
+ {
+  "id": "lo-cinema-la-baita-madesimo",
+  "name": "Cinema La Baita",
+  "city": "Madesimo",
+  "area": "Madesimo",
+  "address": "Via Innocenti De Giacomi 1",
+  "lat": 46.43464,
+  "lon": 9.35746
+ },
+ {
+  "id": "lo-cinemateatro-nuovo-magenta",
+  "name": "Cinemateatro Nuovo",
+  "city": "Magenta",
+  "area": "Magenta",
+  "address": "Via S. Martino, 19",
+  "lat": 45.46403,
+  "lon": 8.88231
+ },
+ {
+  "id": "lo-cinema-teatro-san-michele-magnago",
+  "name": "Cinema Teatro San Michele",
+  "city": "Magnago",
+  "area": "Magnago",
+  "address": "Via Asilo, 8",
+  "lat": 45.57769,
+  "lon": 8.80306
+ },
+ {
+  "id": "lo-cinema-teatro-fabrizio-de-andre-mandello-del-lar",
+  "name": "Cinema Teatro Fabrizio de Andre",
+  "city": "Mandello del Lario",
+  "area": "Mandello del Lario",
+  "address": "Via Leonardo Da Vinci",
+  "lat": 45.91701,
+  "lon": 9.31923
+ },
+ {
+  "id": "lo-politeama-manerbio-manerbio",
+  "name": "Politeama Manerbio",
+  "city": "Manerbio",
+  "area": "Manerbio",
+  "address": "Piazza Bianchi, 2",
+  "lat": 45.35592,
+  "lon": 10.14143
+ },
+ {
+  "id": "lo-cine-arena-baratta-mantova",
+  "name": "Cine Arena Baratta",
+  "city": "Mantova",
+  "area": "Mantova",
+  "address": "Corso Giuseppe Garibaldi 88",
+  "lat": 45.14852,
+  "lon": 10.7959
+ },
+ {
+  "id": "lo-cinecity-mantova-mantova",
+  "name": "Cinecity Mantova",
+  "city": "Mantova",
+  "area": "Mantova",
+  "address": "Piazzale Cesare Beccaria, 5",
+  "lat": 45.16863,
+  "lon": 10.82531
+ },
+ {
+  "id": "lo-cinema-arena-palazzo-san-sebastiano-mantova",
+  "name": "Cinema Arena Palazzo San Sebastiano",
+  "city": "Mantova",
+  "area": "Mantova",
+  "address": "Largo 24 Maggio 12",
+  "lat": 45.15047,
+  "lon": 10.78718
+ },
+ {
+  "id": "lo-cinema-teatro-ariston-mantova",
+  "name": "Cinema Teatro Ariston",
+  "city": "Mantova",
+  "area": "Mantova",
+  "address": "Via Principe Amedeo, 20",
+  "lat": 45.15532,
+  "lon": 10.79103
+ },
+ {
+  "id": "lo-cinema-del-carbone-mantova",
+  "name": "Cinema del Carbone",
+  "city": "Mantova",
+  "area": "Mantova",
+  "address": "Via Guglielmo Oberdan, 11",
+  "lat": 45.15797,
+  "lon": 10.79173
+ },
+ {
+  "id": "lo-cinelario-menaggio",
+  "name": "Cinelario",
+  "city": "Menaggio",
+  "area": "Menaggio",
+  "address": "Via Annetta e Celestino Lusardi, 53",
+  "lat": 46.02185,
+  "lon": 9.23875
+ },
+ {
+  "id": "lo-cine-teatro-a-manzoni-merate",
+  "name": "Cine Teatro A. Manzoni",
+  "city": "Merate",
+  "area": "Merate",
+  "address": "Via Papa Giovanni Xxiii 11",
+  "lat": 45.69701,
+  "lon": 9.41704
+ },
+ {
+  "id": "lo-anteo-palazzo-del-cinema-milano",
+  "name": "Anteo Palazzo del Cinema",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "P.za XXV Aprile, 8",
+  "lat": 45.48007,
+  "lon": 9.18781
+ },
+ {
+  "id": "lo-arcobaleno-film-center-milano",
+  "name": "Arcobaleno Film Center",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Viale Tunisia 11",
+  "lat": 45.47724,
+  "lon": 9.20527
+ },
+ {
+  "id": "lo-cine-teatro-san-giuseppe-milano-milano",
+  "name": "Cine Teatro San Giuseppe Milano",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Francesco Redi, 21",
+  "lat": 45.4773,
+  "lon": 9.21323
+ },
+ {
+  "id": "lo-cinema-beltrade-milano",
+  "name": "Cinema Beltrade",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Nino Oxilia 10",
+  "lat": 45.49235,
+  "lon": 9.21483
+ },
+ {
+  "id": "lo-cinema-centrale-milano-milano",
+  "name": "Cinema Centrale Milano",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Torino, 30",
+  "lat": 45.4622,
+  "lon": 9.18558
+ },
+ {
+  "id": "lo-cinema-francescano-rosetum-milano",
+  "name": "Cinema Francescano Rosetum",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Pisanello, 1",
+  "lat": 45.46681,
+  "lon": 9.14037
+ },
+ {
+  "id": "lo-cinema-mexico-milano",
+  "name": "Cinema Mexico",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Savona, 57",
+  "lat": 45.45287,
+  "lon": 9.16017
+ },
+ {
+  "id": "lo-cinema-orizzonte-milano",
+  "name": "Cinema Orizzonte",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Piazzale Damiano Chiesa 7",
+  "lat": 45.48436,
+  "lon": 9.1551
+ },
+ {
+  "id": "lo-cinema-palestrina-milano",
+  "name": "Cinema Palestrina",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "V. Giovanni Pierluigi da Palestrina, 7",
+  "lat": 45.48516,
+  "lon": 9.21376
+ },
+ {
+  "id": "lo-cinema-plinius-multisala-milano",
+  "name": "Cinema Plinius Multisala",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Viale Abruzzi, 28",
+  "lat": 45.47775,
+  "lon": 9.21733
+ },
+ {
+  "id": "lo-cinema-teatro-osoppo-milano",
+  "name": "Cinema Teatro Osoppo",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Osoppo, 2",
+  "lat": 45.46975,
+  "lon": 9.14369
+ },
+ {
+  "id": "lo-cinema-teatro-wagner-milano",
+  "name": "Cinema Teatro Wagner",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Piazza Riccardo Wagner, 2",
+  "lat": 45.46891,
+  "lon": 9.15703
+ },
+ {
+  "id": "lo-cineteatro-maria-regina-pacis-milano",
+  "name": "Cineteatro Maria Regina Pacis",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Emanuele Kant, 8",
+  "lat": 45.49624,
+  "lon": 9.11745
+ },
+ {
+  "id": "lo-cineteatro-stella-milano",
+  "name": "Cineteatro Stella",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Giovanni Pezzotti 53",
+  "lat": 45.4395,
+  "lon": 9.18365
+ },
+ {
+  "id": "lo-cineteca-milano-milano",
+  "name": "Cineteca Milano",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Viale Fulvio Testi, 121",
+  "lat": 45.51357,
+  "lon": 9.20407
+ },
+ {
+  "id": "lo-cineteca-milano-arlecchino-milano",
+  "name": "Cineteca Milano Arlecchino",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via S. Pietro All'Orto, 9",
+  "lat": 45.46649,
+  "lon": 9.19535
+ },
+ {
+  "id": "lo-citylife-anteo-milano",
+  "name": "CityLife Anteo",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Piazza Tre Torri",
+  "lat": 45.47824,
+  "lon": 9.15487
+ },
+ {
+  "id": "lo-il-cinemino-milano",
+  "name": "Il Cinemino",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Seneca, 6",
+  "lat": 45.45414,
+  "lon": 9.20833
+ },
+ {
+  "id": "lo-multisala-colosseo-milano",
+  "name": "Multisala Colosseo",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Viale Monte Nero, 84",
+  "lat": 45.46164,
+  "lon": 9.2079
+ },
+ {
+  "id": "lo-multisala-eliseo-milano",
+  "name": "Multisala Eliseo",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Torino, 64",
+  "lat": 45.46075,
+  "lon": 9.1827
+ },
+ {
+  "id": "lo-multisala-gloria-milano",
+  "name": "Multisala Gloria",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Gloria, Corso Vercelli, n. 18",
+  "lat": 45.46645,
+  "lon": 9.16192
+ },
+ {
+  "id": "lo-multisala-skyline-milano",
+  "name": "Multisala Skyline",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Viale Sarca",
+  "lat": 45.50312,
+  "lon": 9.14856
+ },
+ {
+  "id": "lo-notorious-cinema-milano-milano",
+  "name": "Notorious Cinema Milano",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Daimler 61",
+  "lat": 45.514,
+  "lon": 9.10268
+ },
+ {
+  "id": "lo-nuovo-cinema-clandestino-milano",
+  "name": "Nuovo Cinema Clandestino",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Piazza Carlo Stuparich 18",
+  "lat": 45.4835,
+  "lon": 9.1439
+ },
+ {
+  "id": "lo-orfeo-multisala-milano",
+  "name": "Orfeo Multisala",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Viale Coni Zugna, 50",
+  "lat": 45.45692,
+  "lon": 9.16967
+ },
+ {
+  "id": "lo-spazio-oberdan-milano",
+  "name": "Spazio Oberdan",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Viale Vittorio Veneto, 8",
+  "lat": 45.47525,
+  "lon": 9.20427
+ },
+ {
+  "id": "lo-the-space-cinema-milano-odeon-milano",
+  "name": "The Space Cinema Milano Odeon",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Santa Radegonda 8",
+  "lat": 45.46491,
+  "lon": 9.19234
+ },
+ {
+  "id": "lo-uci-cinemas-bicocca-milano",
+  "name": "UCI Cinemas Bicocca",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Chiese",
+  "lat": 45.52201,
+  "lon": 9.21593
+ },
+ {
+  "id": "lo-uci-cinemas-milano-milano",
+  "name": "UCI Cinemas Milano",
+  "city": "Milano",
+  "area": "Milano",
+  "address": "Via Giovanni Gentile, 3",
+  "lat": 45.50961,
+  "lon": 9.12725
+ },
+ {
+  "id": "lo-the-space-cinema-montebello-della-battaglia-mont",
+  "name": "The Space Cinema - Montebello della Battaglia",
+  "city": "Montebello della Battaglia",
+  "area": "Montebello della Battaglia",
+  "address": "Via Mirabella, 6",
+  "lat": 45.0,
+  "lon": 9.07091
+ },
+ {
+  "id": "lo-cinema-teatro-gloria-montichiari-montichiari",
+  "name": "Cinema Teatro Gloria Montichiari",
+  "city": "Montichiari",
+  "area": "Montichiari",
+  "address": "Via S. Pietro, 3",
+  "lat": 45.4134,
+  "lon": 10.39095
+ },
+ {
+  "id": "lo-capitol-anteo-spaziocinema-monza",
+  "name": "Capitol Anteo spazioCinema",
+  "city": "Monza",
+  "area": "Monza",
+  "address": "Via Alessandro Pennati, 10",
+  "lat": 45.58658,
+  "lon": 9.2744
+ },
+ {
+  "id": "lo-cinema-metropol-monza",
+  "name": "Cinema Metropol",
+  "city": "Monza",
+  "area": "Monza",
+  "address": "Via Felice Cavallotti, 124",
+  "lat": 45.57782,
+  "lon": 9.25242
+ },
+ {
+  "id": "lo-cinema-sotto-le-stelle-monza-monza",
+  "name": "Cinema Sotto Le Stelle Monza",
+  "city": "Monza",
+  "area": "Monza",
+  "address": "Viale Brianza",
+  "lat": 45.59255,
+  "lon": 9.27374
+ },
+ {
+  "id": "lo-cinema-teodolinda-monza",
+  "name": "Cinema Teodolinda",
+  "city": "Monza",
+  "area": "Monza",
+  "address": "Via Cortelonga, 4",
+  "lat": 45.58464,
+  "lon": 9.2723
+ },
+ {
+  "id": "lo-cinemainoratorio-san-rocco-monza",
+  "name": "Cinemainoratorio San Rocco",
+  "city": "Monza",
+  "area": "Monza",
+  "address": "Monza 25",
+  "lat": 45.56208,
+  "lon": 9.26446
+ },
+ {
+  "id": "lo-cinema-teatro-pedretti-morbegno",
+  "name": "Cinema Teatro Pedretti",
+  "city": "Morbegno",
+  "area": "Morbegno",
+  "address": "Piazza Ingegner Enea Mattei, 1",
+  "lat": 46.13361,
+  "lon": 9.5688
+ },
+ {
+  "id": "lo-cinema-teatro-arcobaleno-motta-visconti",
+  "name": "Cinema Teatro Arcobaleno",
+  "city": "Motta Visconti",
+  "area": "Motta Visconti",
+  "address": "Via S. Luigi Gonzaga, 8",
+  "lat": 45.28915,
+  "lon": 8.99382
+ },
+ {
+  "id": "lo-cineteatro-agora-mozzo-mozzo",
+  "name": "CineTeatro Agora Mozzo",
+  "city": "Mozzo",
+  "area": "Mozzo",
+  "address": "Via S. Giovanni Battista, 6",
+  "lat": 45.70076,
+  "lon": 9.60981
+ },
+ {
+  "id": "lo-sala-della-comunita-san-costanzo-nave",
+  "name": "Sala della Comunità San Costanzo",
+  "city": "Nave",
+  "area": "Nave",
+  "address": "Via Monteclana 3",
+  "lat": 45.58698,
+  "lon": 10.28816
+ },
+ {
+  "id": "lo-cineteatro-san-filippo-neri-nembro",
+  "name": "Cineteatro San Filippo Neri",
+  "city": "Nembro",
+  "area": "Nembro",
+  "address": "Via Vittoria, 12",
+  "lat": 45.74652,
+  "lon": 9.76179
+ },
+ {
+  "id": "lo-cinema-nuovo-novate-milanese-novate-milanese",
+  "name": "Cinema Nuovo Novate Milanese",
+  "city": "Novate Milanese",
+  "area": "Novate Milanese",
+  "address": "Via Cascina del Sole, 26",
+  "lat": 45.5334,
+  "lon": 9.14175
+ },
+ {
+  "id": "lo-cinema-san-zeno-olgiate-molgora",
+  "name": "Cinema San Zeno",
+  "city": "Olgiate Molgora",
+  "area": "Olgiate Molgora",
+  "address": "Piazza San Zenone 10",
+  "lat": 45.73505,
+  "lon": 9.40686
+ },
+ {
+  "id": "lo-teatro-don-pino-ballabio-olgiate-olona",
+  "name": "Teatro Don Pino Ballabio",
+  "city": "Olgiate Olona",
+  "area": "Olgiate Olona",
+  "address": "Via Ortigara 6",
+  "lat": 45.63313,
+  "lon": 8.89002
+ },
+ {
+  "id": "lo-cinema-ome-ome",
+  "name": "Cinema Ome",
+  "city": "Ome",
+  "area": "Ome",
+  "address": "Piazza Aldo Moro 24",
+  "lat": 45.62817,
+  "lon": 10.0754
+ },
+ {
+  "id": "lo-cineteatro-san-giuseppe-origgio-origgio",
+  "name": "Cineteatro San Giuseppe Origgio",
+  "city": "Origgio",
+  "area": "Origgio",
+  "address": "Via Piantanida",
+  "lat": 45.59718,
+  "lon": 9.01958
+ },
+ {
+  "id": "lo-sala-della-comunita-osio-sotto-osio-sotto",
+  "name": "Sala della Comunità Osio sotto",
+  "city": "Osio sotto",
+  "area": "Osio sotto",
+  "address": "Via Sant'alessandro 3",
+  "lat": 45.61613,
+  "lon": 9.59324
+ },
+ {
+  "id": "lo-cinema-don-rosa-ostiano-ostiano",
+  "name": "Cinema Don Rosa Ostiano",
+  "city": "Ostiano",
+  "area": "Ostiano",
+  "address": "Piazza Sagrato, 2",
+  "lat": 45.22104,
+  "lon": 10.24916
+ },
+ {
+  "id": "lo-cinema-teatro-ostiglia-ostiglia",
+  "name": "Cinema Teatro Ostiglia",
+  "city": "Ostiglia",
+  "area": "Ostiglia",
+  "address": "Via Ghinosi, 18",
+  "lat": 45.06713,
+  "lon": 11.13305
+ },
+ {
+  "id": "lo-cineteca-milano-metropolis-paderno-dugnano",
+  "name": "Cineteca Milano METROPOLIS",
+  "city": "Paderno Dugnano",
+  "area": "Paderno Dugnano",
+  "address": "Via Oslavia, 8",
+  "lat": 45.56861,
+  "lon": 9.16003
+ },
+ {
+  "id": "lo-cine-teatro-aurora-palazzolo-sull-oglio-palazzol",
+  "name": "Cine teatro Aurora Palazzolo sull'Oglio",
+  "city": "Palazzolo sull'Oglio",
+  "area": "Palazzolo sull'Oglio",
+  "address": "Via Palosco, 4",
+  "lat": 45.59678,
+  "lon": 9.87712
+ },
+ {
+  "id": "lo-cinema-centrale-pantigliate-pantigliate",
+  "name": "Cinema Centrale Pantigliate",
+  "city": "Pantigliate",
+  "area": "Pantigliate",
+  "address": "Piazza Comunale, 12",
+  "lat": 45.43969,
+  "lon": 9.35188
+ },
+ {
+  "id": "lo-multisala-parona-parona",
+  "name": "Multisala Parona",
+  "city": "Parona",
+  "area": "Parona",
+  "address": "Parona 25",
+  "lat": 45.27637,
+  "lon": 8.7882
+ },
+ {
+  "id": "lo-cinema-politeama-pavia-pavia",
+  "name": "Cinema Politeama Pavia",
+  "city": "Pavia",
+  "area": "Pavia",
+  "address": "Corso Camillo Benso Cavour, 20",
+  "lat": 45.18607,
+  "lon": 9.15184
+ },
+ {
+  "id": "lo-cinema-sotto-le-stelle-pavia-pavia",
+  "name": "Cinema sotto le stelle (Pavia)",
+  "city": "Pavia",
+  "area": "Pavia",
+  "address": "Piazza Castello",
+  "lat": 45.18637,
+  "lon": 9.16248
+ },
+ {
+  "id": "lo-cinema-aurora-pavone-del-mella-pavone-del-mella",
+  "name": "Cinema Aurora Pavone del Mella",
+  "city": "Pavone del Mella",
+  "area": "Pavone del Mella",
+  "address": "Via Camillo Cavour, 27",
+  "lat": 45.30239,
+  "lon": 10.20672
+ },
+ {
+  "id": "lo-cinema-teatro-vittorio-di-sica-peschiera-borrome",
+  "name": "Cinema Teatro Vittorio Di Sica",
+  "city": "Peschiera Borromeo",
+  "area": "Peschiera Borromeo",
+  "address": "Via Don Luigi Sturzo, 22",
+  "lat": 45.42773,
+  "lon": 9.30496
+ },
+ {
+  "id": "lo-cinelandia-pieve-fissiraga-pieve-fissiraga",
+  "name": "Cinelandia Pieve Fissiraga",
+  "city": "Pieve Fissiraga",
+  "area": "Pieve Fissiraga",
+  "address": "Via delle Nazioni Unite 1",
+  "lat": 45.24756,
+  "lon": 9.42747
+ },
+ {
+  "id": "lo-uci-cinemas-pioltello-pioltello",
+  "name": "UCI Cinemas Pioltello",
+  "city": "Pioltello",
+  "area": "Pioltello",
+  "address": "33 Viale San Francesco",
+  "lat": 45.50277,
+  "lon": 9.32185
+ },
+ {
+  "id": "lo-cinema-concordia-pontevico",
+  "name": "Cinema Concordia",
+  "city": "Pontevico",
+  "area": "Pontevico",
+  "address": "Via Giuseppe Zanardelli, 8",
+  "lat": 45.26967,
+  "lon": 10.0874
+ },
+ {
+  "id": "lo-cinema-teatro-paolo-vi-prevalle",
+  "name": "Cinema Teatro Paolo VI",
+  "city": "Prevalle",
+  "area": "Prevalle",
+  "address": "Viale San Michele 45",
+  "lat": 45.55255,
+  "lon": 10.42665
+ },
+ {
+  "id": "lo-teatro-pax-provaglio-d-iseo",
+  "name": "Teatro Pax",
+  "city": "Provaglio d'Iseo",
+  "area": "Provaglio d'Iseo",
+  "address": "Via Roma, 34",
+  "lat": 45.63475,
+  "lon": 10.04787
+ },
+ {
+  "id": "lo-lux-cinema-theater-quistello",
+  "name": "Lux Cinema Theater",
+  "city": "Quistello",
+  "area": "Quistello",
+  "address": "Via IV Novembre, 6",
+  "lat": 45.00784,
+  "lon": 10.98091
+ },
+ {
+  "id": "lo-cinema-teatro-ctm-rezzato",
+  "name": "Cinema Teatro CTM",
+  "city": "Rezzato",
+  "area": "Rezzato",
+  "address": "Via IV Novembre 1918, 91",
+  "lat": 45.5125,
+  "lon": 10.31469
+ },
+ {
+  "id": "lo-cinema-teatro-lolek-rezzato",
+  "name": "Cinema Teatro Lolek",
+  "city": "Rezzato",
+  "area": "Rezzato",
+  "address": "Via Tommaso Alberti, 8",
+  "lat": 45.51371,
+  "lon": 10.31689
+ },
+ {
+  "id": "lo-cine-teatro-agora-robecco-sul-naviglio-robecco-s",
+  "name": "Cine Teatro Agorà Robecco sul Naviglio",
+  "city": "Robecco sul Naviglio",
+  "area": "Robecco sul Naviglio",
+  "address": "Piazza 21 Luglio 29",
+  "lat": 45.4368,
+  "lon": 8.88686
+ },
+ {
+  "id": "lo-cinema-teatro-rivellini-romano-di-lombardia",
+  "name": "Cinema Teatro Rivellini",
+  "city": "Romano di Lombardia",
+  "area": "Romano di Lombardia",
+  "address": "Via XXV Aprile, 1",
+  "lat": 45.51921,
+  "lon": 9.75366
+ },
+ {
+  "id": "lo-multisala-starplex-romano-di-lombardia-romano-di",
+  "name": "Multisala Starplex Romano di Lombardia",
+  "city": "Romano di Lombardia",
+  "area": "Romano di Lombardia",
+  "address": "Strada Statale Soncinese, 498",
+  "lat": 45.53267,
+  "lon": 9.75789
+ },
+ {
+  "id": "lo-cinema-teatro-aurora-roncadelle-roncadelle",
+  "name": "Cinema Teatro Aurora Roncadelle",
+  "city": "Roncadelle",
+  "area": "Roncadelle",
+  "address": "Via Roma, 7",
+  "lat": 45.52592,
+  "lon": 10.1487
+ },
+ {
+  "id": "lo-the-space-cinema-rozzano-rozzano",
+  "name": "The Space Cinema Rozzano",
+  "city": "Rozzano",
+  "area": "Rozzano",
+  "address": "Via Sandro Pertini, 20",
+  "lat": 45.3899,
+  "lon": 9.17801
+ },
+ {
+  "id": "lo-sala-della-comunita-cinema-teatro-sebino-sale-ma",
+  "name": "Sala della Comunità Cinema Teatro Sebino Sale Marasino",
+  "city": "Sale Marasino",
+  "area": "Sale Marasino",
+  "address": "Piazza L.go Marinai",
+  "lat": 45.71671,
+  "lon": 10.11031
+ },
+ {
+  "id": "lo-cinema-theater-cristal-salo",
+  "name": "Cinema Theater Cristal",
+  "city": "Salò",
+  "area": "Salò",
+  "address": "Largo Dante Alighieri, 1",
+  "lat": 45.6074,
+  "lon": 10.52348
+ },
+ {
+  "id": "lo-multisala-troisi-san-donato-milanese",
+  "name": "Multisala Troisi",
+  "city": "San Donato Milanese",
+  "area": "San Donato Milanese",
+  "address": "Piazza Generale Carlo Alberto dalla Chiesa, 22",
+  "lat": 45.41554,
+  "lon": 9.27137
+ },
+ {
+  "id": "lo-arena-san-felice-del-benaco-san-felice-del-benac",
+  "name": "Arena San Felice Del Benaco",
+  "city": "San Felice del Benaco",
+  "area": "San Felice del Benaco",
+  "address": "Piazza Municipio 1",
+  "lat": 45.58298,
+  "lon": 10.5509
+ },
+ {
+  "id": "lo-cinema-multisala-movie-planet-san-giuliano-milan",
+  "name": "Cinema Multisala Movie Planet",
+  "city": "San Giuliano Milanese",
+  "area": "San Giuliano Milanese",
+  "address": "Via Lev Tolstoj, 86",
+  "lat": 45.38248,
+  "lon": 9.30251
+ },
+ {
+  "id": "lo-movie-planet-pavia-san-martino-siccomario",
+  "name": "Movie Planet Pavia",
+  "city": "San Martino Siccomario",
+  "area": "San Martino Siccomario",
+  "address": "Via Cascina Madonna s.n.c.",
+  "lat": 45.15339,
+  "lon": 9.12644
+ },
+ {
+  "id": "lo-cine-teatro-junior-sarnico-sarnico",
+  "name": "Cine-Teatro Junior Sarnico",
+  "city": "Sarnico",
+  "area": "Sarnico",
+  "address": "Via Libertà, 13",
+  "lat": 45.66865,
+  "lon": 9.95596
+ },
+ {
+  "id": "lo-cinema-silvio-pellico-saronno",
+  "name": "Cinema Silvio Pellico",
+  "city": "Saronno",
+  "area": "Saronno",
+  "address": "Via S. Pellico, 4",
+  "lat": 45.62835,
+  "lon": 9.03948
+ },
+ {
+  "id": "lo-cinema-sotto-le-stelle-arena-casa-morandi-saronn",
+  "name": "Cinema Sotto Le Stelle - Arena Casa Morandi",
+  "city": "Saronno",
+  "area": "Saronno",
+  "address": "Viale Santuario, 2",
+  "lat": 45.62555,
+  "lon": 9.02653
+ },
+ {
+  "id": "lo-multisala-saronnese-saronno",
+  "name": "Multisala Saronnese",
+  "city": "Saronno",
+  "area": "Saronno",
+  "address": "Via San Giuseppe, 21",
+  "lat": 45.62714,
+  "lon": 9.03342
+ },
+ {
+  "id": "lo-nuovo-cinema-prealpi-saronno",
+  "name": "Nuovo Cinema Prealpi",
+  "city": "Saronno",
+  "area": "Saronno",
+  "address": "Piazza Prealpi, 1",
+  "lat": 45.63326,
+  "lon": 9.03155
+ },
+ {
+  "id": "lo-cineteatro-agora-sedriano-sedriano",
+  "name": "CineTeatro Agorà Sedriano",
+  "city": "Sedriano",
+  "area": "Sedriano",
+  "address": "Via S. Remigio, 5",
+  "lat": 45.48775,
+  "lon": 8.96852
+ },
+ {
+  "id": "lo-cinema-stella-alpina-selvino",
+  "name": "Cinema Stella Alpina",
+  "city": "Selvino",
+  "area": "Selvino",
+  "address": "Via Scuole, 8",
+  "lat": 45.78248,
+  "lon": 9.75406
+ },
+ {
+  "id": "lo-cinema-roma-seregno",
+  "name": "Cinema Roma",
+  "city": "Seregno",
+  "area": "Seregno",
+  "address": "Via Umberto I, 14",
+  "lat": 45.64986,
+  "lon": 9.20476
+ },
+ {
+  "id": "lo-cinema-teatro-san-rocco-seregno",
+  "name": "Cinema Teatro San Rocco",
+  "city": "Seregno",
+  "area": "Seregno",
+  "address": "Via Cavour, 83",
+  "lat": 45.65003,
+  "lon": 9.21055
+ },
+ {
+  "id": "lo-cineteatro-gavazzeni-seriate",
+  "name": "Cineteatro Gavazzeni",
+  "city": "Seriate",
+  "area": "Seriate",
+  "address": "Via Marconi 40",
+  "lat": 45.68099,
+  "lon": 9.72856
+ },
+ {
+  "id": "lo-cinema-oratorio-serle-serle",
+  "name": "Cinema Oratorio Serle",
+  "city": "Serle",
+  "area": "Serle",
+  "address": "Via Roma 11",
+  "lat": 45.5628,
+  "lon": 10.36978
+ },
+ {
+  "id": "lo-cinema-capitol-multiplex-sermide-e-felonica",
+  "name": "Cinema Capitol Multiplex",
+  "city": "Sermide e Felonica",
+  "area": "Sermide e Felonica",
+  "address": "Via Roma, 18",
+  "lat": 45.00516,
+  "lon": 11.29958
+ },
+ {
+  "id": "lo-cinema-rondinella-sesto-san-giovanni",
+  "name": "Cinema Rondinella",
+  "city": "Sesto San Giovanni",
+  "area": "Sesto San Giovanni",
+  "address": "Viale Giacomo Matteotti, 425",
+  "lat": 45.54342,
+  "lon": 9.23078
+ },
+ {
+  "id": "lo-cinema-teatro-manzoni-sesto-san-giovanni-sesto-s",
+  "name": "Cinema Teatro Manzoni Sesto San Giovanni",
+  "city": "Sesto San Giovanni",
+  "area": "Sesto San Giovanni",
+  "address": "Piazza Don Luigi Petazzi, 20",
+  "lat": 45.53634,
+  "lon": 9.23879
+ },
+ {
+  "id": "lo-notorious-cinemas-sesto-san-giovanni-sesto-san-g",
+  "name": "Notorious Cinemas Sesto San Giovanni",
+  "city": "Sesto San Giovanni",
+  "area": "Sesto San Giovanni",
+  "address": "Via Milanese",
+  "lat": 45.52931,
+  "lon": 9.21743
+ },
+ {
+  "id": "lo-multisala-politeama-seveso",
+  "name": "Multisala Politeama",
+  "city": "Seveso",
+  "area": "Seveso",
+  "address": "Via G. Galimberti, 16",
+  "lat": 45.64591,
+  "lon": 9.13669
+ },
+ {
+  "id": "lo-cinema-excelsior-sondrio-sondrio",
+  "name": "Cinema Excelsior Sondrio",
+  "city": "Sondrio",
+  "area": "Sondrio",
+  "address": "Via Damiano Chiesa, 8",
+  "lat": 46.17014,
+  "lon": 9.87358
+ },
+ {
+  "id": "lo-multisala-starplex-sondrio-sondrio",
+  "name": "Multisala Starplex Sondrio",
+  "city": "Sondrio",
+  "area": "Sondrio",
+  "address": "Via Ezio Vanoni Angolo, Via Tonale",
+  "lat": 46.16516,
+  "lon": 9.86919
+ },
+ {
+  "id": "lo-cinema-agora-sorisole-sorisole",
+  "name": "Cinema Agorà Sorisole",
+  "city": "Sorisole",
+  "area": "Sorisole",
+  "address": "Via Martiri della Libertà 95",
+  "lat": 45.73362,
+  "lon": 9.63431
+ },
+ {
+  "id": "lo-nuovo-cinema-sovico-sovico",
+  "name": "Nuovo Cinema Sovico",
+  "city": "Sovico",
+  "area": "Sovico",
+  "address": "Via Francesco Baracca, 22-24",
+  "lat": 45.64611,
+  "lon": 9.26409
+ },
+ {
+  "id": "lo-cinema-vittoria-spino-d-adda",
+  "name": "Cinema Vittoria",
+  "city": "Spino d'Adda",
+  "area": "Spino d'Adda",
+  "address": "Viale Della Vittoria, 6",
+  "lat": 45.39904,
+  "lon": 9.49084
+ },
+ {
+  "id": "lo-arcadia-cinema-stezzano-stezzano",
+  "name": "Arcadia Cinema Stezzano",
+  "city": "Stezzano",
+  "area": "Stezzano",
+  "address": "Via Guzzanica, 62",
+  "lat": 45.64706,
+  "lon": 9.62916
+ },
+ {
+  "id": "lo-cinema-politeama-suzzara-suzzara",
+  "name": "Cinema Politeama Suzzara",
+  "city": "Suzzara",
+  "area": "Suzzara",
+  "address": "Via Giuseppe Mazzini 7",
+  "lat": 44.99162,
+  "lon": 10.74443
+ },
+ {
+  "id": "lo-cinema-alpi-temu",
+  "name": "Cinema Alpi",
+  "city": "Temù",
+  "area": "Temù",
+  "address": "Via Saletti 32",
+  "lat": 45.84381,
+  "lon": 10.13569
+ },
+ {
+  "id": "lo-vos-cinema-ternate",
+  "name": "Vos Cinema",
+  "city": "Ternate",
+  "area": "Ternate",
+  "address": "Via Pacit 30",
+  "lat": 45.79556,
+  "lon": 8.69335
+ },
+ {
+  "id": "lo-cinema-teatro-mignon-tirano",
+  "name": "Cinema Teatro Mignon",
+  "city": "Tirano",
+  "area": "Tirano",
+  "address": "Via Roma, 1",
+  "lat": 46.21576,
+  "lon": 10.17031
+ },
+ {
+  "id": "lo-cinema-alla-riva-torno",
+  "name": "Cinema alla riva",
+  "city": "Torno",
+  "area": "Torno",
+  "address": "Piazza Casartelli",
+  "lat": 45.85693,
+  "lon": 9.11356
+ },
+ {
+  "id": "lo-cinema-al-parco-bernini-toscolano-maderno",
+  "name": "Cinema al Parco Bernini",
+  "city": "Toscolano Maderno",
+  "area": "Toscolano Maderno",
+  "address": "Via Statale Toscolano, 119",
+  "lat": 45.64203,
+  "lon": 10.61176
+ },
+ {
+  "id": "lo-cinema-teatro-paolo-grassi-4k-tradate",
+  "name": "Cinema Teatro Paolo Grassi 4K",
+  "city": "Tradate",
+  "area": "Tradate",
+  "address": "Via Giacomo Bianchi, 1",
+  "lat": 45.71366,
+  "lon": 8.90276
+ },
+ {
+  "id": "lo-starplex-tradate-tradate",
+  "name": "Starplex Tradate",
+  "city": "Tradate",
+  "area": "Tradate",
+  "address": "Parco Commerciale Centradate, Via della Fornace Cortellezzi, 14",
+  "lat": 45.69886,
+  "lon": 8.91171
+ },
+ {
+  "id": "lo-cineteatro-santamanzio-travedona-monate",
+  "name": "Cineteatro Santamanzio",
+  "city": "Travedona-monate",
+  "area": "Travedona-monate",
+  "address": "Via Santa Caterina da Siena 32",
+  "lat": 45.80469,
+  "lon": 8.67329
+ },
+ {
+  "id": "lo-cinema-teatro-nuovo-trescore-balneario-trescore",
+  "name": "Cinema Teatro Nuovo Trescore Balneario",
+  "city": "Trescore Balneario",
+  "area": "Trescore Balneario",
+  "address": "Via Antonio Locatelli, 104",
+  "lat": 45.69212,
+  "lon": 9.84374
+ },
+ {
+  "id": "lo-ariston-multisala-treviglio",
+  "name": "Ariston Multisala",
+  "city": "Treviglio",
+  "area": "Treviglio",
+  "address": "Viale Monte Grappa",
+  "lat": 45.51933,
+  "lon": 9.58344
+ },
+ {
+  "id": "lo-cinema-teatro-san-pio-di-uboldo-uboldo",
+  "name": "Cinema Teatro San Pio Di Uboldo",
+  "city": "Uboldo",
+  "area": "Uboldo",
+  "address": "Piazza Conciliazione 2",
+  "lat": 45.61274,
+  "lon": 9.00833
+ },
+ {
+  "id": "lo-cinema-teatro-cagnola-urgnano",
+  "name": "Cinema Teatro Cagnola",
+  "city": "Urgnano",
+  "area": "Urgnano",
+  "address": "Via Roma, 74",
+  "lat": 45.59733,
+  "lon": 9.69882
+ },
+ {
+  "id": "lo-sala-della-comunita-val-brembilla-val-brembilla",
+  "name": "Sala della Comunità Val Brembilla",
+  "city": "Val Brembilla",
+  "area": "Val Brembilla",
+  "address": "Via Don Pietro Rizzi 4-6",
+  "lat": 45.81996,
+  "lon": 9.59722
+ },
+ {
+  "id": "lo-cinema-arte-sfera-valmadrera",
+  "name": "Cinema Arte Sfera",
+  "city": "Valmadrera",
+  "area": "Valmadrera",
+  "address": "Via dell'Incoronata, 8",
+  "lat": 45.84699,
+  "lon": 9.35882
+ },
+ {
+  "id": "lo-cinema-teatro-flores-vanzago",
+  "name": "Cinema Teatro Flores",
+  "city": "Vanzago",
+  "area": "Vanzago",
+  "address": "Via Giuseppe Garibaldi 28",
+  "lat": 45.52821,
+  "lon": 9.0006
+ },
+ {
+  "id": "lo-cinema-nuovo-varese-varese",
+  "name": "Cinema Nuovo Varese",
+  "city": "Varese",
+  "area": "Varese",
+  "address": "V.le dei Mille, 39",
+  "lat": 45.82432,
+  "lon": 8.83513
+ },
+ {
+  "id": "lo-cinema-teatro-vela-varese",
+  "name": "Cinema Teatro Vela",
+  "city": "Varese",
+  "area": "Varese",
+  "address": "Via Silvestro Sanvito, 105",
+  "lat": 45.82582,
+  "lon": 8.80432
+ },
+ {
+  "id": "lo-filmstudio-90-varese",
+  "name": "Filmstudio 90",
+  "city": "Varese",
+  "area": "Varese",
+  "address": "Via Carlo De Cristoforis 5",
+  "lat": 45.8216,
+  "lon": 8.83141
+ },
+ {
+  "id": "lo-multiplex-impero-varese-varese",
+  "name": "Multiplex Impero Varese",
+  "city": "Varese",
+  "area": "Varese",
+  "address": "Via Giuseppe Bernascone, 13",
+  "lat": 45.81652,
+  "lon": 8.8267
+ },
+ {
+  "id": "lo-odeon-cinema-theater-vigevano",
+  "name": "Odeon Cinema Theater",
+  "city": "Vigevano",
+  "area": "Vigevano",
+  "address": "Via Mons. Pietro Berruti, 2",
+  "lat": 45.31706,
+  "lon": 8.85054
+ },
+ {
+  "id": "lo-cineteatro-forzenigo-villa-d-ogna",
+  "name": "Cineteatro Forzenigo",
+  "city": "Villa d'Ogna",
+  "area": "Villa d'Ogna",
+  "address": "P.za del Volontariato, 70",
+  "lat": 45.90554,
+  "lon": 9.93127
+ },
+ {
+  "id": "lo-cinema-teatro-corallo-villanuova-sul-clisi",
+  "name": "Cinema Teatro Corallo",
+  "city": "Villanuova sul Clisi",
+  "area": "Villanuova sul Clisi",
+  "address": "Viale XXIV Maggio, 4",
+  "lat": 45.60124,
+  "lon": 10.4537
+ },
+ {
+  "id": "lo-the-space-cinema-vimercate-vimercate",
+  "name": "The Space Cinema Vimercate",
+  "city": "Vimercate",
+  "area": "Vimercate",
+  "address": "Via Torri Bianche, 16",
+  "lat": 45.60115,
+  "lon": 9.35926
+ },
+ {
+  "id": "lo-teatro-tresartes-vittuone-vittuone",
+  "name": "Teatro Tresartes Vittuone",
+  "city": "Vittuone",
+  "area": "Vittuone",
+  "address": "Piazza Italia, 2, 20009 Vittuone MI, Italia",
+  "lat": 45.48736,
+  "lon": 8.95341
+ },
+ {
+  "id": "lo-cinema-arlecchino-voghera",
+  "name": "Cinema Arlecchino",
+  "city": "Voghera",
+  "area": "Voghera",
+  "address": "Via 20 Settembre 92",
+  "lat": 44.98864,
+  "lon": 9.00904
+ },
+ {
+  "id": "lo-cineteatro-nuovo-di-zanica-zanica",
+  "name": "Cineteatro Nuovo Di Zanica",
+  "city": "Zanica",
+  "area": "Zanica",
+  "address": "Via Roma 46",
+  "lat": 45.64145,
+  "lon": 9.68455
+ },
+ {
+  "id": "lo-cinema-trieste-zogno",
+  "name": "Cinema Trieste",
+  "city": "Zogno",
+  "area": "Zogno",
+  "address": "Via XI Febbraio",
+  "lat": 45.79443,
+  "lon": 9.66327
+ }
+]

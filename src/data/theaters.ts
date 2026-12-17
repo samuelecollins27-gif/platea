@@ -1,4 +1,5 @@
 import type { Theater } from '../types'
+import lombardia from './lombardia.json'
 
 const commons = (file: string, credit: string, license: string, caption?: string): Theater['photo'] => ({
   url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1000`,
@@ -30,3 +31,15 @@ export const BRESCIA_THEATERS: Theater[] = [
   // outside Brescia: Sam's multiplex near Milan (position from OpenStreetMap, 2026-12-17)
   { id: 'arcadia', name: 'Arcadia Melzo', city: 'Melzo (MI)', area: 'Melzo, Milano', address: 'Via Martiri della Libertà 5', lat: 45.49885, lon: 9.41905 },
 ]
+
+/** Interior photos for the Lombardy cinemas, by id (only real photos of that cinema). */
+const LOMBARDY_PHOTOS: Record<string, Theater['photo']> = {}
+
+/**
+ * The rest of Lombardy: built by scripts/lombardia.py from Overture Maps open data (2026-12-16 release),
+ * filtered to real screening venues and checked by hand. Addresses and positions are the listings' own.
+ */
+export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id] }))
+
+/** Every built-in cinema: Brescia first (the map opens there and name matching prefers them). */
+export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS]

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Screening, type Theater } from '../types'
 import { formatParts, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
@@ -30,7 +31,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     title: existing?.title ?? prefill?.title ?? '',
     year: existing?.year ? String(existing.year) : '',
     date: existing?.date ?? prefill?.date ?? todayISO(),
-    theaterId: existing?.theaterId ?? defaultTheaterId ?? sorted[0]?.id ?? '',
+    theaterId: existing?.theaterId ?? defaultTheaterId ?? (sorted.find((x) => x.city === 'Brescia') ?? sorted[0])?.id ?? '',
     format: fp.projection,
     vo: fp.vo,
     openAir: fp.openAir,
@@ -110,7 +111,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
         <label className="field">{t.log.cinema}
           <select className="fld" value={d.theaterId} onChange={(e) => set('theaterId', e.target.value)}>
             {existing && <option value="">{t.log.notPlaced}</option>}
-            {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            <CinemaOptions theaters={sorted} />
           </select>
         </label>
         <label className="field">{t.log.seat}
