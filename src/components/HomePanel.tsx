@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import type { PickMode } from './CinemaMap'
 import { fmtDate, useI18n } from '../i18n'
-import { Thumb } from './Hero'
+import { CinemaStamp } from './CinemaStamp'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
 
@@ -38,7 +38,6 @@ export function HomePanel(p: Props) {
   const elsewhere = notYetAll.length - notYetAll.filter((x) => x.city === 'Brescia' || x.custom).length
   const today = todayISO()
   const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
-  const fallback = (id: string) => p.showtimes?.cinemas[id]?.films.find((f) => f.poster)?.poster
   const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
   const [films, filmsWord, cinemas, cinemasWord] = t.home.summary(placed, visited.length, p.theaters.length)
 
@@ -69,32 +68,24 @@ export function HomePanel(p: Props) {
       )}
 
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
-      {visited.length > 0 && (
-        <div className="stamps">
-          {visited.map((x) => {
-            const n = byTheater.get(x.id)!.length
-            return (
-              <button key={x.id} className="stamp" style={{ '--tilt': `${tilt(x.id)}deg` } as React.CSSProperties}
-                onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}
-                aria-label={`${x.name}: ${t.home.stampAria(n)}`}>
-                <span className="stamp-ink" aria-hidden="true">
-                  <b>{n}</b>
-                  <span className="stamp-name">{x.name.replace(/^(Cinema|Multisala)\s+/i, '')}</span>
-                </span>
-                <span className="stamp-when">{fmtDate(byTheater.get(x.id)![0].date, t)}</span>
-                {nowOn(x.id)}
-              </button>
-            )
-          })}
-        </div>
-      )}
+      {visited.map((x) => (
+        <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
+          <CinemaStamp theater={x} visited />
+          <span className="row-text">
+            <span className="row-title">{x.name}</span>
+            <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}</span>
+            {nowOn(x.id)}
+          </span>
+          <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>
+        </button>
+      ))}
 
       <h2 className="label">{q ? t.home.found(notYet.length) : visited.length ? t.home.notYet : t.home.allCinemas}</h2>
       <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
         placeholder={t.home.searchCinemas(elsewhere)} aria-label={t.home.searchAria} />
       {notYet.map((x) => (
         <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
-          <Thumb theater={x} fallback={fallback(x.id)} />
+          <CinemaStamp theater={x} visited={false} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}</span>
@@ -110,9 +101,3 @@ export function HomePanel(p: Props) {
 /** lower case without accents, for searching */
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-/** A small fixed tilt per cinema, so the stamps look pressed by hand but stay put between visits. */
-function tilt(id: string) {
-  let h = 0
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0
-  return ((Math.abs(h) % 9) - 4) * 1.1
-}
