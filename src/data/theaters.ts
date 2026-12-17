@@ -26,4 +26,6 @@ export const BRESCIA_THEATERS: Theater[] = [
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
   { id: 'moretto-stelle', name: 'Moretto sotto le stelle', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53513, lon: 10.22307, seasonal: true, screens: 1,
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
+  // outside Brescia: Sam's multiplex near Milan (position from OpenStreetMap, 2026-12-17)
+  { id: 'arcadia', name: 'Arcadia Melzo', city: 'Melzo (MI)', area: 'Melzo, Milano', address: 'Via Martiri della Libertà 5', lat: 45.49885, lon: 9.41905 },
 ]
