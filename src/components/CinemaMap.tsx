@@ -1,0 +1,113 @@
+import { useEffect, useRef } from 'react'
+import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBounds } from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import type { Theater } from '../types'
+
+export type PickMode = { kind: 'add' } | { kind: 'move'; id: string } | null
+
+interface Props {
+  theaters: Theater[]
+  counts: Map<string, number>
+  selectedId: string | null
+  pickMode: PickMode
+  onOpen: (id: string) => void
+  onPick: (lat: number, lon: number) => void
+}
+
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
+
+/** Repaint OpenFreeMap's dark style in Platea's colours: warm near-black ground, quiet roads, muted labels. */
+function applyPalette(map: MlMap) {
+  const paint = (id: string, prop: string, value: string) => {
+    try { map.setPaintProperty(id, prop as Parameters<MlMap['setPaintProperty']>[1], value) } catch { /* layer or property not in this style */ }
+  }
+  for (const layer of map.getStyle().layers ?? []) {
+    const id = layer.id
+    if (layer.type === 'background') paint(id, 'background-color', '#15110e')
+    else if (id === 'water') paint(id, 'fill-color', '#1b2629')
+    else if (id === 'waterway') paint(id, 'line-color', '#24343a')
+    else if (id.startsWith('landcover_wood') || id === 'landuse_park' || id === 'park') paint(id, 'fill-color', '#18201a')
+    else if (id === 'landuse_residential') paint(id, 'fill-color', '#1a1512')
+    else if (id === 'building') { paint(id, 'fill-color', '#1d1814'); paint(id, 'fill-outline-color', '#221c17') }
+    else if (layer.type === 'line' && id.startsWith('highway')) {
+      const major = /major|motorway/.test(id)
+      paint(id, 'line-color', id.includes('casing') ? '#15110e' : major ? '#4a3d33' : '#2e2620')
+    } else if (layer.type === 'line' && id.startsWith('railway')) paint(id, 'line-color', '#3b322b')
+    else if (layer.type === 'symbol') {
+      paint(id, 'text-color', id.startsWith('place') ? '#a89888' : '#6f6258')
+      paint(id, 'text-halo-color', '#15110e')
+    }
+  }
+  // street names and one-way arrows are noise at this scale
+  for (const id of ['highway_name_other', 'highway_name_motorway', 'road_oneway', 'road_oneway_opposite']) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
+  }
+}
+
+export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPick }: Props) {
+  const box = useRef<HTMLDivElement>(null)
+  const map = useRef<MlMap | null>(null)
+  const markers = useRef<Marker[]>([])
+  const handlers = useRef({ onOpen, onPick, pickMode })
+  handlers.current = { onOpen, onPick, pickMode }
+
+  useEffect(() => {
+    const m = new MlMap({
+      container: box.current!,
+      style: STYLE_URL,
+      center: [10.215, 45.54],
+      zoom: 12.4,
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+    })
+    m.touchZoomRotate.disableRotation()
+    m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
+    m.on('load', () => applyPalette(m))
+    m.on('click', (e) => { if (handlers.current.pickMode) handlers.current.onPick(e.lngLat.lat, e.lngLat.lng) })
+    const zoomClass = () => box.current?.classList.toggle('zoomed-out', m.getZoom() < 13.6)
+    m.on('zoom', zoomClass)
+    zoomClass()
+    const b = new LngLatBounds()
+    theaters.forEach((t) => b.extend([t.lon, t.lat]))
+    if (!b.isEmpty()) m.fitBounds(b, { padding: 48, duration: 0, maxZoom: 14 })
+    map.current = m
+    return () => { m.remove(); map.current = null }
+    // the map is created once; theaters are drawn by the effect below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    markers.current.forEach((mk) => mk.remove())
+    markers.current = theaters.map((t) => {
+      const n = counts.get(t.id) ?? 0
+      const el = document.createElement('button')
+      el.type = 'button'
+      el.className = `pin${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`
+      el.setAttribute('aria-label', `${t.name}, ${n} ${n === 1 ? 'film' : 'films'}`)
+      const dot = document.createElement('span')
+      dot.className = 'pin-dot'
+      dot.textContent = n ? String(n) : ''
+      const label = document.createElement('span')
+      label.className = 'pin-label'
+      label.textContent = t.name
+      el.append(dot, label)
+      el.addEventListener('click', (e) => {
+        if (handlers.current.pickMode) return
+        e.stopPropagation()
+        handlers.current.onOpen(t.id)
+      })
+      return new Marker({ element: el, anchor: 'left', offset: [-16, 0] }).setLngLat([t.lon, t.lat]).addTo(m)
+    })
+  }, [theaters, counts, selectedId])
+
+  useEffect(() => {
+    const t = theaters.find((x) => x.id === selectedId)
+    if (t && map.current) map.current.easeTo({ center: [t.lon, t.lat], zoom: Math.max(map.current.getZoom(), 14.5), duration: 600 })
+  }, [selectedId, theaters])
+
+  return <div ref={box} className={`cinema-map${pickMode ? ' picking' : ''}`} />
+}

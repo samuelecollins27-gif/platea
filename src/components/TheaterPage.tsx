@@ -21,7 +21,7 @@ export function TheaterPage({ theater: t, screenings, onBack, onSaveNote, onMove
 
   return (
     <div className="stack">
-      <button className="back" onClick={onBack}>‹ Map</button>
+      <button className="back" onClick={onBack}>‹ All cinemas</button>
       <div>
         <span className="label">{t.area} · {t.address}{t.seasonal ? ' · summer' : ''}</span>
         <h1>{t.name}</h1>

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore, emptyData } from './lib/store'
 import { slugify } from './lib/format'
-import { MapView, type PickMode } from './components/MapView'
+import { CinemaMap, type PickMode } from './components/CinemaMap'
+import { HomePanel } from './components/HomePanel'
 import { TheaterPage } from './components/TheaterPage'
 import { ImportView } from './components/ImportView'
 import { LogView } from './components/LogView'
@@ -18,7 +19,7 @@ type View =
   | { name: 'data' }
 
 const TABS = [
-  { name: 'map', label: 'Map', icon: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
+  { name: 'map', label: 'Cinemas', icon: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
   { name: 'import', label: 'Import', icon: 'M12 4v12M6 10l6 6 6-6M4 20h16' },
   { name: 'log', label: 'Log', icon: 'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM12 7v12' },
   { name: 'stats', label: 'Stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
@@ -31,17 +32,20 @@ export default function App() {
   const [pickMode, setPickMode] = useState<PickMode>(null)
   const [toast, setToast] = useState('')
 
-  const go = (v: View) => { setView(v); setToast(''); window.scrollTo(0, 0) }
+  const go = (v: View) => { setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
+  const counts = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const s of data.screenings) if (s.theaterId) m.set(s.theaterId, (m.get(s.theaterId) ?? 0) + 1)
+    return m
+  }, [data.screenings])
   const theaterName = (id: string) => data.theaters.find((t) => t.id === id)?.name ?? 'that cinema'
-  const unplaced = data.screenings.filter((s) => !s.theaterId).length
-  const placedCount = data.screenings.length - unplaced
   const lastTheaterId = [...data.screenings].filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
   const activeTab = view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name
 
   function onPick(lat: number, lon: number) {
     if (!pickMode) return
     if (pickMode.kind === 'move') {
-      dispatch({ type: 'updateTheater', id: pickMode.id, patch: { lat, lon } })
+      dispatch({ type: 'updateTheater', id: pickMode.id, patch: { lat, lon, moved: true } })
       setPickMode(null)
       go({ name: 'theater', id: pickMode.id })
       setToast('Pin moved.')
@@ -62,16 +66,15 @@ export default function App() {
   switch (view.name) {
     case 'map':
       screen = (
-        <MapView
+        <HomePanel
           theaters={data.theaters}
           screenings={data.screenings}
           pickMode={pickMode}
-          onPick={onPick}
-          onCancelPick={() => setPickMode(null)}
           onOpenTheater={(id) => go({ name: 'theater', id })}
           onStartAdd={() => setPickMode({ kind: 'add' })}
-          unplacedCount={unplaced}
+          onCancelPick={() => setPickMode(null)}
           onGoImport={() => go({ name: 'import' })}
+          onGoLog={() => go({ name: 'log' })}
         />
       )
       break
@@ -156,24 +159,38 @@ export default function App() {
       break
   }
 
+  const mapOnPhone = view.name === 'map' || view.name === 'theater'
+
   return (
-    <div className="app">
+    <div className={`app${mapOnPhone ? ' with-map' : ''}${view.name === 'theater' ? ' map-short' : ''}`}>
       <header className="top">
-        <div className="brand"><span className="logo">Platea</span><span className="tag">CINEMA PASSPORT</span></div>
-        <span className="mono muted">{placedCount} STUBS</span>
+        <div className="brand"><span className="logo">Platea</span><span className="tag">cinema passport</span></div>
+        <nav className="tabs" aria-label="Sections">
+          {TABS.map((t) => (
+            <button key={t.name} className={activeTab === t.name ? 'on' : ''} aria-current={activeTab === t.name ? 'page' : undefined} onClick={() => go({ name: t.name })}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </nav>
       </header>
-      <main className="content">
-        {toast && <div className="toast" role="status">{toast}</div>}
-        {screen}
-      </main>
-      <nav className="tabs">
-        {TABS.map((t) => (
-          <button key={t.name} className={activeTab === t.name ? 'on' : ''} aria-current={activeTab === t.name ? 'page' : undefined} onClick={() => go({ name: t.name })}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="body">
+        <section className="map-pane" aria-label="Map of your cinemas">
+          <CinemaMap
+            theaters={data.theaters}
+            counts={counts}
+            selectedId={view.name === 'theater' ? view.id : null}
+            pickMode={pickMode}
+            onOpen={(id) => go({ name: 'theater', id })}
+            onPick={onPick}
+          />
+          {pickMode && <div className="map-hint">{pickMode.kind === 'add' ? 'Tap where the new cinema is' : 'Tap the cinema’s exact spot'}</div>}
+        </section>
+        <main className="panel">
+          {toast && <div className="toast" role="status">{toast}</div>}
+          {screen}
+        </main>
+      </div>
     </div>
   )
 }
