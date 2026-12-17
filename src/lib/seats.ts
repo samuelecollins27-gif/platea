@@ -32,7 +32,7 @@ export function viewFromSeat(row: number, seat: number, layout: Layout) {
   const W = Math.max(8, layout.seats * 0.55 * 0.9), H = (W * 9) / 16
   const eye = 1.1 + row * 0.12 // stepped seating
   const base = 1.6, theta = Math.atan2(-across, depth)
-  const f = 24
+  const f = 32
   const project = (x: number, y: number): [number, number] => {
     const dx = x - across, dz = depth
     const cx = dx * Math.cos(theta) - dz * Math.sin(theta)
@@ -42,6 +42,14 @@ export function viewFromSeat(row: number, seat: number, layout: Layout) {
   const raw = [project(-W / 2, base + H), project(W / 2, base + H), project(W / 2, base), project(-W / 2, base)]
   // you look up at the screen: centre it a little above the middle of the view
   const mid = raw.reduce((a, [, y]) => a + y, 0) / 4
-  const corners = raw.map(([x, y]) => [x, y - mid + 27] as [number, number])
+  let corners = raw.map(([x, y]) => [x, y - mid + 27] as [number, number])
+  // up close the screen overflows the view: shrink it to fit, keeping its shape
+  const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1])
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys)
+  const k = Math.min(1, 92 / w, 48 / h)
+  {
+    const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2
+    corners = corners.map(([x, y]) => [50 + (x - cx) * k, 28 + (y - cy) * k] as [number, number])
+  }
   return { corners, back: layout.rows > 1 ? row / (layout.rows - 1) : 0 }
 }

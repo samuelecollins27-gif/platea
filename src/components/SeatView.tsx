@@ -34,7 +34,7 @@ export function SeatView({ seat, layout, poster, title }: { seat: string; layout
         })}
       </svg>
       <figcaption>
-        <b>{t.seats.seat(seat)}</b> · {where}, {side}
+        <span><b>{t.seats.seat(seat)}</b> · {where}, {side}</span>
         <span className="sub small">{title}</span>
       </figcaption>
     </figure>
