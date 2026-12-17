@@ -64,6 +64,7 @@ export function BackupView({ data, sync, onRestore, onErase }: { data: AppData; 
       </fieldset>
       <hr className="divider" />
       <button className="link danger" onClick={() => confirm(t.data.eraseConfirm) && onErase()}>{t.data.erase}</button>
+      <p className="sub build">{t.data.version} {__BUILD__}</p>
     </div>
   )
 }

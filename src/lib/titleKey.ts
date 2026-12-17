@@ -20,3 +20,17 @@ export function titleKey(title: string): string {
     .map((w) => NUMBERS[w] ?? WORDS[w] ?? w)
     .join(' ')
 }
+
+/**
+ * True when two titles name the same film: same key, or one title's words all appear in the
+ * other ("Dune Parte Tre" ~ "Dune: Part Three – Messiah") with the same numbers, so Part Two ≠ Part Three.
+ */
+export function sameFilm(a: string, b: string): boolean {
+  const ka = titleKey(a), kb = titleKey(b)
+  if (ka === kb) return true
+  const wa = ka.split(' ').filter((w) => w !== 'the'), wb = kb.split(' ').filter((w) => w !== 'the')
+  const nums = (w: string[]) => w.filter((x) => /^\d+$/.test(x)).sort().join(',')
+  if (nums(wa) !== nums(wb)) return false
+  const [short, long] = wa.length <= wb.length ? [wa, wb] : [wb, wa]
+  return short.length >= 2 && short.every((w) => long.includes(w))
+}

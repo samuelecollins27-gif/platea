@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { titleKey } from '../lib/titleKey'
+import { sameFilm } from '../lib/titleKey'
 import { useI18n } from '../i18n'
 import { niceTitle, type ProgrammeFilm } from '../lib/showtimes'
 import { todayISO } from '../lib/format'
@@ -10,7 +10,8 @@ export interface SeenPick { title: string; date: string; poster?: string; versio
 interface Props {
   films: ProgrammeFilm[]
   url: string
-  seenTitles: Set<string>
+  /** titles of every film you've logged, anywhere */
+  seenTitles: string[]
   onSeen: (p: SeenPick) => void
 }
 
@@ -46,7 +47,7 @@ export function Programme({ films, url, seenTitles, onSeen }: Props) {
         {list.map(({ f, shows }) => {
           const title = niceTitle(f.title)
           const isOpen = open === f.title
-          const seen = seenTitles.has(titleKey(f.title))
+          const seen = seenTitles.some((s) => sameFilm(s, f.title))
           const versions = [...new Set(shows.map((s) => s.v ?? ''))]
           return (
             <article key={f.title} className={`prog-film${isOpen ? ' open' : ''}`}>
