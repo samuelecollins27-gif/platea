@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { ImportError, importDiary, readDiaryFile, type ImportReport } from '../lib/letterboxd'
-import { fmtDate, stars } from '../lib/format'
+import { fmtDate, stars, useI18n } from '../i18n'
 
 interface Props {
   theaters: Theater[]
@@ -12,7 +12,8 @@ interface Props {
 }
 
 export function ImportView({ theaters, screenings, onImported, onPlace, onAddCinema }: Props) {
-  const [report, setReport] = useState<Omit<ImportReport, 'kept'> & { kept: number } | null>(null)
+  const { t } = useI18n()
+  const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const unplaced = screenings.filter((s) => !s.theaterId).sort((a, b) => b.date.localeCompare(a.date))
@@ -30,7 +31,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onAddCin
       setReport({ ...r, kept: r.kept.length })
     } catch (err) {
       setReport(null)
-      setError(err instanceof ImportError ? err.message : 'Could not read that file.')
+      setError(err instanceof ImportError ? t.import.errors[err.code] : t.import.errors.unreadable)
     } finally {
       setBusy(false)
     }
@@ -39,55 +40,52 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onAddCin
   return (
     <div className="stack">
       <div>
-        <h1>Bring your Letterboxd diary</h1>
-        <p className="sub">
-          On letterboxd.com go to Settings, Data, Export your data. Pick the ZIP you get, or <code>diary.csv</code> from inside it.
-          Only entries tagged <code className="amber">📽️</code> or <code className="amber">cinema</code> come in. Tag a film <code className="amber">cinema-eden</code> and
-          it lands at Nuovo Eden by itself.
-        </p>
+        <h1>{t.import.title}</h1>
+        <p className="sub">{t.import.howTo}</p>
+        <p className="sub">{t.import.rule}</p>
       </div>
       <label className="drop">
-        <span className="drop-title">{busy ? 'Reading…' : 'Choose export ZIP or diary.csv'}</span>
-        <span className="sub">Read on this device, nothing is uploaded</span>
+        <span className="drop-title">{busy ? t.import.reading : t.import.choose}</span>
+        <span className="sub">{t.import.local}</span>
         <input className="vh" type="file" accept=".csv,.zip,text/csv,application/zip" onChange={onFile} />
       </label>
       {error && <div className="banner error">{error}</div>}
       {report && (
         <div className="card mono">
           <div className="hi">{report.fileName}</div>
-          <div>{report.total} diary entries read</div>
-          <div className="amber">{report.kept} tagged cinema, added</div>
-          <div>{report.autoPlaced} placed automatically from tags</div>
-          <div>{report.notCinema} not tagged cinema · {report.duplicates} already here</div>
+          <div>{t.import.read(report.total)}</div>
+          <div className="amber">{t.import.added(report.kept)}</div>
+          <div>{t.import.auto(report.autoPlaced)}</div>
+          <div>{t.import.skipped(report.notCinema, report.duplicates)}</div>
           {report.kept === 0 && report.duplicates === 0 && report.topTags.length > 0 && (
-            <div className="hi">No cinema tag found. Tags in this file: {report.topTags.join(', ')}. Tell us which one you use for the cinema.</div>
+            <div className="hi">{t.import.noTag(report.topTags.join(', '))}</div>
           )}
         </div>
       )}
       <details className="card">
-        <summary>Cinema tags you can use on Letterboxd</summary>
+        <summary>{t.import.tagsTitle}</summary>
         <div className="mono taglist">
-          {sorted.map((t) => <div key={t.id}><span className="amber">cinema-{t.id}</span> · {t.name}</div>)}
-          <div>Format tags: imax, 70mm, 35mm, vo, open-air</div>
+          {sorted.map((x) => <div key={x.id}><span className="amber">cinema-{x.id}</span> · {x.name}</div>)}
+          <div>{t.import.formatTags}</div>
         </div>
       </details>
-      <h2 className="label">Unplaced pile · {unplaced.length}</h2>
-      {unplaced.length === 0 && <p className="sub">Nothing waiting. Every film has a home.</p>}
+      <h2 className="label">{t.import.pile(unplaced.length)}</h2>
+      {unplaced.length === 0 && <p className="sub">{t.import.pileEmpty}</p>}
       {unplaced.map((s) => (
         <div key={s.id} className="paper">
           <div>
             <div className="stub-title">{s.title} <span className="year">{s.year}</span></div>
-            <div className="stub-mono">{fmtDate(s.date)} · <span className="stub-stars">{stars(s.rating)}</span></div>
+            <div className="stub-mono">{fmtDate(s.date, t)} · <span className="stub-stars">{stars(s.rating, t)}</span></div>
           </div>
-          <label className="paper-label">Where did you see it?
+          <label className="paper-label">{t.import.where}
             <select defaultValue="" onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
-              <option value="">Pick a cinema</option>
-              {sorted.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              <option value="">{t.import.pick}</option>
+              {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </label>
         </div>
       ))}
-      {unplaced.length > 0 && <button className="link" onClick={onAddCinema}>Cinema not in the list? Add it on the map</button>}
+      {unplaced.length > 0 && <button className="link" onClick={onAddCinema}>{t.import.missing}</button>}
     </div>
   )
 }

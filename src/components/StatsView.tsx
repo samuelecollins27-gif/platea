@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { yearStats } from '../lib/stats'
-import { MONTH_LETTERS } from '../lib/format'
+import { fmtDecimal, useI18n } from '../i18n'
 
 export function StatsView({ screenings, theaters }: { screenings: Screening[]; theaters: Theater[] }) {
+  const { t } = useI18n()
   const years = [...new Set(screenings.filter((s) => s.theaterId).map((s) => Number(s.date.slice(0, 4))))].filter(Boolean).sort((a, b) => b - a)
   const [year, setYear] = useState(years[0] ?? new Date().getFullYear())
   const st = yearStats(year, screenings, theaters)
@@ -12,43 +13,43 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
 
   return (
     <div className="stack">
-      <h1>Your year in the dark</h1>
+      <h1>{t.stats.title}</h1>
       {years.length > 1 && (
         <div className="pills">
           {years.map((y) => <button key={y} className={`pill${y === year ? ' on' : ''}`} onClick={() => setYear(y)}>{y}</button>)}
         </div>
       )}
       <div className="tiles">
-        <div className="tile"><b className="amber big">{st.films}</b><span>films at the cinema</span></div>
-        <div className="tile"><b className="big">{st.cinemas}</b><span>cinemas stamped</span></div>
-        <div className="tile"><b className="big">{Math.round(st.films * 2.1)}</b><span>hours in the seat (est.)</span></div>
-        <div className="tile"><b className="big">{st.avgRating ? st.avgRating.toFixed(1) : '–'}</b><span>average rating</span></div>
+        <div className="tile"><b className="amber big">{st.films}</b><span>{t.stats.films}</span></div>
+        <div className="tile"><b className="big">{st.cinemas}</b><span>{t.stats.cinemas}</span></div>
+        <div className="tile"><b className="big">{Math.round(st.films * 2.1)}</b><span>{t.stats.hours}</span></div>
+        <div className="tile"><b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : '–'}</b><span>{t.stats.avg}</span></div>
       </div>
       {st.home && (
         <div className="card warm">
-          <span className="label">Your home screen</span>
+          <span className="label">{t.stats.home}</span>
           <div className="home">{st.home.theater.name}</div>
-          <span className="sub">{st.home.n} {st.home.n === 1 ? 'film' : 'films'} in {year}</span>
+          <span className="sub">{t.stats.homeLine(st.home.n, year)}</span>
         </div>
       )}
       <div className="card">
-        <span className="label">Films per month, {year}</span>
+        <span className="label">{t.stats.perMonth(year)}</span>
         <div className="bars">
           {st.months.map((n, i) => (
             <div key={i} className="bar-col">
               <span>{n || ''}</span>
               <div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxM) * 70)) }} />
-              <span>{MONTH_LETTERS[i]}</span>
+              <span>{t.monthLetters[i]}</span>
             </div>
           ))}
         </div>
       </div>
       {st.formats.length > 0 && (
         <div className="card">
-          <span className="label">How you watched</span>
+          <span className="label">{t.stats.how}</span>
           {st.formats.map((f) => (
             <div key={f.label} className="hbar">
-              <span>{f.label}</span>
+              <span>{t.formats[f.label as keyof typeof t.formats] ?? f.label}</span>
               <div><i style={{ width: `${Math.round((f.n / maxF) * 100)}%` }} /></div>
               <span className="mono">{f.n}</span>
             </div>
@@ -57,7 +58,7 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
       )}
       {st.areas.length > 0 && (
         <div className="card">
-          <span className="label">Neighbourhoods stamped</span>
+          <span className="label">{t.stats.areas}</span>
           <div className="chips">{st.areas.map((a) => <span key={a} className="chip">{a}</span>)}</div>
         </div>
       )}

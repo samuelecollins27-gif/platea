@@ -4,6 +4,7 @@ import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBoun
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Theater } from '../types'
+import { useI18n } from '../i18n'
 
 export type PickMode = { kind: 'add' } | { kind: 'move'; id: string } | null
 
@@ -63,6 +64,7 @@ function pinElement(className: string, count: string, label: string, aria: strin
 }
 
 export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPick }: Props) {
+  const { t: tr } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const markers = useRef<{ marker: Marker; theater: Theater; n: number }[]>([])
@@ -104,7 +106,7 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
     markers.current = theaters.map((t) => {
       const n = counts.get(t.id) ?? 0
       const el = pinElement(`pin${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`, n ? String(n) : '', t.name,
-        `${t.name}, ${n} ${n === 1 ? 'film' : 'films'}`)
+        tr.map.pinAria(t.name, n))
       el.addEventListener('click', (e) => {
         if (handlers.current.pickMode) return
         e.stopPropagation()
@@ -131,8 +133,8 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
         const films = group.reduce((sum, g) => sum + g.n, 0)
         const bounds = new LngLatBounds()
         group.forEach((g) => bounds.extend([g.theater.lon, g.theater.lat]))
-        const el = pinElement(`pin cluster${films ? ' visited' : ''}`, String(films || group.length), `${group.length} cinemas`,
-          `${group.length} cinemas close together: ${group.map((g) => g.theater.name).join(', ')}. Zoom in`)
+        const el = pinElement(`pin cluster${films ? ' visited' : ''}`, String(films || group.length), tr.map.groupLabel(group.length),
+          tr.map.groupAria(group.length, group.map((g) => g.theater.name).join(', ')))
         el.addEventListener('click', (e) => {
           e.stopPropagation()
           m.fitBounds(bounds, { padding: 90, maxZoom: 15.5, duration: 600 })
@@ -143,7 +145,7 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
     regroup()
     m.on('zoomend', regroup)
     return () => { m.off('zoomend', regroup) }
-  }, [theaters, counts, selectedId])
+  }, [theaters, counts, selectedId, tr])
 
   useEffect(() => {
     const t = theaters.find((x) => x.id === selectedId)

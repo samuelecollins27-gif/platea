@@ -13,7 +13,11 @@ export interface ImportReport {
   topTags: string[]
 }
 
-export class ImportError extends Error {}
+export type ImportErrorCode = 'empty' | 'noColumns' | 'noDiary'
+export class ImportError extends Error {
+  code: ImportErrorCode
+  constructor(code: ImportErrorCode) { super(code); this.code = code }
+}
 
 /** Tags that mark a diary entry as watched at the cinema. Emoji are compared without variation selectors. */
 const CINEMA_TAGS = new Set(['cinema', '📽', '🎬', '🎟'])
@@ -54,13 +58,13 @@ export function importDiary(
   makeId: () => string = () => crypto.randomUUID(),
 ): ImportReport {
   const rows = parseCSV(csv)
-  if (rows.length === 0) throw new ImportError('That file is empty.')
+  if (rows.length === 0) throw new ImportError('empty')
   const head = rows[0].map((h) => h.trim().toLowerCase())
   const col = (name: string) => head.indexOf(name)
   const iName = col('name'), iYear = col('year'), iUri = col('letterboxd uri'), iRating = col('rating')
   const iRewatch = col('rewatch'), iTags = col('tags'), iWatched = col('watched date'), iDate = col('date')
   if (iName < 0 || iTags < 0) {
-    throw new ImportError('This file has no Name or Tags column. Pick diary.csv from the Letterboxd export (watched.csv has no tags).')
+    throw new ImportError('noColumns')
   }
   const known = new Set(existing.map(screeningKey))
   const theaterIds = new Set(theaters.map((t) => t.id))
@@ -107,7 +111,7 @@ export async function readDiaryFile(file: File): Promise<{ csv: string; name: st
   if (/\.zip$/i.test(file.name) || file.type.includes('zip')) {
     const zip = await JSZip.loadAsync(file)
     const entry = Object.values(zip.files).find((f) => !f.dir && /(^|\/)diary\.csv$/i.test(f.name))
-    if (!entry) throw new ImportError('No diary.csv found inside that ZIP. Is it the Letterboxd export?')
+    if (!entry) throw new ImportError('noDiary')
     return { csv: await entry.async('string'), name: `${file.name} › diary.csv` }
   }
   return { csv: await file.text(), name: file.name }

@@ -1,4 +1,4 @@
-import { fmtDate, stars } from '../lib/format'
+import { fmtDate, stars, useI18n } from '../i18n'
 import type { Screening } from '../types'
 
 interface Props {
@@ -8,18 +8,19 @@ interface Props {
 }
 
 export function Stub({ screening: s, theaterName, onClick }: Props) {
+  const { t } = useI18n()
   const body = (
     <>
       <div className="stub-main">
         {theaterName && <div className="stub-venue">{theaterName}</div>}
-        <div className="stub-title">{s.title || 'Film title'}</div>
+        <div className="stub-title">{s.title || t.filmTitle}</div>
         <div className="stub-meta">
-          {s.year ? `${s.year} · ` : ''}<span className="stub-stars">{stars(s.rating)}</span>
+          {s.year ? `${s.year} · ` : ''}<span className="stub-stars">{stars(s.rating, t)}</span>
         </div>
-        <div className="stub-mono">{fmtDate(s.date)} · {s.format}</div>
+        <div className="stub-mono">{fmtDate(s.date, t)} · {t.formats[s.format]}</div>
       </div>
       <div className="stub-seat">
-        <span>SEAT</span>
+        <span>{t.seat}</span>
         <strong>{s.seat || '–'}</strong>
       </div>
     </>
