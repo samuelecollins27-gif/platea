@@ -1,5 +1,7 @@
 export type Format = 'Digital' | 'VO' | 'IMAX' | '35mm' | '70mm' | 'Open air'
 export const FORMATS: Format[] = ['Digital', 'VO', 'IMAX', '35mm', '70mm', 'Open air']
+/** projection formats; language (VO) and open air are separate flags that combine with these */
+export const PROJECTIONS: Format[] = ['Digital', 'IMAX', '35mm', '70mm']
 
 export interface Theater {
   id: string
@@ -41,6 +43,10 @@ export interface Screening {
   note?: string
   rewatch?: boolean
   letterboxdUri?: string
+  /** original-language screening (combines with the projection format) */
+  vo?: boolean
+  /** open-air screening */
+  openAir?: boolean
   /** poster image URL, when we know it (from the cinema's programme) */
   poster?: string
   source: 'letterboxd' | 'manual'

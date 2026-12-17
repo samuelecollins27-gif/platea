@@ -117,6 +117,11 @@ export default function App() {
             dispatch({ type: 'updateScreening', id, patch: { theaterId } })
             setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
           }}
+          onPlaceMany={(ids, theaterId) => {
+            for (const id of ids) dispatch({ type: 'updateScreening', id, patch: { theaterId } })
+            setToast(t.toast.placedMany(ids.length, theaterName(theaterId)))
+          }}
+          onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
           onAddCinema={() => { setPickMode({ kind: 'add' }); go({ name: 'map' }) }}
         />
       )

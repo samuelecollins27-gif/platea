@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { FORMATS, type Screening, type Theater } from '../types'
-import { todayISO } from '../lib/format'
-import { useI18n } from '../i18n'
+import { PROJECTIONS, type Screening, type Theater } from '../types'
+import { formatParts, todayISO } from '../lib/format'
+import { fmtDate, useI18n } from '../i18n'
 import { Stub } from './Stub'
 
 interface Props {
@@ -20,12 +20,15 @@ interface Props {
 export function LogView({ theaters, usedScreens, existing, defaultTheaterId, prefill, onSave, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
+  const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital' })
   const [d, setD] = useState({
     title: existing?.title ?? prefill?.title ?? '',
     year: existing?.year ? String(existing.year) : '',
     date: existing?.date ?? prefill?.date ?? todayISO(),
     theaterId: existing?.theaterId ?? defaultTheaterId ?? sorted[0]?.id ?? '',
-    format: existing?.format ?? prefill?.format ?? 'Digital',
+    format: fp.projection,
+    vo: fp.vo,
+    openAir: fp.openAir,
     seat: existing?.seat ?? '',
     screen: existing?.screen ?? '',
     rating: existing?.rating ?? 0,
@@ -55,6 +58,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       date: d.date,
       theaterId: d.theaterId || null,
       format: d.format,
+      vo: d.vo || undefined,
+      openAir: d.openAir || undefined,
       seat: d.seat.trim() || undefined,
       screen: d.screen.trim() || undefined,
       rating: d.rating || undefined,
@@ -66,7 +71,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="stack log-form" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
       <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined, poster: d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
@@ -75,7 +80,10 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       </label>
       <div className="grid2">
         <label className="field">{t.log.date}
-          <input className="fld" type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required />
+          <span className="date-fld">
+            <span className="fld date-show" aria-hidden="true">{fmtDate(d.date, t)}</span>
+            <input className="fld" type="date" value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* not supported */ } }} required />
+          </span>
         </label>
         <label className="field">{t.log.year}
           <input className="fld" inputMode="numeric" value={d.year} onChange={(e) => set('year', e.target.value)} placeholder="2025" />
@@ -95,7 +103,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       {(screenOptions.length > 0 || theater?.screens !== 1) && (
         <fieldset className="field">
           <legend>{t.log.screen}</legend>
-          <div className="pills">
+          <div className="pills tight scroll">
             {screenOptions.map((name) => (
               <button type="button" key={name} className={`pill${d.screen === name ? ' on' : ''}`} aria-pressed={d.screen === name} onClick={() => set('screen', d.screen === name ? '' : name)}>{name}</button>
             ))}
@@ -105,12 +113,27 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       )}
       <fieldset className="field">
         <legend>{t.log.format}</legend>
-        <div className="pills">
-          {FORMATS.map((f) => (
+        <div className="pills tight">
+          {PROJECTIONS.map((f) => (
             <button type="button" key={f} className={`pill${d.format === f ? ' on' : ''}`} aria-pressed={d.format === f} onClick={() => set('format', f)}>{t.formats[f]}</button>
           ))}
         </div>
       </fieldset>
+      <div className="grid2">
+        <fieldset className="field">
+          <legend>{t.log.language}</legend>
+          <div className="pills tight">
+            <button type="button" className={`pill${!d.vo ? ' on' : ''}`} aria-pressed={!d.vo} onClick={() => set('vo', false)}>{t.log.dubbed}</button>
+            <button type="button" className={`pill${d.vo ? ' on' : ''}`} aria-pressed={d.vo} onClick={() => set('vo', true)}>VO</button>
+          </div>
+        </fieldset>
+        <fieldset className="field">
+          <legend>{t.log.where}</legend>
+          <div className="pills tight">
+            <button type="button" className={`pill${d.openAir ? ' on' : ''}`} aria-pressed={d.openAir} onClick={() => set('openAir', !d.openAir)}>{t.formats['Open air']}</button>
+          </div>
+        </fieldset>
+      </div>
       <fieldset className="field">
         <legend>{t.log.rating} <span className="hint">{t.log.ratingHint}</span></legend>
         <div className="stars">
@@ -123,7 +146,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
         <textarea className="fld" rows={2} value={d.note} onChange={(e) => set('note', e.target.value)} placeholder={t.log.notePlaceholder} />
       </label>
       {error && <div className="banner error">{error}</div>}
-      <button type="submit" className="btn big">{existing ? t.log.saveEdit : t.log.save}</button>
+      <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
       {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
     </form>
   )

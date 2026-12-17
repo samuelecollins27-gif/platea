@@ -28,6 +28,7 @@ export function HomePanel(p: Props) {
   const notYet = p.theaters.filter((x) => !byTheater.has(x.id))
   const today = todayISO()
   const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
+  const fallback = (id: string) => p.showtimes?.cinemas[id]?.films.find((f) => f.poster)?.poster
   const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
   const [films, filmsWord, cinemas, cinemasWord] = t.home.summary(placed, visited.length, p.theaters.length)
 
@@ -60,19 +61,20 @@ export function HomePanel(p: Props) {
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
       {visited.map((x) => (
         <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)}>
-          <Thumb theater={x} count={byTheater.get(x.id)!.length} />
+          <Thumb theater={x} fallback={fallback(x.id)} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}</span>
             {nowOn(x.id)}
           </span>
+          <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>
         </button>
       ))}
 
       <h2 className="label">{visited.length ? t.home.notYet : t.home.allCinemas}</h2>
       {notYet.map((x) => (
         <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)}>
-          <Thumb theater={x} />
+          <Thumb theater={x} fallback={fallback(x.id)} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}</span>

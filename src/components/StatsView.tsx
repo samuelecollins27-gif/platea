@@ -7,7 +7,8 @@ import { Poster } from './Poster'
 export function StatsView({ screenings, theaters }: { screenings: Screening[]; theaters: Theater[] }) {
   const { t } = useI18n()
   const years = [...new Set(screenings.filter((s) => s.theaterId).map((s) => Number(s.date.slice(0, 4))))].filter(Boolean).sort((a, b) => b - a)
-  const [year, setYear] = useState(years[0] ?? new Date().getFullYear())
+  const [year, setYear] = useState(() => years[0] ?? new Date().getFullYear())
+  const placedTotal = screenings.filter((s) => s.theaterId).length
   const st = yearStats(year, screenings, theaters)
   const maxM = Math.max(1, ...st.months)
   const wall = screenings.filter((s) => s.theaterId && s.date.startsWith(String(year))).sort((a, b) => b.date.localeCompare(a.date))
@@ -15,17 +16,19 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
 
   return (
     <div className="stack">
-      <h1>{t.stats.title}</h1>
-      {years.length > 1 && (
-        <div className="pills">
-          {years.map((y) => <button key={y} className={`pill${y === year ? ' on' : ''}`} onClick={() => setYear(y)}>{y}</button>)}
-        </div>
-      )}
+      <div className="title-row">
+        <h1>{t.stats.title}</h1>
+        {years.length > 0 && (
+          <select className="year-select" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label={t.stats.year}>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+        )}
+      </div>
       <div className="tiles">
-        <div className="tile"><b className="amber big">{st.films}</b><span>{t.stats.films}</span></div>
+        <div className="tile"><b className="amber big">{st.films}</b><span>{t.stats.films}</span>{screenings.length > st.films && <span className="tile-note">{t.stats.ofTotal(screenings.length, screenings.length - placedTotal)}</span>}</div>
         <div className="tile"><b className="big">{st.cinemas}</b><span>{t.stats.cinemas}</span></div>
         <div className="tile"><b className="big">{Math.round(st.films * 2.1)}</b><span>{t.stats.hours}</span></div>
-        <div className="tile"><b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : '–'}</b><span>{t.stats.avg}</span></div>
+        <div className="tile"><b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : <span className="none">{t.stats.noRating}</span>}</b><span>{t.stats.avg}</span></div>
       </div>
       {wall.length > 0 && (
         <div className="card">
@@ -49,7 +52,7 @@ export function StatsView({ screenings, theaters }: { screenings: Screening[]; t
             <div key={i} className="bar-col">
               <span>{n || ''}</span>
               <div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxM) * 70)) }} />
-              <span>{t.monthLetters[i]}</span>
+              <span>{t.months[i]}</span>
             </div>
           ))}
         </div>

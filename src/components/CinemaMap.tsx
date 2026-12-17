@@ -85,7 +85,11 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
     m.touchZoomRotate.disableRotation()
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
-    m.on('load', () => applyPalette(m))
+    m.on('load', () => {
+      applyPalette(m)
+      // keep the credit folded to its (i) button, as on desktop; it opens on tap
+      box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
+    })
     m.on('click', (e) => { if (handlers.current.pickMode) handlers.current.onPick(e.lngLat.lat, e.lngLat.lng) })
     const zoomClass = () => box.current?.classList.toggle('zoomed-out', m.getZoom() < 12.6)
     m.on('zoom', zoomClass)
@@ -149,7 +153,7 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
 
   useEffect(() => {
     const t = theaters.find((x) => x.id === selectedId)
-    if (t && map.current) map.current.easeTo({ center: [t.lon, t.lat], zoom: Math.max(map.current.getZoom(), 14.5), duration: 600 })
+    if (t && map.current) map.current.easeTo({ center: [t.lon, t.lat], zoom: Math.max(map.current.getZoom(), 14.5), duration: 900, essential: true })
   }, [selectedId, theaters])
 
   return <div ref={box} className={`cinema-map${pickMode ? ' picking' : ''}`} />

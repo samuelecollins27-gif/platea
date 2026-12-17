@@ -1,4 +1,5 @@
 import type { Screening, Theater } from '../types'
+import { formatLabels } from './format'
 
 export interface YearStats {
   films: number
@@ -20,7 +21,7 @@ export function yearStats(year: number, screenings: Screening[], theaters: Theat
   for (const s of list) {
     const m = Number(s.date.slice(5, 7)) - 1
     if (m >= 0 && m < 12) months[m]++
-    formats.set(s.format, (formats.get(s.format) ?? 0) + 1)
+    for (const f of formatLabels(s)) formats.set(f, (formats.get(f) ?? 0) + 1)
     perTheater.set(s.theaterId!, (perTheater.get(s.theaterId!) ?? 0) + 1)
     if (s.rating) { rSum += s.rating; rN++ }
   }
