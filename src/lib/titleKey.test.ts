@@ -14,3 +14,10 @@ it('matches a shorter title inside a longer one, but not a different part', () =
   expect(sameFilm('DUNE PARTE TRE', 'Dune: Part Two')).toBe(false)
   expect(sameFilm('Dune', 'Dune: Part Two')).toBe(false)
 })
+
+it('spots re-releases from the Letterboxd tag', async () => {
+  const { isReRelease } = await import('./format')
+  expect(isReRelease({ tags: ['📽', 're release'] })).toBe(true)
+  expect(isReRelease({ tags: ['re-release'] })).toBe(true)
+  expect(isReRelease({ tags: ['release'] })).toBe(false)
+})
