@@ -11,6 +11,8 @@ interface Props {
   showtimes: Showtimes | null
   pickMode: PickMode
   onOpenTheater: (id: string) => void
+  /** pointer over a cinema card (null when it leaves): highlights its pin */
+  onHover: (id: string | null) => void
   onStartAdd: () => void
   onCancelPick: () => void
   onGoImport: () => void
@@ -60,7 +62,7 @@ export function HomePanel(p: Props) {
 
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
       {visited.map((x) => (
-        <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)}>
+        <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <Thumb theater={x} fallback={fallback(x.id)} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
@@ -73,7 +75,7 @@ export function HomePanel(p: Props) {
 
       <h2 className="label">{visited.length ? t.home.notYet : t.home.allCinemas}</h2>
       {notYet.map((x) => (
-        <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)}>
+        <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <Thumb theater={x} fallback={fallback(x.id)} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>

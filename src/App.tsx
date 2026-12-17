@@ -81,6 +81,9 @@ export default function App() {
     setToast(t.toast.cinemaAdded(name, id))
   }
 
+  // cinema card under the pointer in the list, echoed on its map pin
+  const [hoverId, setHoverId] = useState<string | null>(null)
+
   let screen: React.ReactNode
   switch (view.name) {
     case 'map':
@@ -90,7 +93,8 @@ export default function App() {
           screenings={data.screenings}
           showtimes={showtimes}
           pickMode={pickMode}
-          onOpenTheater={(id) => go({ name: 'theater', id })}
+          onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
+          onHover={setHoverId}
           onStartAdd={() => setPickMode({ kind: 'add' })}
           onCancelPick={() => setPickMode(null)}
           onGoImport={() => go({ name: 'import' })}
@@ -237,6 +241,7 @@ export default function App() {
             theaters={data.theaters}
             counts={counts}
             selectedId={view.name === 'theater' ? view.id : view.name === 'film' ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null}
+            hoverId={view.name === 'map' ? hoverId : null}
             pickMode={pickMode}
             onOpen={(id) => go({ name: 'theater', id })}
             onPick={onPick}

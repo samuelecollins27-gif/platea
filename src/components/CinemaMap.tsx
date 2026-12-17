@@ -12,6 +12,8 @@ interface Props {
   theaters: Theater[]
   counts: Map<string, number>
   selectedId: string | null
+  /** cinema hovered in the list: its pin (or the bubble holding it) lights up */
+  hoverId?: string | null
   pickMode: PickMode
   onOpen: (id: string) => void
   onPick: (lat: number, lon: number) => void
@@ -63,12 +65,14 @@ function pinElement(className: string, count: string, label: string, aria: strin
   return el
 }
 
-export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPick }: Props) {
+export function CinemaMap({ theaters, counts, selectedId, hoverId = null, pickMode, onOpen, onPick }: Props) {
   const { t: tr } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const markers = useRef<{ marker: Marker; theater: Theater; n: number }[]>([])
-  const clusters = useRef<Marker[]>([])
+  const clusters = useRef<{ marker: Marker; ids: string[] }[]>([])
+  const hoverRef = useRef(hoverId)
+  hoverRef.current = hoverId
   const handlers = useRef({ onOpen, onPick, pickMode })
   handlers.current = { onOpen, onPick, pickMode }
 
@@ -122,7 +126,7 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
     /** Pins closer than this on screen are grouped into one bubble that zooms in when tapped. */
     const GROUP_PX = 44
     const regroup = () => {
-      clusters.current.forEach((c) => c.remove())
+      clusters.current.forEach((c) => c.marker.remove())
       clusters.current = []
       const items = markers.current.map((it) => ({ ...it, p: m.project([it.theater.lon, it.theater.lat]) }))
         .sort((a, b) => b.n - a.n)
@@ -143,18 +147,27 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
           e.stopPropagation()
           m.fitBounds(bounds, { padding: 90, maxZoom: 15.5, duration: 600 })
         })
-        clusters.current.push(new Marker({ element: el, anchor: 'left', offset: [-16, 0] }).setLngLat(bounds.getCenter()).addTo(m))
+        clusters.current.push({ marker: new Marker({ element: el, anchor: 'left', offset: [-16, 0] }).setLngLat(bounds.getCenter()).addTo(m), ids: group.map((g) => g.theater.id) })
       }
+      highlight(hoverRef.current)
     }
     regroup()
     m.on('zoomend', regroup)
     return () => { m.off('zoomend', regroup) }
   }, [theaters, counts, selectedId, tr])
 
+  useEffect(() => { highlight(hoverId) }, [hoverId])
+
   useEffect(() => {
     const t = theaters.find((x) => x.id === selectedId)
     if (t && map.current) map.current.easeTo({ center: [t.lon, t.lat], zoom: Math.max(map.current.getZoom(), 14.5), duration: 900, essential: true })
   }, [selectedId, theaters])
+
+  /** Lights up the pin of the hovered cinema, or the bubble it is grouped in. */
+  function highlight(id: string | null) {
+    markers.current.forEach(({ marker, theater }) => marker.getElement().classList.toggle('hover', theater.id === id))
+    clusters.current.forEach(({ marker, ids }) => marker.getElement().classList.toggle('hover', !!id && ids.includes(id)))
+  }
 
   return <div ref={box} className={`cinema-map${pickMode ? ' picking' : ''}`} />
 }
