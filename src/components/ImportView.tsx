@@ -42,7 +42,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onAddCin
         <h1>Bring your Letterboxd diary</h1>
         <p className="sub">
           On letterboxd.com go to Settings, Data, Export your data. Pick the ZIP you get, or <code>diary.csv</code> from inside it.
-          Only entries tagged <code className="amber">cinema</code> come in. Tag a film <code className="amber">cinema-eden</code> and
+          Only entries tagged <code className="amber">📽️</code> or <code className="amber">cinema</code> come in. Tag a film <code className="amber">cinema-eden</code> and
           it lands at Nuovo Eden by itself.
         </p>
       </div>
@@ -59,6 +59,9 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onAddCin
           <div className="amber">{report.kept} tagged cinema, added</div>
           <div>{report.autoPlaced} placed automatically from tags</div>
           <div>{report.notCinema} not tagged cinema · {report.duplicates} already here</div>
+          {report.kept === 0 && report.duplicates === 0 && report.topTags.length > 0 && (
+            <div className="hi">No cinema tag found. Tags in this file: {report.topTags.join(', ')}. Tell us which one you use for the cinema.</div>
+          )}
         </div>
       )}
       <details className="card">

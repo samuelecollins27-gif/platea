@@ -9,20 +9,28 @@ export interface ImportReport {
   autoPlaced: number
   duplicates: number
   notCinema: number
+  /** most used tags in the file, to help when nothing matched */
+  topTags: string[]
 }
 
 export class ImportError extends Error {}
 
-const CINEMA_TAG = 'cinema'
+/** Tags that mark a diary entry as watched at the cinema. Emoji are compared without variation selectors. */
+const CINEMA_TAGS = new Set(['cinema', '📽', '🎬', '🎟'])
 const TAG_PREFIX = 'cinema-'
+
+/** Lowercase, trim and drop emoji variation selectors so "📽️" and "📽" match. */
+export function normalizeTag(tag: string): string {
+  return tag.trim().toLowerCase().replace(/[\uFE0E\uFE0F]/g, '')
+}
 
 export function screeningKey(s: Pick<Screening, 'title' | 'date' | 'letterboxdUri'>): string {
   return s.letterboxdUri ? s.letterboxdUri : `${s.title.toLowerCase()}|${s.date}`
 }
 
-/** Tags a diary entry must carry to be imported: "cinema" or "cinema-<theater id>". */
+/** Tags a diary entry must carry to be imported: "cinema", 📽️ (or 🎬 🎟️), or "cinema-<theater id>". Expects normalized tags. */
 export function isCinemaTag(tag: string): boolean {
-  return tag === CINEMA_TAG || tag.startsWith(TAG_PREFIX)
+  return CINEMA_TAGS.has(tag) || tag.startsWith(TAG_PREFIX)
 }
 
 function formatFromTags(tags: string[]): Format {
@@ -58,12 +66,14 @@ export function importDiary(
   const theaterIds = new Set(theaters.map((t) => t.id))
   const kept: Screening[] = []
   let total = 0, autoPlaced = 0, duplicates = 0, notCinema = 0
+  const tagCounts = new Map<string, number>()
 
   for (const row of rows.slice(1)) {
     const title = (row[iName] ?? '').trim()
     if (!title) continue
     total++
-    const tags = (row[iTags] ?? '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)
+    const tags = (row[iTags] ?? '').split(',').map(normalizeTag).filter(Boolean)
+    for (const t of tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1)
     if (!tags.some(isCinemaTag)) { notCinema++; continue }
     const date = ((iWatched >= 0 && row[iWatched]) || (iDate >= 0 ? row[iDate] : '') || '').trim()
     const letterboxdUri = iUri >= 0 && row[iUri] ? row[iUri].trim() : undefined
@@ -88,7 +98,8 @@ export function importDiary(
       source: 'letterboxd',
     })
   }
-  return { fileName, total, kept, autoPlaced, duplicates, notCinema }
+  const topTags = [...tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t)
+  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags }
 }
 
 /** Accepts either diary.csv or the whole Letterboxd export ZIP. */
