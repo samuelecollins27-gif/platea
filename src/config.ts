@@ -4,4 +4,4 @@
  * Leave empty to run without sync.
  */
 export const SUPABASE_URL = ''
-export const SUPABASE_KEY = ''
+export const SUPABASE_KEY = 'sb_publishable_DifSHmw4MO0tBOd-heix1A_fUHyd4-b'
