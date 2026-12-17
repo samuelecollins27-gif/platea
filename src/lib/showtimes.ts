@@ -24,7 +24,9 @@ export function useShowtimes(): Showtimes | null {
 export function niceTitle(s: string): string {
   const small = new Set(['di', 'del', 'della', 'delle', 'dei', 'e', 'il', 'la', 'le', 'lo', 'gli', 'un', 'una', 'nel', 'nella', 'al', 'sulla', 'per', 'a', 'da', 'in', 'of', 'the', 'and'])
   if (s !== s.toUpperCase()) return s
-  return s.toLowerCase().split(/(\s+|-)/).map((w, i) => (i > 0 && small.has(w) ? w : w.replace(/^(\p{L})/u, (c) => c.toUpperCase()).replace(/(['’])(\p{L})/u, (_, a, c) => a + c.toUpperCase()))).join('')
+  const parts = s.toLowerCase().split(/(\s+|-)/)
+  const prev = (i: number) => parts.slice(0, i).join('').trimEnd()
+  return parts.map((w, i) => (i > 0 && small.has(w) && !/[.!?:]\s*$/.test(prev(i)) ? w : w.replace(/^(\p{L})/u, (c) => c.toUpperCase()).replace(/(['’])(\p{L})/u, (_, a, c) => a + c.toUpperCase()))).join('')
 }
 
 /** Guess the format from the cinema's version label ("FILM IN INGLESE", "INFINITY VISION"…). */

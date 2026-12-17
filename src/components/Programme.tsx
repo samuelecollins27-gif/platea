@@ -17,6 +17,8 @@ interface Props {
 export function Programme({ films, url, seenTitles, onSeen }: Props) {
   const { t } = useI18n()
   const today = todayISO()
+  const now = new Date().toTimeString().slice(0, 5)
+  const past = (s: { d: string; t: string }) => s.d === today && s.t < now
   const days = useMemo(() => [...new Set(films.flatMap((f) => f.shows.map((s) => s.d)))].filter((d) => d >= today).sort().slice(0, 7), [films, today])
   const [day, setDay] = useState(days[0] ?? today)
   const [open, setOpen] = useState<string | null>(null)
@@ -53,17 +55,17 @@ export function Programme({ films, url, seenTitles, onSeen }: Props) {
                   <span className="prog-title">{title}{seen && <span className="seen-dot" title={t.prog.seen}>✓</span>}</span>
                   <span className="prog-meta">{[f.genre?.split(',')[0], f.runtime ? `${f.runtime}′` : null, f.director].filter(Boolean).join(' · ')}</span>
                   <span className="prog-times">
-                    {shows.slice(0, 6).map((s, i) => <span key={i} className={`time${s.v ? ' alt' : ''}`}>{s.t}</span>)}
+                    {shows.slice(0, 6).map((s, i) => <span key={i} className={`time${s.v ? ' alt' : ''}${past(s) ? ' past' : ''}`}>{s.t}</span>)}
                     {shows.length > 6 && <span className="time more">+{shows.length - 6}</span>}
                   </span>
                 </span>
               </button>
               {isOpen && (
                 <div className="prog-more">
-                  {versions.map((v) => (
+                  {(versions.length > 1 || versions[0]) && versions.map((v) => (
                     <div key={v} className="prog-version">
                       <span className="sub small">{v ? niceTitle(v) : t.prog.standard}</span>
-                      <span className="prog-times">{shows.filter((s) => (s.v ?? '') === v).map((s, i) => <span key={i} className="time">{s.t}</span>)}</span>
+                      <span className="prog-times">{shows.filter((s) => (s.v ?? '') === v).map((s, i) => <span key={i} className={`time${past(s) ? ' past' : ''}`}>{s.t}</span>)}</span>
                     </div>
                   ))}
                   <button className="btn" onClick={() => onSeen({ title, date: day <= today ? day : today, poster: f.poster, version: versions.length === 1 ? versions[0] || undefined : undefined })}>
