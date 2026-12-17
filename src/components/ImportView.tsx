@@ -120,7 +120,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPlaceM
               <span className="pile-meta">{fmtDate(s.date, t)}{s.rating ? ` · ${stars(s.rating, t)}` : ''}</span>
             </span>
             <select className="pile-select" defaultValue="" aria-label={t.import.where} onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
-              <option value="">{t.import.pick}</option>
+              <option value="">{t.log.cinema}</option>
               {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
             <button type="button" className="pile-ignore" onClick={() => onIgnore(s.id)} aria-label={t.import.ignoreAria(s.title)} title={t.import.ignore}>✕</button>
