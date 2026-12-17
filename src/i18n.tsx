@@ -7,6 +7,16 @@ const LANG_KEY = 'platea:lang'
 
 const it = {
   locale: 'it-IT',
+  film: {
+    back: '‹ Indietro',
+    by: (names: string) => `Regia di ${names}`,
+    plot: 'Trama',
+    loading: 'Cerco le informazioni…',
+    noInfo: 'Nessuna informazione trovata per questo titolo.',
+    seenTimes: (n: number) => `L’hai visto ${n} volte al cinema`,
+    yourScreening: 'La tua visione',
+    edit: 'Modifica la visione',
+  },
   months: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
   monthLetters: ['G', 'F', 'M', 'A', 'M', 'G', 'L', 'A', 'S', 'O', 'N', 'D'],
   sync: {
@@ -164,6 +174,11 @@ const it = {
     how: 'Come li hai visti',
     areas: 'Quartieri timbrati',
     wall: (year: number) => `I tuoi film del ${year}`,
+    wallAll: 'Tutti i tuoi film al cinema',
+    titleAll: 'I tuoi anni al buio',
+    allTime: 'Sempre',
+    perYear: 'Film per anno',
+    homeLineAll: (n: number) => `${n} film in tutto`,
     ofTotal: (total: number, waiting: number) => `su ${total} visioni` + (waiting ? ` · ${waiting} da collocare` : ''),
     noRating: 'nessun voto',
     year: 'Anno',
@@ -200,6 +215,16 @@ export type Dict = typeof it
 
 const en: Dict = {
   locale: 'en-GB',
+  film: {
+    back: '‹ Back',
+    by: (names) => `Directed by ${names}`,
+    plot: 'Plot',
+    loading: 'Looking it up…',
+    noInfo: 'No information found for this title.',
+    seenTimes: (n) => `You saw it ${n} times at the cinema`,
+    yourScreening: 'Your screening',
+    edit: 'Edit screening',
+  },
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   monthLetters: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
   sync: {
@@ -357,6 +382,11 @@ const en: Dict = {
     how: 'How you watched',
     areas: 'Neighbourhoods stamped',
     wall: (year) => `Your ${year} films`,
+    wallAll: 'All your cinema films',
+    titleAll: 'Your years in the dark',
+    allTime: 'All time',
+    perYear: 'Films per year',
+    homeLineAll: (n) => `${n} ${n === 1 ? 'film' : 'films'} in all`,
     ofTotal: (total, waiting) => `of ${total} screenings` + (waiting ? ` · ${waiting} unplaced` : ''),
     noRating: 'no ratings',
     year: 'Year',

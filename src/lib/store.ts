@@ -41,10 +41,22 @@ export function validate(raw: unknown): AppData {
   return d
 }
 
+/**
+ * One-off fixes to saved data. 2026-12: the "📽️ mo.ca" tag briefly pointed at Moretto sotto le
+ * stelle; those films were seen at MO.CA (Brixia Film Festival), so they move there.
+ */
+function migrate(d: AppData): AppData {
+  const flag = 'platea:migr:moca'
+  if (localStorage.getItem(flag)) return d
+  localStorage.setItem(flag, '1')
+  const now = Date.now()
+  return { ...d, screenings: d.screenings.map((s) => (s.theaterId === 'moretto-stelle' && s.source === 'letterboxd' ? { ...s, theaterId: 'moca', updatedAt: now } : s)) }
+}
+
 export function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? withDefaults(validate(JSON.parse(raw))) : emptyData()
+    return raw ? migrate(withDefaults(validate(JSON.parse(raw)))) : emptyData()
   } catch {
     return emptyData()
   }

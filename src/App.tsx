@@ -8,6 +8,7 @@ import { TheaterPage } from './components/TheaterPage'
 import { ImportView } from './components/ImportView'
 import { LogView } from './components/LogView'
 import { StatsView } from './components/StatsView'
+import { FilmPage } from './components/FilmPage'
 import { BackupView } from './components/BackupView'
 import { useShowtimes, formatFromVersion } from './lib/showtimes'
 import { useSync } from './lib/sync'
@@ -20,6 +21,7 @@ type View =
   | { name: 'import' }
   | { name: 'log'; theaterId?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'poster'>> }
   | { name: 'edit'; id: string }
+  | { name: 'film'; id: string; from?: View }
   | { name: 'stats' }
   | { name: 'data' }
 
@@ -57,7 +59,7 @@ export default function App() {
   }, [data.screenings])
   const theaterName = (id: string) => data.theaters.find((x) => x.id === id)?.name ?? ''
   const lastTheaterId = [...data.screenings].filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
-  const activeTab = view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name
+  const activeTab = view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.from?.name === 'stats' ? 'stats' : 'map') : view.name
 
   function onPick(lat: number, lon: number) {
     if (!pickMode) return
@@ -106,7 +108,7 @@ export default function App() {
           onBack={() => go({ name: 'map' })}
           onUpdate={(patch) => dispatch({ type: 'updateTheater', id: th.id, patch })}
           onMovePin={() => { setPickMode({ kind: 'move', id: th.id }); go({ name: 'map' }) }}
-          onEdit={(id) => go({ name: 'edit', id })}
+          onEdit={(id) => go({ name: 'film', id, from: { name: 'theater', id: th.id } })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
           showtimes={showtimes}
           onSeen={(p) => go({ name: 'log', theaterId: th.id, prefill: { title: p.title, date: p.date, poster: p.poster, format: formatFromVersion(p.version) } })}
@@ -174,8 +176,24 @@ export default function App() {
       ) : null
       break
     }
+    case 'film': {
+      const s = data.screenings.find((x) => x.id === view.id)
+      const from = view.from
+      screen = s ? (
+        <FilmPage
+          key={s.id}
+          screening={s}
+          others={data.screenings.filter((x) => x.title.toLowerCase() === s.title.toLowerCase() && x.year === s.year).sort((a, b) => b.date.localeCompare(a.date))}
+          theaters={data.theaters}
+          onBack={() => go(from ?? { name: 'map' })}
+          onEdit={() => go({ name: 'edit', id: s.id })}
+          onOpenTheater={(id) => go({ name: 'theater', id })}
+        />
+      ) : null
+      break
+    }
     case 'stats':
-      screen = <StatsView screenings={data.screenings} theaters={data.theaters} />
+      screen = <StatsView screenings={data.screenings} theaters={data.theaters} onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'stats' } })} />
       break
     case 'data':
       screen = (
@@ -190,7 +208,7 @@ export default function App() {
   }
 
   const mapOnPhone = view.name === 'map'
-  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' ? `edit-${view.id}` : view.name
+  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name
 
   return (
     <div className={`app${mapOnPhone ? ' with-map' : ''}`}>
@@ -210,7 +228,7 @@ export default function App() {
           <CinemaMap
             theaters={data.theaters}
             counts={counts}
-            selectedId={view.name === 'theater' ? view.id : null}
+            selectedId={view.name === 'theater' ? view.id : view.name === 'film' ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null}
             pickMode={pickMode}
             onOpen={(id) => go({ name: 'theater', id })}
             onPick={onPick}
