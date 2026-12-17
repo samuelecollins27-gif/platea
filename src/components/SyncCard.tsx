@@ -24,21 +24,15 @@ export function SyncCard({ sync }: { sync: Sync }) {
             <button className="btn ghost" onClick={() => sync.signOut()}>{t.sync.signOut}</button>
           </div>
         </>
-      ) : sync.status !== 'codeSent' ? (
-        <form className="stack tight" onSubmit={(e) => { e.preventDefault(); if (addr.includes('@')) run(() => sync.sendCode(addr.trim())) }}>
-          <span className="sub">{t.sync.intro}</span>
-          <input className="fld" type="email" autoComplete="email" inputMode="email" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.sync.emailPlaceholder} aria-label={t.sync.emailPlaceholder} required />
-          <button className="btn" disabled={busy}>{t.sync.sendCode}</button>
-        </form>
       ) : (
-        <form className="stack tight" onSubmit={(e) => { e.preventDefault(); run(() => sync.verifyCode(addr.trim(), code)) }}>
-          <span className="sub">{t.sync.codeSent(addr)}</span>
-          <input className="fld code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="123456" aria-label={t.sync.codeLabel} required />
-          <button className="btn" disabled={busy || code.length < 6}>{t.sync.verify}</button>
-          <button type="button" className="link" onClick={() => run(() => sync.sendCode(addr.trim()))}>{t.sync.resend}</button>
+        <form className="stack tight" onSubmit={(e) => { e.preventDefault(); if (addr.includes('@') && code.length >= 6) run(() => sync.signIn(addr.trim(), code)) }}>
+          <span className="sub">{sync.status === 'confirm' ? t.sync.confirm(addr) : t.sync.intro}</span>
+          <input className="fld" type="email" autoComplete="email" inputMode="email" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.sync.emailPlaceholder} aria-label={t.sync.emailPlaceholder} required />
+          <input className="fld" type="password" autoComplete="current-password" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.sync.password} aria-label={t.sync.password} minLength={6} required />
+          <button className="btn" disabled={busy}>{t.sync.signIn}</button>
         </form>
       )}
-      {sync.error && <div className="banner error">{sync.error}</div>}
+      {sync.error && <div className="banner error">{sync.error === 'wrongPassword' ? t.sync.wrongPassword : sync.error}</div>}
     </div>
   )
 }
