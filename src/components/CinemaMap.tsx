@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBounds } from 'maplibre-gl'
+import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBounds, setWorkerUrl } from 'maplibre-gl'
+// MapLibre 6 ships its tile worker as a separate module; let Vite bundle it and hand MapLibre the URL.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Theater } from '../types'
 
@@ -13,6 +15,8 @@ interface Props {
   onOpen: (id: string) => void
   onPick: (lat: number, lon: number) => void
 }
+
+setWorkerUrl(workerUrl)
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
 
