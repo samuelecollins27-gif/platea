@@ -93,7 +93,6 @@ export function HomePanel(p: Props) {
           </span>
         </button>
       ))}
-      <button className="link" onClick={p.onStartAdd}>{t.home.addMissing}</button>
     </div>
   )
 }
