@@ -33,7 +33,21 @@ export const BRESCIA_THEATERS: Theater[] = [
 ]
 
 /** Interior photos for the Lombardy cinemas, by id (only real photos of that cinema). */
-const LOMBARDY_PHOTOS: Record<string, Theater['photo']> = {}
+const LOMBARDY_PHOTOS: Record<string, Theater['photo']> = {
+  // the screening room
+  'lo-cinema-incontro-besnate': commons('Besnate_-_cinema_Incontro_-_sala.jpg', 'Samuele.bistoletti', 'CC BY-SA 3.0', 'Cinema Incontro, la sala'),
+  'lo-the-space-cinema-milano-odeon-milano': commons('Odeon_-_Sala_principale_3.jpg', 'Saggittarius A', 'CC BY-SA 4.0', 'Odeon, la sala principale'),
+  // the cinema itself, from outside (no free photo of the room yet)
+  'lo-ariston-multisala-treviglio': commons('Ariston_Multisala.jpg', 'Simauer', 'pubblico dominio', 'Ariston Multisala'),
+  'lo-odeon-cinema-theater-vigevano': commons('Cinema_Odeon_-_Vigevano.jpg', 'Capricornis crispus', 'CC BY-SA 4.0', 'Cinema Odeon'),
+  'lo-cinema-plinius-multisala-milano': commons('Cinema_Plinius.jpg', 'Sordelli', 'CC BY-SA 3.0', 'Multisala Plinius'),
+  'lo-cinema-teatro-parrocchiale-cologne-cologne': commons('Cinema_Teatro_Cologne_provincia_di_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 4.0', 'Cinema teatro di Cologne'),
+  'lo-multisala-troisi-san-donato-milanese': commons('Cinema_Troisi_a_San_Donato_Milanese_2013.JPG', 'Marcuscalabresus', 'CC BY-SA 3.0', 'Cinema Massimo Troisi'),
+  'lo-cinema-teatro-mignon-tirano': commons('Cinema_teatro_mignon_tirano.jpg', 'Tuscanycalling', 'CC BY-SA 3.0', 'Cinema Teatro Mignon'),
+  'lo-cinema-fanfulla-lodi': commons('Lodi_-_cinema_Fanfulla.jpg', 'Arbalete', 'CC BY-SA 4.0', 'Cinema Fanfulla'),
+  'lo-cinema-teatro-aurora-lodi-vecchio-lodi-vecchio': commons('Lodi_Vecchio_-_cinema_teatro_Aurora.jpg', 'FC-1982', 'CC BY-SA 2.0', 'Cinema Teatro Aurora'),
+  'lo-cinema-teatro-pedretti-morbegno': commons('Morbegno_-_Teatro_Pedretti.jpg', 'BARA1994', 'CC BY-SA 3.0', 'Teatro Pedretti'),
+}
 
 /**
  * The rest of Lombardy: built by scripts/lombardia.py from Overture Maps open data (2026-12-16 release),
