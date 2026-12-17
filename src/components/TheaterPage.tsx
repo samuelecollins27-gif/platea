@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { fmtDate, fmtDecimal, useI18n } from '../i18n'
 import { compressPhoto } from '../lib/photo'
-import { titleKey } from '../lib/titleKey'
 import { Stub } from './Stub'
 import { Hero } from './Hero'
 import { Programme, type SeenPick } from './Programme'
@@ -42,7 +41,7 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onMoveP
 
   const prog = showtimes?.cinemas[th.id]
   // seen anywhere, not only here; titles are matched loosely ("DUNE PARTE TRE" = "Dune: Part Three")
-  const seenTitles = new Set(screenings.map((s) => titleKey(s.title)))
+  const seenTitles = [...new Set(screenings.map((s) => s.title))]
   const facts = [th.area, th.screens ? t.theater.screens(th.screens) : null, th.seasonal ? t.summerOnly : null].filter(Boolean).join(' · ')
 
   return (
