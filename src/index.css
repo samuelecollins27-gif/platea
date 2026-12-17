@@ -410,3 +410,4 @@ button.seat:hover { background: #5a4a3e; }
 .film-hits img, .film-hit-noposter { width: 30px; height: 45px; object-fit: cover; border-radius: 3px; background: #2a231e; display: block; }
 .film-hit-title { color: var(--text); font-size: 14px; line-height: 1.25; }
 .film-hit-year { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.film-hits li.film-hits-credit { display: block; cursor: default; padding: 6px 8px 4px; font-size: 11px; color: var(--muted); text-align: right; }
