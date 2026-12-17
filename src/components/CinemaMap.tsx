@@ -99,7 +99,9 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, pickMo
     m.on('zoom', zoomClass)
     zoomClass()
     const b = new LngLatBounds()
-    theaters.forEach((t) => b.extend([t.lon, t.lat]))
+    // open on Brescia; cinemas further away (Melzo) are a tap or a pan away
+    const home = theaters.filter((t) => t.city === 'Brescia')
+    ;(home.length ? home : theaters).forEach((t) => b.extend([t.lon, t.lat]))
     if (!b.isEmpty()) m.fitBounds(b, { padding: 48, duration: 0, maxZoom: 14 })
     map.current = m
     return () => { m.remove(); map.current = null }
