@@ -13,6 +13,8 @@ export interface Theater {
   custom?: boolean
   /** summer-only / open-air venues */
   seasonal?: boolean
+  /** true once the user has moved the pin themselves; built-in positions then stop updating */
+  moved?: boolean
   /** the user's own notes about the venue */
   note?: string
 }

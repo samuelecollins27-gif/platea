@@ -16,11 +16,19 @@ export function emptyData(): AppData {
   return { version: 1, theaters: BRESCIA_THEATERS.map((t) => ({ ...t })), screenings: [] }
 }
 
-/** Merges newly shipped default theaters into saved data without touching the user's edits. */
-function withDefaults(data: AppData): AppData {
-  const have = new Set(data.theaters.map((t) => t.id))
-  const missing = BRESCIA_THEATERS.filter((t) => !have.has(t.id))
-  return missing.length ? { ...data, theaters: [...data.theaters, ...missing] } : data
+/**
+ * Brings saved data up to date with the built-in cinema list: adds cinemas shipped later and
+ * refreshes built-in names, addresses and positions, keeping the user's notes and moved pins.
+ */
+export function withDefaults(data: AppData): AppData {
+  const builtIn = new Map(BRESCIA_THEATERS.map((t) => [t.id, t]))
+  const theaters = data.theaters.map((t) => {
+    const d = builtIn.get(t.id)
+    if (!d || t.custom) return t
+    return { ...t, name: d.name, area: d.area, address: d.address, city: d.city, seasonal: d.seasonal, ...(t.moved ? {} : { lat: d.lat, lon: d.lon }) }
+  })
+  const have = new Set(theaters.map((t) => t.id))
+  return { ...data, theaters: [...theaters, ...BRESCIA_THEATERS.filter((t) => !have.has(t.id))] }
 }
 
 export function validate(raw: unknown): AppData {
