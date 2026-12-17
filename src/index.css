@@ -60,8 +60,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .maplibregl-ctrl-group { background: var(--surface) !important; border: 1px solid var(--line2); }
 .maplibregl-ctrl-group button + button { border-top-color: var(--line2) !important; }
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(0.85); }
-.maplibregl-ctrl-attrib { background: rgba(21, 17, 14, 0.85) !important; color: var(--muted); }
-.maplibregl-ctrl-attrib a { color: var(--muted); }
+.maplibregl-ctrl-attrib { background: rgba(21, 17, 14, 0.85) !important; color: var(--muted) !important; }
+.maplibregl-ctrl-attrib a { color: var(--muted) !important; }
 .maplibregl-ctrl-attrib-button { filter: invert(0.8); }
 
 /* ---------- home panel ---------- */

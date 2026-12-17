@@ -28,17 +28,17 @@ function applyPalette(map: MlMap) {
   for (const layer of map.getStyle().layers ?? []) {
     const id = layer.id
     if (layer.type === 'background') paint(id, 'background-color', '#15110e')
-    else if (id === 'water') paint(id, 'fill-color', '#1b2629')
-    else if (id === 'waterway') paint(id, 'line-color', '#24343a')
+    else if (id === 'water') paint(id, 'fill-color', '#1d2b31')
+    else if (id === 'waterway') paint(id, 'line-color', '#2b4049')
     else if (id.startsWith('landcover_wood') || id === 'landuse_park' || id === 'park') paint(id, 'fill-color', '#18201a')
     else if (id === 'landuse_residential') paint(id, 'fill-color', '#1a1512')
     else if (id === 'building') { paint(id, 'fill-color', '#1d1814'); paint(id, 'fill-outline-color', '#221c17') }
     else if (layer.type === 'line' && id.startsWith('highway')) {
       const major = /major|motorway/.test(id)
-      paint(id, 'line-color', id.includes('casing') ? '#15110e' : major ? '#4a3d33' : '#2e2620')
+      paint(id, 'line-color', id.includes('casing') ? '#15110e' : major ? '#3d3129' : '#261f1a')
     } else if (layer.type === 'line' && id.startsWith('railway')) paint(id, 'line-color', '#3b322b')
     else if (layer.type === 'symbol') {
-      paint(id, 'text-color', id.startsWith('place') ? '#a89888' : '#6f6258')
+      paint(id, 'text-color', id.startsWith('place') ? '#8c7d70' : '#6f6258')
       paint(id, 'text-halo-color', '#15110e')
     }
   }
@@ -70,7 +70,7 @@ export function CinemaMap({ theaters, counts, selectedId, pickMode, onOpen, onPi
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
     m.on('load', () => applyPalette(m))
     m.on('click', (e) => { if (handlers.current.pickMode) handlers.current.onPick(e.lngLat.lat, e.lngLat.lng) })
-    const zoomClass = () => box.current?.classList.toggle('zoomed-out', m.getZoom() < 13.6)
+    const zoomClass = () => box.current?.classList.toggle('zoomed-out', m.getZoom() < 12.6)
     m.on('zoom', zoomClass)
     zoomClass()
     const b = new LngLatBounds()
