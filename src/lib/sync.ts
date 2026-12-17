@@ -69,7 +69,9 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
       setError('')
     } catch (e) {
       setStatus('error')
-      setError(e instanceof Error ? e.message : String(e))
+      const m = (e as { message?: string; code?: string })?.message ?? String(e)
+      const code = (e as { code?: string })?.code
+      setError(code === 'PGRST205' || code === '42P01' || /could not find the table|does not exist/i.test(m) ? 'noTable' : m)
     } finally {
       busy.current = false
     }
