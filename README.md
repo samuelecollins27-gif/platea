@@ -5,7 +5,7 @@ Starts with the cinemas of Brescia; you can add any other cinema from the map.
 
 ## What it does
 
-- **Map** of your cinemas (OpenStreetMap / CARTO tiles), with a pin per cinema showing how many films you've seen there.
+- **Map** of your cinemas (OpenStreetMap tiles), with a pin per cinema showing how many films you've seen there.
 - **Cinema pages** with your ticket stubs, average rating, first visit and your own venue notes. "Move pin" fixes a cinema's position.
 - **Letterboxd import**: pick the export ZIP (or `diary.csv` from inside it). Only diary entries tagged `cinema`
   or `cinema-<id>` are imported. `cinema-<id>` (e.g. `cinema-eden`) places the film at that cinema automatically;
