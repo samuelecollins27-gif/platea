@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { titleKey } from '../lib/titleKey'
 import { useI18n } from '../i18n'
 import { niceTitle, type ProgrammeFilm } from '../lib/showtimes'
 import { todayISO } from '../lib/format'
@@ -45,7 +46,7 @@ export function Programme({ films, url, seenTitles, onSeen }: Props) {
         {list.map(({ f, shows }) => {
           const title = niceTitle(f.title)
           const isOpen = open === f.title
-          const seen = seenTitles.has(f.title.toLowerCase())
+          const seen = seenTitles.has(titleKey(f.title))
           const versions = [...new Set(shows.map((s) => s.v ?? ''))]
           return (
             <article key={f.title} className={`prog-film${isOpen ? ' open' : ''}`}>
