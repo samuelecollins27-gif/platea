@@ -173,7 +173,8 @@ export default function App() {
       screen = s ? (
         <LogView
           key={s.id}
-          theaters={listed}
+          // a film logged at a hidden cinema (MO.CA) keeps its cinema in the picker while you edit it
+          theaters={listed.some((x) => x.id === s.theaterId) ? listed : [...listed, ...data.theaters.filter((x) => x.id === s.theaterId)]}
           usedScreens={usedScreens}
           onLayout={(theaterId, screen, l) => {
             const th = data.theaters.find((x) => x.id === theaterId)
