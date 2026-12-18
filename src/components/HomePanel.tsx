@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
-import type { PickMode } from './CinemaMap'
 import { fmtDate, useI18n } from '../i18n'
 import { CinemaStamp } from './CinemaStamp'
 import { todayISO } from '../lib/format'
@@ -10,12 +9,9 @@ interface Props {
   theaters: Theater[]
   screenings: Screening[]
   showtimes: Showtimes | null
-  pickMode: PickMode
   onOpenTheater: (id: string) => void
   /** pointer over a cinema card (null when it leaves): highlights its pin */
   onHover: (id: string | null) => void
-  onStartAdd: () => void
-  onCancelPick: () => void
   onGoImport: () => void
   onGoPile: () => void
   onGoLog: () => void
@@ -44,13 +40,6 @@ export function HomePanel(p: Props) {
 
   return (
     <div className="stack">
-      {p.pickMode && (
-        <div className="pickbar" role="status">
-          <span>{p.pickMode.kind === 'add' ? t.home.pickAdd : t.home.pickMove}</span>
-          <button className="link" onClick={p.onCancelPick}>{t.home.cancel}</button>
-        </div>
-      )}
-
       {p.screenings.length === 0 ? (
         <div className="welcome">
           <h1>{t.home.welcomeTitle}</h1>
@@ -94,6 +83,9 @@ export function HomePanel(p: Props) {
           </span>
         </button>
       ))}
+      {q && notYet.length === 0 && (
+        <p className="empty-search">{t.home.noMatch} <button type="button" className="link" onClick={() => setQuery('')}>{t.home.clearSearch}</button></p>
+      )}
     </div>
   )
 }

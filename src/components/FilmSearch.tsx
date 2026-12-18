@@ -66,7 +66,7 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
         onChange={(e) => {
           onChange(e.target.value)
           setQuery(e.target.value)
-          if (e.target.value.trim().length < 2) setOpen(false)
+          if (e.target.value.trim().length < 2) { setOpen(false); setHits([]) }
         }}
         onFocus={() => hits.length > 0 && setOpen(true)}
         onKeyDown={key}
