@@ -473,7 +473,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(LANG_KEY, lang)
     document.documentElement.lang = lang
-    document.title = lang === 'it' ? 'Platea · passaporto del cinema' : 'Platea · cinema passport'
+    document.title = 'Platea'
   }, [lang])
   return <Ctx.Provider value={{ lang, t: DICTS[lang], setLang }}>{children}</Ctx.Provider>
 }
