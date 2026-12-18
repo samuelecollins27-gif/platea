@@ -53,7 +53,10 @@ const LOMBARDY_PHOTOS: Record<string, Theater['photo']> = {
  * The rest of Lombardy: built by scripts/lombardia.py from Overture Maps open data (2026-12-16 release),
  * filtered to real screening venues and checked by hand. Addresses and positions are the listings' own.
  */
-export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id] }))
+/** Listed as cinemas but not showing films for now: hidden everywhere (Colonna is mainly a theatre, Sam 2026-12-18). */
+const HIDDEN_LOMBARDY = new Set(['lo-cinema-teatro-colonna-brescia'])
+
+export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id], ...(HIDDEN_LOMBARDY.has(t.id) ? { hidden: true } : {}) }))
 
 /** For now the app shows only cinemas in the comune of Brescia; set to false to bring back the rest of Lombardy. */
 export const ONLY_BRESCIA = true
