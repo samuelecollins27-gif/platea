@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS script without types
-import { parseProgramme, splitTitle, isoDay, parseEdenEvent, parseEdenList } from './fetch-showtimes.mjs'
+import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon } from './fetch-showtimes.mjs'
 
 describe('programme scraper', () => {
   it('cleans titles and splits the version', () => {
@@ -24,23 +24,44 @@ describe('programme scraper', () => {
 })
 
 
-describe('Nuovo Eden (Brescia Musei)', () => {
-  it('reads the films in sala, not the festivals below', () => {
-    const html = `<h2 class="x">In sala</h2><article class="card"><a href="https://www.bresciamusei.com/evento/storie-parallele/"><picture><source data-srcset="https://www.bresciamusei.com/wp-content/uploads/2026/11/SP-538x768.jpg.webp 1200w"><img data-src="https://www.bresciamusei.com/wp-content/uploads/2026/11/SP-538x768.jpg" ></picture></a><h2 class="card__title">Storie parallele</h2></article>
-      <h2>Rassegne e eventi</h2><article><a href="https://www.bresciamusei.com/evento/focus/"><h2 class="card__title">Focus</h2></a></article>`
-    expect(parseEdenList(html)).toEqual([{ url: 'https://www.bresciamusei.com/evento/storie-parallele/', title: 'Storie parallele', poster: 'https://www.bresciamusei.com/wp-content/uploads/2026/11/SP-538x768.jpg' }])
+describe('Nuovo Eden (Webtic)', () => {
+  const json = JSON.parse(readFileSync(new URL('./fixtures/eden-webtic.json', import.meta.url), 'utf8'))
+  it('splits the version out of the title', () => {
+    expect(webticVersion('Essi Vivono (O.V.)')).toEqual({ title: 'Essi Vivono', version: 'O.V.' })
+    expect(webticVersion('Il Dottor Stranamore 4k')).toEqual({ title: 'Il Dottor Stranamore', version: '4K' })
+    expect(webticVersion('Fatherland (O.V.)', ['2D', 'SUB-IT', 'O.V.'])).toEqual({ title: 'Fatherland', version: 'O.V. sub ita' })
+    expect(webticVersion('Dio Ride', ['2D'])).toEqual({ title: 'Dio Ride', version: undefined })
   })
-  it('reads shows, version, director and running time from a film page', () => {
-    const html = `<p class="t"><span class="mr-2"><svg></svg></span>
-<span>17 dicembre 2026 - 18:15</span>
-<span class="ml-3 text-primary">
-<span>/ Sala 1</span>
-<span> / </span>
-<span>o.v. sub. it.</span>
-</span></p><p><span>18 dicembre 2026 - 17:00</span><span class="ml-3"><span>/ Sala 1</span><span> / </span><span></span></span></p>
-<div class="a">
-Un film di</div><div class="b">
-Asghar Farhadi</div><div class="a">Durata</div><div class="b">139′</div>`
-    expect(parseEdenEvent(html)).toEqual({ director: 'Asghar Farhadi', runtime: 139, shows: [{ d: '2026-12-17', t: '18:15', v: 'o.v. sub. it.' }, { d: '2026-12-18', t: '17:00' }] })
+  it('reads the saved programme, one entry per film across versions', () => {
+    const films = parseWebtic(json)
+    const titles = films.map((f: { title: string }) => f.title)
+    expect(titles).toContain('Radio Praga - Le Onde Della Libertà')
+    expect(titles).not.toContain('Radio Praga')
+    expect(titles.filter((t: string) => t === 'Essi Vivono')).toHaveLength(1)
+    const dio = films.find((f: { title: string }) => f.title === 'Dio Ride')
+    expect(dio).toMatchObject({ director: 'Giovanni Veronesi', runtime: 113, poster: expect.stringMatching(/^https:\/\/secure\.webtic\.it\/api\/HandlerLocandinaEx/) })
+    expect(dio.shows[0]).toEqual({ d: '2026-12-18', t: '19:30' })
+    const praga = films.find((f: { title: string }) => f.title.startsWith('Radio Praga'))
+    expect(praga.shows.some((s: { v?: string }) => s.v === 'O.V.')).toBe(true)
+  })
+})
+
+describe('listing sites (Sereno, Santa Giulia)', () => {
+  const now = new Date('2026-12-18T13:00:00Z')
+  it('reads a MYmovies cinema page', () => {
+    const html = `<div id="poster-div-1"><a href="x"><img id="poster-1" alt="Locandina Wild Horse Nine" class="p" src="https://pad.mymovies.it/filmclub/2026/04/140/imm.jpg"></img></a></div>
+<div class="schedine-titolo"><a href="https://www.mymovies.it/film/2026/wild-horse-nine/" title="Wild Horse Nine">WILD HORSE NINE</a></div>
+<div class="mm-line-height-130 schedine-lancio">Esilarante. <a title="Film Commedia" href="c">Commedia</a>, 2026. <strong>Durata 118 Minuti.</strong></div>
+<div>Un film di <a href="m">Martin McDonagh</a>.   <span>Con <a>John Malkovich</a></span></div>
+<strong>OGGI AL CINEMA</strong><div class="mm-padding-8 orari-dettaglio"><span class="mm-medium mm-weight-700">20:50</span><br /><span class="mm-medium mm-weight-700">16.30</span></div>
+<div class="schedine-titolo"><a href="g" title="Senza orari">SENZA ORARI</a></div>`
+    expect(parseMyMovies(html, now)).toEqual([{ title: 'Wild Horse Nine', poster: 'https://pad.mymovies.it/filmclub/2026/04/140/imm.jpg', director: 'Martin McDonagh', genre: 'Commedia', runtime: 118, shows: [{ d: '2026-12-18', t: '20:50' }, { d: '2026-12-18', t: '16:30' }] }])
+  })
+  it('reads a ComingSoon cinema page', () => {
+    const html = `<div class="header-scheda streaming min"><img src="https://mr.comingsoon.it/imgdb/locandine/235x336/69130.jpg" alt="Dio Ride"><a href="/cinema/brescia/?idf=22281" class="tit_olo h1">Dio Ride</a>
+<div class='p'><b>Genere:</b> <span>Drammatico, Storico</span></div><div class='p'><b>Durata:</b> <span>114 Minuti</span></div>
+<span> <i class="fx"></i> Sala 1 | Posti 219 | V.O. </span> <span><i class="fx clock"></i> 21.35 / 6,00€</span>
+<span> <i class="fx"></i> Sala 2 </span> <span><i class="fx clock"></i> 18.00 / 6,00€</span></div>`
+    expect(parseComingSoon(html, now)).toEqual([{ title: 'Dio Ride', poster: 'https://mr.comingsoon.it/imgdb/locandine/235x336/69130.jpg', genre: 'Drammatico, Storico', runtime: 114, shows: [{ d: '2026-12-18', t: '18:00' }, { d: '2026-12-18', t: '21:35', v: 'V.O.' }] }])
   })
 })
