@@ -10,7 +10,7 @@ export function SeatView({ seat, layout, plan, poster, title }: { seat: string; 
   const { corners, back } = viewFromSeat(row, p.x, layout)
   const pts = corners.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')
   const ahead = Math.min(row, 4)
-  const id = `clip-${seat}`
+  const id = `clip-${seat.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const where = back < 0.25 ? t.seats.front : back > 0.7 ? t.seats.back : t.seats.middle
   const side = (() => { const c = (layout.seats + 1) / 2, d = p.x - c; return Math.abs(d) <= layout.seats * 0.15 ? t.seats.centre : d < 0 ? t.seats.left : t.seats.right })()
   return (
