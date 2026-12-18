@@ -58,6 +58,7 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
       const r = importDiary(csv, name, allTheaters, screenings)
       onImported(r.kept)
       for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
+      for (const u of r.updates) onPatch(u.id, u.patch)
       setReport({ ...r, kept: r.kept.length })
     } catch (err) {
       setReport(null)
@@ -97,6 +98,7 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
           <div className="amber">{t.import.added(report.kept)}</div>
           <div>{t.import.auto(report.autoPlaced)}</div>
           {report.placements.some((p) => p.theaterId) && <div className="amber">{t.import.nowPlaced(report.placements.filter((p) => p.theaterId).length)}</div>}
+          {report.updates.some((u) => u.patch.vo || u.patch.reRelease) && <div className="amber">{t.import.updated(report.updates.filter((u) => u.patch.vo || u.patch.reRelease).length)}</div>}
           {report.unknownCinemas.length > 0 && <div className="hi">{t.import.unknownCinemas(report.unknownCinemas.join(', '))}</div>}
           <div>{t.import.skipped(report.notCinema, report.duplicates)}</div>
           {report.kept === 0 && report.duplicates === 0 && report.topTags.length > 0 && (
