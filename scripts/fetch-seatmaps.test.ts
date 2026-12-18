@@ -25,7 +25,9 @@ describe('real plans', () => {
     expect(planFor('oz', 'Sala 5')?.name).toBe('Sala 5')
     expect(planFor('oz', 'sala 05')?.name).toBe('Sala 5')
     expect(planFor('sociale', undefined)).not.toBeNull()
-    expect(planFor('eden', 'Sala 1')).toBeNull()
+    expect(planFor('eden', 'Sala 1')?.rows.length).toBe(17)
+    expect(planFor('eden', 'Sala 2')?.rows.length).toBe(4)
+    expect(planFor('sereno', undefined)).toBeNull()
   })
   it('places a seat where it really is', () => {
     const plan = planFor('sociale', '')!
