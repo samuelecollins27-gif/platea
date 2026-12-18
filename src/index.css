@@ -404,6 +404,8 @@ button.seat:hover { background: #5a4a3e; }
 .seatmap.real .seat-line { gap: 2px; }
 .seatmap.real .seat { border-radius: 2px 2px 4px 4px; }
 .seat.wheel { background: transparent; box-shadow: inset 0 0 0 1px #6a7fa0; border-radius: 50%; }
+button.seat.wheel:hover { background: #2c3446; }
+.seat.wheel.on { background: var(--amber); box-shadow: 0 0 0 2px rgba(244, 169, 64, 0.35), 0 0 12px rgba(244, 169, 64, 0.6); }
 .seat.kA { background: #3a3a46; }
 .seat.kR { background: #2a2420; opacity: 0.7; }
 .seat.kA.on, .seat.kR.on { background: var(--amber); opacity: 1; }
