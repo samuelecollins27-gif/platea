@@ -19,16 +19,14 @@ import { isListed } from './data/theaters'
 type View =
   | { name: 'map' }
   | { name: 'theater'; id: string }
-  | { name: 'import' }
   | { name: 'log'; theaterId?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'poster'>> }
   | { name: 'edit'; id: string }
   | { name: 'film'; id: string; from?: View }
   | { name: 'stats' }
-  | { name: 'data' }
+  | { name: 'data'; focus?: 'pile' }
 
 const TABS = [
   { name: 'map', icon: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
-  { name: 'import', icon: 'M12 4v12M6 10l6 6 6-6M4 20h16' },
   { name: 'log', icon: 'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM12 7v12' },
   { name: 'stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
   { name: 'data', icon: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
@@ -47,7 +45,8 @@ export default function App() {
     for (const p of placeFromTags(data.screenings, data.theaters)) dispatch({ type: 'updateScreening', id: p.id, patch: { theaterId: p.theaterId } })
   }, [data.screenings, data.theaters, dispatch])
 
-  const go = (v: View) => { setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
+  // the old "Importa" tab now lives inside "Dati": any leftover reference lands on its "Da collocare" section
+  const go = (to: View | { name: 'import' }) => { const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to; setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -103,7 +102,8 @@ export default function App() {
           onHover={setHoverId}
           onStartAdd={() => setPickMode({ kind: 'add' })}
           onCancelPick={() => setPickMode(null)}
-          onGoImport={() => go({ name: 'import' })}
+          onGoImport={() => go({ name: 'data' })}
+          onGoPile={() => go({ name: 'data', focus: 'pile' })}
           onGoLog={() => go({ name: 'log' })}
         />
       )
@@ -126,27 +126,6 @@ export default function App() {
       ) : null
       break
     }
-    case 'import':
-      screen = (
-        <ImportView
-          theaters={listed}
-          allTheaters={data.theaters}
-          screenings={data.screenings}
-          onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
-          onPatch={(id, patch) => dispatch({ type: 'updateScreening', id, patch })}
-          onPlace={(id, theaterId) => {
-            dispatch({ type: 'updateScreening', id, patch: { theaterId } })
-            setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
-          }}
-          onPlaceMany={(ids, theaterId) => {
-            for (const id of ids) dispatch({ type: 'updateScreening', id, patch: { theaterId } })
-            setToast(t.toast.placedMany(ids.length, theaterName(theaterId)))
-          }}
-          onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
-          onAddCinema={() => { setPickMode({ kind: 'add' }); go({ name: 'map' }) }}
-        />
-      )
-      break
     case 'log':
       screen = (
         <LogView
@@ -169,7 +148,7 @@ export default function App() {
       break
     case 'edit': {
       const s = data.screenings.find((x) => x.id === view.id)
-      const back = () => go(s?.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'import' })
+      const back = () => go(s?.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' })
       screen = s ? (
         <LogView
           key={s.id}
@@ -184,7 +163,7 @@ export default function App() {
           onCancel={back}
           onSave={(patch) => {
             dispatch({ type: 'updateScreening', id: s.id, patch })
-            go(patch.theaterId ? { name: 'theater', id: patch.theaterId } : { name: 'import' })
+            go(patch.theaterId ? { name: 'theater', id: patch.theaterId } : { name: 'data', focus: 'pile' })
             setToast(t.toast.edited)
           }}
           onDelete={() => {
@@ -222,13 +201,32 @@ export default function App() {
           sync={sync}
           onRestore={(d) => dispatch({ type: 'replaceAll', data: d })}
           onErase={() => dispatch({ type: 'replaceAll', data: emptyData() })}
-        />
+          focus={view.focus}
+        >
+            <ImportView
+              theaters={listed}
+              allTheaters={data.theaters}
+              screenings={data.screenings}
+              onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
+              onPatch={(id, patch) => dispatch({ type: 'updateScreening', id, patch })}
+              onPlace={(id, theaterId) => {
+                dispatch({ type: 'updateScreening', id, patch: { theaterId } })
+                setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
+              }}
+              onPlaceMany={(ids, theaterId) => {
+                for (const id of ids) dispatch({ type: 'updateScreening', id, patch: { theaterId } })
+                setToast(t.toast.placedMany(ids.length, theaterName(theaterId)))
+              }}
+              onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
+              onAddCinema={() => { setPickMode({ kind: 'add' }); go({ name: 'map' }) }}
+            />
+        </BackupView>
       )
       break
   }
 
   const mapOnPhone = view.name === 'map'
-  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name
+  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name
 
   return (
     <div className={`app${mapOnPhone ? ' with-map' : ''}`}>
