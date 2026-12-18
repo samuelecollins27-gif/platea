@@ -21,6 +21,10 @@ export interface Theater {
   photo?: { url: string; credit: string; license: string; page: string; caption?: string }
   /** the user's own photo, a compressed JPEG data URL kept on the device */
   userPhoto?: string
+  /** an events venue, not a cinema that runs every day (hidden from lists unless you've been) */
+  event?: boolean
+  /** the screens with their real names and seat counts, when known */
+  halls?: { name: string; seats?: number }[]
   /** number of screens (sale), when known */
   screens?: number
   /** seating per screen (key: screen name in lower case, '' = the only screen) */

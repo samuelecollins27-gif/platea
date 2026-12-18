@@ -53,7 +53,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
   const plan = theater ? planFor(theater.id, d.screen) : null
   const screenOptions = [...new Set([
     ...realScreens,
-    ...(realScreens.length ? [] : Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1))),
+    ...(theater?.halls?.map((h) => h.name) ?? []),
+    ...(realScreens.length || theater?.halls ? [] : Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1))),
     ...(usedScreens.get(d.theaterId) ?? []),
   ])]
 

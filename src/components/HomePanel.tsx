@@ -82,7 +82,7 @@ export function HomePanel(p: Props) {
 
       <h2 className="label">{q ? t.home.found(notYet.length) : visited.length ? t.home.notYet : t.home.allCinemas}</h2>
       <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-        placeholder={t.home.searchCinemas(elsewhere)} aria-label={t.home.searchAria} />
+        placeholder={elsewhere ? t.home.searchCinemas(elsewhere) : t.home.searchBrescia} aria-label={t.home.searchAria} />
       {notYet.map((x) => (
         <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <CinemaStamp theater={x} visited={false} />
