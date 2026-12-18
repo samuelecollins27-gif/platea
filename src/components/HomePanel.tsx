@@ -17,6 +17,7 @@ interface Props {
   onStartAdd: () => void
   onCancelPick: () => void
   onGoImport: () => void
+  onGoPile: () => void
   onGoLog: () => void
 }
 
@@ -62,7 +63,7 @@ export function HomePanel(p: Props) {
       )}
 
       {unplaced > 0 && (
-        <button className="banner" onClick={p.onGoImport}>
+        <button className="banner" onClick={p.onGoPile}>
           {t.home.waiting(unplaced)} <b>{t.home.placeThem(unplaced)}</b>
         </button>
       )}

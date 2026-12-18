@@ -68,9 +68,10 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
   }
 
   return (
-    <div className="stack">
+    <>
+    <section className="stack">
       <div>
-        <h1>{t.import.title}</h1>
+        <h2 className="section-title">{t.import.title}</h2>
         <p className="sub">{t.import.howTo}</p>
         <p className="sub">{t.import.ruleKeep}</p>
         <div className="tag-pair"><Tag tag="📽️" /><Tag tag="cinema" /></div>
@@ -110,8 +111,9 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
           <div>{t.import.formatTags}</div>
         </div>
       </details>
-      <h2 className="label">{t.import.pile(allUnplaced.length)}</h2>
-      {allUnplaced.length === 0 && <p className="sub">{t.import.pileEmpty}</p>}
+    </section>
+    <section className={`stack${allUnplaced.length ? '' : ' quiet'}`} id="pile">
+      {allUnplaced.length === 0 ? <p className="sub small">{t.import.pileEmpty}</p> : <h2 className="section-title">{t.import.pile(allUnplaced.length)}</h2>}
       {allUnplaced.length > 3 && (
         <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.import.search} aria-label={t.import.search} />
       )}
@@ -142,6 +144,7 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
         ))}
       </div>
       {allUnplaced.length > 0 && <button className="link" onClick={onAddCinema}>{t.import.missing}</button>}
-    </div>
+    </section>
+    </>
   )
 }
