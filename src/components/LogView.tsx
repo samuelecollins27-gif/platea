@@ -73,7 +73,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       date: d.date,
       theaterId: d.theaterId || null,
       format: d.format,
-      vo: d.vo || undefined,
+      vo: d.vo,
       openAir: d.openAir || undefined,
       reRelease: d.reRelease || undefined,
       seat: d.seat.trim() || undefined,
