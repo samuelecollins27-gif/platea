@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useStore, emptyData } from './lib/store'
-import { slugify } from './lib/format'
 import { useI18n } from './i18n'
-import { CinemaMap, type PickMode } from './components/CinemaMap'
+import { CinemaMap } from './components/CinemaMap'
 import { HomePanel } from './components/HomePanel'
 import { TheaterPage } from './components/TheaterPage'
 import { ImportView } from './components/ImportView'
@@ -36,8 +35,13 @@ export default function App() {
   const { data, dispatch } = useStore()
   const { t } = useI18n()
   const [view, setView] = useState<View>({ name: 'map' })
-  const [pickMode, setPickMode] = useState<PickMode>(null)
   const [toast, setToast] = useState('')
+  // a toast fades by itself after a few seconds; a tap closes it sooner
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(id)
+  }, [toast])
   const showtimes = useShowtimes()
   const sync = useSync(data, dispatch)
   // films waiting for a cinema whose tag now matches one (e.g. a cinema added later)
@@ -66,26 +70,6 @@ export default function App() {
   const lastTheaterId = [...data.screenings].filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
   const activeTab = view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.from?.name === 'stats' ? 'stats' : 'map') : view.name
 
-  function onPick(lat: number, lon: number) {
-    if (!pickMode) return
-    if (pickMode.kind === 'move') {
-      dispatch({ type: 'updateTheater', id: pickMode.id, patch: { lat, lon, moved: true } })
-      setPickMode(null)
-      go({ name: 'theater', id: pickMode.id })
-      setToast(t.toast.pinMoved)
-      return
-    }
-    const name = prompt(t.toast.askName)?.trim()
-    setPickMode(null)
-    if (!name) return
-    let id = slugify(name) || 'cinema'
-    while (data.theaters.some((t) => t.id === id)) id += '-2'
-    const area = prompt(t.toast.askArea)?.trim() || ''
-    dispatch({ type: 'addTheater', theater: { id, name, city: '', area, address: '', lat, lon, custom: true } })
-    go({ name: 'theater', id })
-    setToast(t.toast.cinemaAdded(name, id))
-  }
-
   // cinema card under the pointer in the list, echoed on its map pin
   const [hoverId, setHoverId] = useState<string | null>(null)
 
@@ -97,11 +81,8 @@ export default function App() {
           theaters={listed}
           screenings={data.screenings}
           showtimes={showtimes}
-          pickMode={pickMode}
           onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
           onHover={setHoverId}
-          onStartAdd={() => setPickMode({ kind: 'add' })}
-          onCancelPick={() => setPickMode(null)}
           onGoImport={() => go({ name: 'data' })}
           onGoPile={() => go({ name: 'data', focus: 'pile' })}
           onGoLog={() => go({ name: 'log' })}
@@ -117,7 +98,6 @@ export default function App() {
           screenings={data.screenings}
           onBack={() => go({ name: 'map' })}
           onUpdate={(patch) => dispatch({ type: 'updateTheater', id: th.id, patch })}
-          onMovePin={() => { setPickMode({ kind: 'move', id: th.id }); go({ name: 'map' }) }}
           onEdit={(id) => go({ name: 'film', id, from: { name: 'theater', id: th.id } })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
           showtimes={showtimes}
@@ -218,7 +198,6 @@ export default function App() {
                 setToast(t.toast.placedMany(ids.length, theaterName(theaterId)))
               }}
               onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
-              onAddCinema={() => { setPickMode({ kind: 'add' }); go({ name: 'map' }) }}
             />
         </BackupView>
       )
@@ -248,14 +227,11 @@ export default function App() {
             counts={counts}
             selectedId={view.name === 'theater' ? view.id : view.name === 'film' ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null}
             hoverId={view.name === 'map' ? hoverId : null}
-            pickMode={pickMode}
             onOpen={(id) => go({ name: 'theater', id })}
-            onPick={onPick}
           />
-          {pickMode && <div className="map-hint">{pickMode.kind === 'add' ? t.home.hintAdd : t.home.hintMove}</div>}
         </section>
         <main className="panel">
-          {toast && <div className="toast" role="status">{toast}</div>}
+          {toast && <button type="button" className="toast" role="status" onClick={() => setToast('')}>{toast}</button>}
           <div key={viewKey} className="screen-enter">{screen}</div>
         </main>
       </div>

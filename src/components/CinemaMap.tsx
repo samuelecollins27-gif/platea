@@ -6,7 +6,6 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Theater } from '../types'
 import { useI18n } from '../i18n'
 
-export type PickMode = { kind: 'add' } | { kind: 'move'; id: string } | null
 
 interface Props {
   theaters: Theater[]
@@ -14,9 +13,7 @@ interface Props {
   selectedId: string | null
   /** cinema hovered in the list: its pin (or the bubble holding it) lights up */
   hoverId?: string | null
-  pickMode: PickMode
   onOpen: (id: string) => void
-  onPick: (lat: number, lon: number) => void
 }
 
 setWorkerUrl(workerUrl)
@@ -65,7 +62,7 @@ function pinElement(className: string, count: string, label: string, aria: strin
   return el
 }
 
-export function CinemaMap({ theaters, counts, selectedId, hoverId = null, pickMode, onOpen, onPick }: Props) {
+export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen }: Props) {
   const { t: tr } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
@@ -73,8 +70,8 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, pickMo
   const clusters = useRef<{ marker: Marker; ids: string[] }[]>([])
   const hoverRef = useRef(hoverId)
   hoverRef.current = hoverId
-  const handlers = useRef({ onOpen, onPick, pickMode })
-  handlers.current = { onOpen, onPick, pickMode }
+  const handlers = useRef({ onOpen })
+  handlers.current = { onOpen }
 
   useEffect(() => {
     const m = new MlMap({
@@ -94,7 +91,6 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, pickMo
       // keep the credit folded to its (i) button, as on desktop; it opens on tap
       box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
     })
-    m.on('click', (e) => { if (handlers.current.pickMode) handlers.current.onPick(e.lngLat.lat, e.lngLat.lng) })
     const zoomClass = () => box.current?.classList.toggle('zoomed-out', m.getZoom() < 12.6)
     m.on('zoom', zoomClass)
     zoomClass()
@@ -118,7 +114,6 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, pickMo
       const el = pinElement(`pin${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`, n ? String(n) : '', t.name,
         tr.map.pinAria(t.name, n))
       el.addEventListener('click', (e) => {
-        if (handlers.current.pickMode) return
         e.stopPropagation()
         handlers.current.onOpen(t.id)
       })
@@ -171,5 +166,5 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, pickMo
     clusters.current.forEach(({ marker, ids }) => marker.getElement().classList.toggle('hover', !!id && ids.includes(id)))
   }
 
-  return <div ref={box} className={`cinema-map${pickMode ? ' picking' : ''}`} />
+  return <div ref={box} className="cinema-map" />
 }

@@ -22,12 +22,3 @@ export function Hero({ theater: th, children }: { theater: Theater; children?: R
   )
 }
 
-export function Thumb({ theater: th, fallback }: { theater: Theater; fallback?: string }) {
-  const [broken, setBroken] = useState<string[]>([])
-  const src = [th.userPhoto, th.photo?.url, fallback].find((u) => u && !broken.includes(u))
-  return (
-    <span className={`thumb${src ? '' : ' marquee'}`} aria-hidden="true">
-      {src ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken((b) => [...b, src])} /> : <span className="thumb-initial">{th.name.replace(/^(Cinema|Multisala|Arena)\s+/i, '').slice(0, 1)}</span>}
-    </span>
-  )
-}

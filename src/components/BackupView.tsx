@@ -21,10 +21,12 @@ export function BackupView({ data, sync, onRestore, onErase, children, focus }: 
   function download() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
+    const url = URL.createObjectURL(blob)
+    a.href = url
     a.download = `platea-backup-${todayISO()}.json`
     a.click()
-    URL.revokeObjectURL(a.href)
+    // iOS Safari still reads the file after click(): free it a moment later
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
     localStorage.setItem('platea:lastBackup', todayISO())
     setLastBackup(todayISO())
   }
