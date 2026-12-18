@@ -85,6 +85,7 @@ const it = {
     allCinemas: 'Cinema a Brescia',
     found: (n: number) => (n ? `Trovati: ${n}` : 'Nessun cinema trovato'),
     searchCinemas: (n: number) => `Cerca tra altri ${n} cinema in Lombardia…`,
+    searchBrescia: 'Cerca un cinema a Brescia…',
     searchAria: 'Cerca un cinema per nome o città',
     lastVisit: (area: string, date: string) => `${area}, ultima visita ${date}`,
     addMissing: 'Aggiungi un cinema che manca',
@@ -116,6 +117,7 @@ const it = {
     photoBy: (caption: string, credit: string, license: string) => `${caption}. Foto: ${credit}, ${license}`,
     photoError: 'Non riesco a leggere questa foto.',
     screens: (n: number) => (n === 1 ? '1 sala' : `${n} sale`),
+    seats: (n: number) => `${n} posti`,
   },
   import: {
     title: 'Porta qui il tuo diario di Letterboxd',
@@ -317,6 +319,7 @@ const en: Dict = {
     allCinemas: 'Cinemas in Brescia',
     found: (n) => (n ? `Found: ${n}` : 'No cinema found'),
     searchCinemas: (n) => `Search ${n} more cinemas in Lombardy…`,
+    searchBrescia: 'Search a cinema in Brescia…',
     searchAria: 'Search a cinema by name or town',
     lastVisit: (area, date) => `${area}, last visit ${date}`,
     addMissing: 'Add a cinema that’s missing',
@@ -348,6 +351,7 @@ const en: Dict = {
     photoBy: (caption, credit, license) => `${caption}. Photo: ${credit}, ${license}`,
     photoError: 'Couldn’t read that photo.',
     screens: (n) => (n === 1 ? '1 screen' : `${n} screens`),
+    seats: (n) => `${n} seats`,
   },
   import: {
     title: 'Bring your Letterboxd diary',

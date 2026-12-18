@@ -14,17 +14,17 @@ const commons = (file: string, credit: string, license: string, caption?: string
  * checked against OpenStreetMap (Nominatim) on 2026-12-17. Users can still "Move pin".
  */
 export const BRESCIA_THEATERS: Theater[] = [
-  { id: 'eden', name: 'Nuovo Eden', city: 'Brescia', area: 'Centro storico', address: 'Via Nino Bixio 9', lat: 45.5444, lon: 10.21739, screens: 2,
+  { id: 'eden', name: 'Nuovo Eden', city: 'Brescia', area: 'Centro storico', address: 'Via Nino Bixio 9', lat: 45.5444, lon: 10.21739, screens: 2, halls: [{ name: 'Sala 1', seats: 217 }, { name: 'Sala 2', seats: 38 }],
     programmeUrl: 'https://www.bresciamusei.com/musei-e-luoghi/cinema-nuovo-eden/agenda-cinema/' },
   { id: 'moretto', name: 'Cinema Moretto', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 71', lat: 45.53564, lon: 10.21792, screens: 4 },
   { id: 'sociale', name: 'Cinema Sociale', city: 'Brescia', area: 'Centro storico', address: 'Via Felice Cavallotti 20', lat: 45.53614, lon: 10.22021, screens: 1,
     photo: commons('Sociale_Brescia.jpg', 'BresciaCity', 'CC BY-SA 3.0', 'Teatro Sociale') },
   { id: 'oz', name: 'Multisala Oz', city: 'Brescia', area: 'Chiesanuova', address: 'Via Sorbanella 12', lat: 45.5235, lon: 10.1781, screens: 10 },
-  { id: 'santagiulia', name: 'Cinema Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.5823, lon: 10.2349, screens: 1 },
+  { id: 'santagiulia', name: 'Cinema Teatro Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.5823, lon: 10.2349, screens: 1, halls: [{ name: 'Sala unica' }] },
   { id: 'sereno', name: 'Cinema Sereno', city: 'Brescia', area: 'Villaggio Sereno', address: 'Traversa XII 158', lat: 45.51058, lon: 10.18694, screens: 1 },
   { id: 'arena', name: 'Arena Castello', city: 'Brescia', area: 'Castello', address: 'Castello di Brescia', lat: 45.54269, lon: 10.22505, seasonal: true, screens: 1,
     photo: commons('Brescia_Castello_fortificazioni_ingresso_500esco.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Castello di Brescia') },
-  { id: 'moca', name: 'MO.CA', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53519, lon: 10.22295,
+  { id: 'moca', name: 'MO.CA', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53519, lon: 10.22295, event: true,
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
   { id: 'moretto-stelle', name: 'Moretto sotto le stelle', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53513, lon: 10.22307, seasonal: true, screens: 1,
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
@@ -54,6 +54,20 @@ const LOMBARDY_PHOTOS: Record<string, Theater['photo']> = {
  * filtered to real screening venues and checked by hand. Addresses and positions are the listings' own.
  */
 export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id] }))
+
+/** For now the app shows only cinemas in the comune of Brescia; set to false to bring back the rest of Lombardy. */
+export const ONLY_BRESCIA = true
+
+/**
+ * Whether a cinema appears in lists, search, pickers and on the map: permanent cinemas only (no summer
+ * arenas or event spaces) and, while ONLY_BRESCIA is on, only in Brescia. Cinemas you've logged a film at
+ * always stay, so your history keeps its place.
+ */
+export function isListed(t: Theater, visited = false): boolean {
+  if (visited || t.custom) return true
+  if (t.seasonal || t.event) return false
+  return !ONLY_BRESCIA || t.city === 'Brescia'
+}
 
 /** Every built-in cinema: Brescia first (the map opens there and name matching prefers them). */
 export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS]

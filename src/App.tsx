@@ -14,6 +14,7 @@ import { useShowtimes, formatFromVersion } from './lib/showtimes'
 import { useSync } from './lib/sync'
 import { placeFromTags } from './lib/letterboxd'
 import type { Screening } from './types'
+import { isListed } from './data/theaters'
 
 type View =
   | { name: 'map' }
@@ -52,6 +53,11 @@ export default function App() {
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
     return m
   }, [data.screenings])
+  // cinemas shown in lists, search, pickers and the map (see isListed); pages and stats still use them all
+  const listed = useMemo(() => {
+    const used = new Set(data.screenings.map((s) => s.theaterId))
+    return data.theaters.filter((t) => isListed(t, used.has(t.id)))
+  }, [data.theaters, data.screenings])
   const counts = useMemo(() => {
     const m = new Map<string, number>()
     for (const s of data.screenings) if (s.theaterId) m.set(s.theaterId, (m.get(s.theaterId) ?? 0) + 1)
@@ -89,7 +95,7 @@ export default function App() {
     case 'map':
       screen = (
         <HomePanel
-          theaters={data.theaters}
+          theaters={listed}
           screenings={data.screenings}
           showtimes={showtimes}
           pickMode={pickMode}
@@ -123,7 +129,8 @@ export default function App() {
     case 'import':
       screen = (
         <ImportView
-          theaters={data.theaters}
+          theaters={listed}
+          allTheaters={data.theaters}
           screenings={data.screenings}
           onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
           onPatch={(id, patch) => dispatch({ type: 'updateScreening', id, patch })}
@@ -145,7 +152,7 @@ export default function App() {
         <LogView
           key={`${view.theaterId ?? 'log'}-${view.prefill?.title ?? ''}`}
           prefill={view.prefill}
-          theaters={data.theaters}
+          theaters={listed}
           usedScreens={usedScreens}
           onLayout={(theaterId, screen, l) => {
             const th = data.theaters.find((x) => x.id === theaterId)
@@ -166,7 +173,7 @@ export default function App() {
       screen = s ? (
         <LogView
           key={s.id}
-          theaters={data.theaters}
+          theaters={listed}
           usedScreens={usedScreens}
           onLayout={(theaterId, screen, l) => {
             const th = data.theaters.find((x) => x.id === theaterId)
@@ -238,7 +245,7 @@ export default function App() {
       <div className="body">
         <section className="map-pane" aria-label="Map of your cinemas">
           <CinemaMap
-            theaters={data.theaters}
+            theaters={listed}
             counts={counts}
             selectedId={view.name === 'theater' ? view.id : view.name === 'film' ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null}
             hoverId={view.name === 'map' ? hoverId : null}

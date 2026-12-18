@@ -6,6 +6,8 @@ import { fmtDate, stars, useI18n } from '../i18n'
 
 interface Props {
   theaters: Theater[]
+  /** every cinema, hidden ones included, so tags like "📽️ arcadia" still find theirs */
+  allTheaters: Theater[]
   screenings: Screening[]
   onImported: (s: Screening[]) => void
   onPlace: (id: string, theaterId: string) => void
@@ -15,7 +17,7 @@ interface Props {
   onAddCinema: () => void
 }
 
-export function ImportView({ theaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onAddCinema }: Props) {
+export function ImportView({ theaters, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onAddCinema }: Props) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
@@ -53,7 +55,7 @@ export function ImportView({ theaters, screenings, onImported, onPlace, onPatch,
     setBusy(true); setError('')
     try {
       const { csv, name } = await readDiaryFile(file)
-      const r = importDiary(csv, name, theaters, screenings)
+      const r = importDiary(csv, name, allTheaters, screenings)
       onImported(r.kept)
       for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
       setReport({ ...r, kept: r.kept.length })
