@@ -14,10 +14,9 @@ interface Props {
   onPatch: (id: string, patch: Partial<Screening>) => void
   onPlaceMany: (ids: string[], theaterId: string) => void
   onIgnore: (id: string) => void
-  onAddCinema: () => void
 }
 
-export function ImportView({ theaters, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onAddCinema }: Props) {
+export function ImportView({ theaters, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore }: Props) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
@@ -145,7 +144,6 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
           </div>
         ))}
       </div>
-      {allUnplaced.length > 0 && <button className="link" onClick={onAddCinema}>{t.import.missing}</button>}
     </section>
     </>
   )

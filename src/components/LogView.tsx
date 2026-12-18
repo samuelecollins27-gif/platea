@@ -65,7 +65,11 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!d.title.trim()) { setError(t.log.needTitle); return }
+    if (!d.title.trim()) {
+      setError(t.log.needTitle)
+      ;(e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('.film-search input')?.focus()
+      return
+    }
     const year = Number(d.year)
     onSave({
       title: d.title.trim(),

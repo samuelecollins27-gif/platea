@@ -12,7 +12,6 @@ interface Props {
   screenings: Screening[]
   onBack: () => void
   onUpdate: (patch: Partial<Theater>) => void
-  onMovePin: () => void
   onEdit: (id: string) => void
   onLogHere: () => void
   showtimes: Showtimes | null
