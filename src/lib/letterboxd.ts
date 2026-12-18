@@ -1,4 +1,4 @@
-import { RE_RELEASE_TAGS } from './format'
+import { RE_RELEASE_TAGS, VO_TAGS, formatParts } from './format'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
 import type { Format, Screening, Theater } from '../types'
@@ -14,6 +14,8 @@ export interface ImportReport {
   topTags: string[]
   /** films imported earlier and still unplaced that a cinema tag now places */
   placements: { id: string; theaterId: string | null; tags: string[] }[]
+  /** films already in the diary whose tags, VO or re-release flag the file now fills in */
+  updates: { id: string; patch: Partial<Screening> }[]
   /** cinema names from tags like "📽️ arcadia" that match no known cinema */
   unknownCinemas: string[]
 }
@@ -85,7 +87,6 @@ function formatFromTags(tags: string[]): Format {
   if (tags.includes('imax')) return 'IMAX'
   if (tags.includes('70mm')) return '70mm'
   if (tags.includes('35mm')) return '35mm'
-  if (tags.some((t) => ['vo', 'v.o.', 'ov', 'o.v.', 'original-language', 'versione originale', 'lingua originale'].includes(t))) return 'VO'
   if (tags.includes('open-air') || tags.includes('arena')) return 'Open air'
   return 'Digital'
 }
@@ -112,6 +113,8 @@ export function importDiary(
   }
   const known = new Set(existing.map(screeningKey))
   const unplacedByKey = new Map(existing.filter((s) => !s.theaterId).map((s) => [screeningKey(s), s.id]))
+  const byKey = new Map(existing.map((s) => [screeningKey(s), s]))
+  const updates: ImportReport['updates'] = []
   const placements: ImportReport['placements'] = []
   const unknown = new Set<string>()
   const kept: Screening[] = []
@@ -140,6 +143,15 @@ export function importDiary(
       duplicates++
       const prev = unplacedByKey.get(key)
       if (prev) { placements.push({ id: prev, theaterId, tags }); unplacedByKey.delete(key) }
+      // films imported before tags, VO or re-release were read: fill them in, never take a flag away
+      const old = byKey.get(key)
+      if (old) {
+        const patch: Partial<Screening> = {}
+        if (!prev && !old.tags?.length) patch.tags = tags
+        if (tags.some((t) => VO_TAGS.test(t)) && !formatParts(old).vo) patch.vo = true
+        if (tags.some((t) => RE_RELEASE_TAGS.test(t)) && !old.reRelease) patch.reRelease = true
+        if (Object.keys(patch).length) updates.push({ id: old.id, patch })
+      }
       continue
     }
     known.add(key)
@@ -153,6 +165,7 @@ export function importDiary(
       date,
       theaterId,
       format: formatFromTags(tags),
+      vo: tags.some((t) => VO_TAGS.test(t)) || undefined,
       reRelease: tags.some((t) => RE_RELEASE_TAGS.test(t)) || undefined,
       rating: Number.isFinite(rating) && rating > 0 ? rating : undefined,
       rewatch: iRewatch >= 0 ? row[iRewatch]?.trim().toLowerCase() === 'yes' : undefined,
@@ -162,7 +175,7 @@ export function importDiary(
     })
   }
   const topTags = [...tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t)
-  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, unknownCinemas: [...unknown] }
+  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, unknownCinemas: [...unknown] }
 }
 
 /** Accepts either diary.csv or the whole Letterboxd export ZIP. */
