@@ -210,7 +210,7 @@ export default function App() {
   return (
     <div className={`app${mapOnPhone ? ' with-map' : ''}`}>
       <header className="top">
-        <div className="brand"><span className="logo">Platea</span><span className="tag">{t.tagline}</span></div>
+        <div className="brand"><span className="logo">Platea</span></div>
         <nav className="tabs" aria-label="Sections">
           {TABS.map((tab) => (
             <button key={tab.name} className={activeTab === tab.name ? 'on' : ''} aria-current={activeTab === tab.name ? 'page' : undefined} onClick={() => go({ name: tab.name })}>
