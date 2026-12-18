@@ -70,7 +70,8 @@ describe('emoji + cinema name tags (📽️ oz)', () => {
   const r = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, [], id)
   it('keeps them and places each in its cinema', () => {
     expect(r.kept.map((s) => s.theaterId)).toEqual(['oz', 'moretto', 'moca', 'eden', 'arcadia', 'sociale'])
-    expect(r.kept[1].format).toBe('VO')
+    expect(r.kept[1].vo).toBe(true)
+    expect(r.kept[0].vo).toBeUndefined()
     expect(r.unknownCinemas).toEqual([])
   })
   it('places films imported earlier without a cinema', () => {
@@ -78,5 +79,14 @@ describe('emoji + cinema name tags (📽️ oz)', () => {
     const again = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, before, id)
     expect(again.kept).toHaveLength(0)
     expect(again.placements.map((p) => p.theaterId)).toEqual(['oz', 'moretto', 'moca', 'eden', 'arcadia', 'sociale'])
+  })
+  it('marks VO on films imported before o.v. was read, and keeps IMAX with it', () => {
+    const before = r.kept.map((s) => ({ ...s, vo: undefined, tags: undefined }))
+    const again = importDiary(SAM, 'diary.csv', BRESCIA_THEATERS, before, id)
+    const two = again.updates.find((u) => u.id === before[1].id)
+    expect(two?.patch).toMatchObject({ vo: true, tags: ['📽 moretto', 'o.v.'] })
+    expect(again.updates.filter((u) => u.patch.vo)).toHaveLength(1)
+    const imax = importDiary('Name,Year,Tags,Watched Date\nX,2025,"📽️ oz, imax, o.v.",2026-01-02', 'd.csv', BRESCIA_THEATERS, [], id)
+    expect(imax.kept[0]).toMatchObject({ format: 'IMAX', vo: true })
   })
 })

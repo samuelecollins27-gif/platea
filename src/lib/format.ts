@@ -6,10 +6,15 @@ export function todayISO(): string {
 import type { Format, Screening } from '../types'
 
 /** Projection format plus language / open-air flags. Older entries stored VO or Open air as the format itself. */
-export function formatParts(s: Pick<Screening, 'format' | 'vo' | 'openAir'>): { projection: Format; vo: boolean; openAir: boolean } {
+export function formatParts(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { tags?: string[] }): { projection: Format; vo: boolean; openAir: boolean } {
   const legacyVo = s.format === 'VO', legacyAir = s.format === 'Open air'
-  return { projection: legacyVo || legacyAir ? 'Digital' : s.format, vo: !!s.vo || legacyVo, openAir: !!s.openAir || legacyAir }
+  // VO: the flag when it was set (false = switched off by hand), else the old format or an "o.v." tag
+  const vo = s.vo ?? (legacyVo || !!s.tags?.some((t) => VO_TAGS.test(t)))
+  return { projection: legacyVo || legacyAir ? 'Digital' : s.format, vo, openAir: !!s.openAir || legacyAir }
 }
+
+/** Letterboxd tags that mark an original-language screening (Sam uses "o.v."). Expects normalized tags. */
+export const VO_TAGS = /^(vo|v\.?o\.?|ov|o\.?v\.?|original[\s-]?language|versione originale|lingua originale|sub|sub[\s-]?ita|sottotitolato)$/
 
 /** Letterboxd tags that mark an old film back in cinemas (Sam uses "re release"). */
 export const RE_RELEASE_TAGS = /^(re[\s._-]?release|riedizione|restaurato|restored)$/
@@ -20,7 +25,7 @@ export function isReRelease(s: Pick<Screening, 'reRelease' | 'tags'>): boolean {
 }
 
 /** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Plain digital alone shows as "Digital". */
-export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'>): Format[] {
+export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { tags?: string[] }): Format[] {
   const p = formatParts(s)
   const out: Format[] = []
   if (p.projection !== 'Digital' || (!p.vo && !p.openAir)) out.push(p.projection)
