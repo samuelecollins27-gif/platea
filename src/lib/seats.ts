@@ -7,13 +7,17 @@ export interface Layout { rows: number; seats: number }
 export const DEFAULT_LAYOUT: Layout = { rows: 12, seats: 16 }
 export const ROWS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
-/** "F7", "f 7", "F-7" → { row: 5, seat: 7 }; null if it isn't a row letter and a number. */
-export function parseSeat(s: string | undefined): { row: number; seat: number } | null {
-  const m = s?.trim().toUpperCase().match(/^([A-Z])\s*[-/ ]?\s*(\d{1,3})$/)
+/** Marks a wheelchair space, which has no seat number: "A♿1" is the first one in row A. */
+export const WHEEL = '♿'
+
+/** "F7", "f 7", "F-7" → { row: 5, seat: 7 }; "A♿1" → { row: 0, seat: 1, wheel: true };
+ *  null if it isn't a row letter and a number. */
+export function parseSeat(s: string | undefined): { row: number; seat: number; wheel?: boolean } | null {
+  const m = s?.trim().toUpperCase().match(/^([A-Z])\s*(♿\uFE0F?)?\s*[-/ ]?\s*(\d{1,3})$/u)
   if (!m) return null
-  return { row: ROWS.indexOf(m[1]), seat: Number(m[2]) }
+  return m[2] ? { row: ROWS.indexOf(m[1]), seat: Number(m[3]), wheel: true } : { row: ROWS.indexOf(m[1]), seat: Number(m[3]) }
 }
-export const seatName = (row: number, seat: number) => `${ROWS[row]}${seat}`
+export const seatName = (row: number, seat: number, wheel?: boolean) => `${ROWS[row]}${wheel ? WHEEL : ''}${seat}`
 
 /** Key a layout is stored under: the screen name, or "" for a cinema with one screen. */
 export const layoutKey = (screen: string | undefined) => (screen ?? '').trim().toLowerCase()
@@ -52,7 +56,8 @@ export function placeSeat(seat: string | undefined, layout: Layout, plan: Plan |
   if (plan) {
     const letter = ROWS[p.row]
     const r = plan.rows.findIndex(([l]) => l === letter)
-    const hit = r >= 0 ? planSeats(plan.rows[r]).find((s) => s.num === p.seat) : undefined
+    const seats = r >= 0 ? planSeats(plan.rows[r]) : []
+    const hit = p.wheel ? seats.filter((s) => s.kind === 'D' || !s.num)[p.seat - 1] : seats.find((s) => s.num === p.seat)
     if (hit) return { row: r, x: hit.col }
   }
   return { row: Math.min(p.row, layout.rows - 1), x: Math.min(p.seat, layout.seats) }

@@ -38,3 +38,13 @@ describe('real plans', () => {
     expect(p.x).toBeLessThanOrEqual(layout.seats)
   })
 })
+
+describe('wheelchair spaces', () => {
+  it('can be picked and placed: "A♿2" is the second one in row A', () => {
+    const plan = planFor('moretto', 'Super')!
+    const r = plan.rows.findIndex(([l]) => l === 'F')
+    const p = placeSeat('F♿2', layoutFor({ id: 'moretto' } as never, 'Super'), plan)
+    expect(p).toEqual({ row: r, x: 13 })
+    expect(placeSeat('F♿1', layoutFor({ id: 'moretto' } as never, 'Super'), plan)).toEqual({ row: r, x: 1 })
+  })
+})
