@@ -1,6 +1,6 @@
-// Fetches this week's programme for the Brescia cinemas that publish it on
-// ilregnodelcinema.com (Moretto, Multisala Oz, Sociale) and writes
-// public/showtimes.json. Run by the deploy workflow before each build and on a
+// Fetches this week's programme for the Brescia cinemas and writes public/showtimes.json:
+// Moretto, Oz and Sociale from ilregnodelcinema.com, Nuovo Eden from Webtic, Sereno and Santa Giulia from listing sites.
+// Run by the deploy workflow before each build and on a
 // schedule, so the site always ships a fresh copy. Never fails the build: a
 // cinema whose page can't be read is just left out.
 import { writeFile, mkdir } from 'node:fs/promises'
@@ -76,74 +76,136 @@ export function parseProgramme(html, now = new Date()) {
   return [...films.values()].sort((a, b) => a.title.localeCompare(b.title, 'it'))
 }
 
-// Nuovo Eden publishes its programme on the Fondazione Brescia Musei site: a list of the films
-// "in sala", each with its own page listing every show ("17 dicembre 2026 - 18:15 / Sala 1 / o.v.").
-export const EDEN = 'https://www.bresciamusei.com/musei-e-luoghi/cinema-nuovo-eden/'
-const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+// Nuovo Eden sells its tickets through Webtic, whose public programme feed lists every show
+// for the coming days. (Its own page on bresciamusei.com refuses requests from GitHub.)
+export const WEBTIC = 'https://secure.webtic.it/api/wtjsonservices.ashx'
+export const EDEN = { local: 5209, url: 'https://www.bresciamusei.com/musei-e-luoghi/cinema-nuovo-eden/agenda-cinema/' }
 
-/** The films in the "In sala" section of the Eden page: title, page and poster. */
-export function parseEdenList(html) {
-  const start = html.search(/<h2[^>]*>\s*In sala\s*<\/h2>/)
-  const end = html.search(/<h2[^>]*>\s*Rassegne e eventi\s*<\/h2>/)
-  if (start < 0) return []
-  const section = html.slice(start, end > start ? end : undefined)
-  const films = new Map()
-  for (const card of section.split(/<article\b/).slice(1)) {
-    const url = card.match(/href="(https:\/\/www\.bresciamusei\.com\/evento\/[^"]+)"/)?.[1]
-    const title = card.match(/<h2 class="card__title">([\s\S]*?)<\/h2>/)?.[1]
-    if (!url || !title || films.has(url)) continue
-    const poster = card.match(/(?:data-)?src(?:set)?="(https:\/\/www\.bresciamusei\.com\/wp-content\/uploads\/[^"\s]+?\.(?:jpe?g|png))[\s"]/i)?.[1]
-    films.set(url, { url, title: text(title), ...(poster ? { poster } : {}) })
-  }
-  return [...films.values()]
+/** "Essi Vivono (O.V.)", "Essi Vivono 4k" → title "Essi Vivono" and the version label. */
+export function webticVersion(title, props = []) {
+  const tags = []
+  let t = title
+  if (/\(\s*v\.?\s*o\.?\s*\)|\(\s*o\.?\s*v\.?\s*\)/i.test(t) || props.includes('O.V.')) tags.push('O.V.')
+  if (props.includes('SUB-IT')) tags.push('sub ita')
+  if (/\b4k\b/i.test(t)) tags.unshift('4K')
+  t = t.replace(/\(\s*(?:o\.?\s*v|v\.?\s*o)\.?\s*\)/gi, '').replace(/\b4k\b/gi, '').replace(/\s{2,}/g, ' ').trim()
+  return { title: t, version: tags.length ? tags.join(' ') : undefined }
 }
 
-/** One Eden film page: its shows, director and running time. */
-export function parseEdenEvent(html) {
-  const shows = []
-  for (const m of html.matchAll(/<span>\s*(\d{1,2}) ([a-zà]+) (\d{4}) - (\d{1,2})[:.](\d{2})\s*<\/span>([\s\S]{0,400}?)<\/p>/gi)) {
-    const month = MONTHS.indexOf(m[2].toLowerCase())
-    if (month < 0) continue
-    const extra = [...m[6].matchAll(/<span>([^<]*)<\/span>/g)].map((x) => text(x[1]).replace(/^\/\s*/, '')).filter(Boolean)
-    const version = extra.filter((x) => !/^sala\b/i.test(x)).join(' ')
-    shows.push({
-      d: `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`,
-      t: `${m[4].padStart(2, '0')}:${m[5]}`,
-      ...(version ? { v: version } : {}),
+/** Webtic getFullScheduling → films. The same film in other versions (O.V., 4K) is one entry. */
+export function parseWebtic(json) {
+  const events = json?.DS?.Scheduling?.Events ?? []
+  const byFilm = new Map()
+  for (const e of events) {
+    const { title, version } = webticVersion(e.Title, e.Properties ?? [])
+    const key = (e.OriginalTitle || title).toLowerCase().trim()
+    const shows = []
+    for (const day of e.Days ?? []) for (const p of day.Performances ?? []) {
+      const [d, time] = String(p.StartTime).split('T')
+      shows.push({ d, t: (p.Time || time).slice(0, 5), ...(version ? { v: version } : {}) })
+    }
+    if (!shows.length) continue
+    const [h, m] = String(e.Duration ?? '').split(':').map(Number)
+    const film = byFilm.get(key)
+    if (film) {
+      film.shows.push(...shows)
+      // keep the plain-version title ("Radio Praga - Le Onde Della Libertà", not "Radio Praga")
+      if (!version && film.versioned) { film.title = title; film.versioned = false }
+      continue
+    }
+    byFilm.set(key, {
+      title,
+      versioned: !!version,
+      ...(e.Picture ? { poster: `https://secure.webtic.it/api/${e.Picture}` } : {}),
+      director: e.Director || undefined,
+      genre: e.Category ? e.Category.toLowerCase().replace(/(^|, )\p{L}/gu, (c) => c.toUpperCase()) : undefined,
+      runtime: h * 60 + m || undefined,
+      shows,
     })
   }
-  const info = (label) => {
-    const m = html.match(new RegExp(`>\\s*${label}\\s*</div>\\s*<div[^>]*>([\\s\\S]*?)</div>`))
-    return m ? text(m[1]) : undefined
-  }
-  const runtime = Number(info('Durata')?.match(/\d+/)?.[0]) || undefined
-  return { director: info('Un film di'), runtime, shows }
+  return [...byFilm.values()].map(({ versioned, ...f }) => {
+    f.shows.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))
+    return f
+  }).sort((a, b) => a.title.localeCompare(b.title, 'it'))
 }
 
-async function get(url) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'Platea (personal cinema diary)' } })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  return res.text()
+// Cinema Sereno and Cinema Santa Giulia (parish cinemas, mostly weekends) publish nowhere but the
+// listing sites, which show only today's shows. Sereno is on MYmovies, Santa Giulia on ComingSoon.
+export const LISTINGS = {
+  sereno: [{ kind: 'mymovies', url: 'https://www.mymovies.it/cinema/brescia/20630/' }, { kind: 'comingsoon', url: 'https://www.comingsoon.it/cinema/brescia/cinema-sereno/5426/' }],
+  santagiulia: [{ kind: 'comingsoon', url: 'https://www.comingsoon.it/cinema/brescia/cinema-santa-giulia/5862/' }],
 }
 
-/** Eden programme from today to two weeks ahead, in the same shape as the other cinemas. */
-async function fetchEden(now = new Date()) {
-  const from = now.toISOString().slice(0, 10)
-  const to = new Date(now.getTime() + 14 * 864e5).toISOString().slice(0, 10)
+/** Today's date in Brescia, as YYYY-MM-DD. */
+export const romeDay = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' })
+
+/** A MYmovies cinema page: each film card, then its "oggi al cinema" times. */
+export function parseMyMovies(html, now = new Date()) {
+  const d = romeDay(now)
   const films = []
-  for (const f of parseEdenList(await get(EDEN))) {
+  const parts = html.split('<div class="schedine-titolo">')
+  for (let i = 1; i < parts.length; i++) {
+    const block = parts[i]
+    const title = decode(block.match(/title="([^"]+)"/)?.[1] ?? '').trim()
+    if (!title) continue
+    const times = block.split('orari-dettaglio').slice(1).join(' ')
+    const shows = [...times.matchAll(/<span class="mm-medium mm-weight-700">\s*(\d{1,2})[:.](\d{2})\s*<\/span>/g)].map((m) => ({ d, t: `${m[1].padStart(2, '0')}:${m[2]}` }))
+    if (!shows.length) continue
+    const poster = parts[i - 1].match(/alt="Locandina [^"]*"[^>]*src="(https:\/\/pad\.mymovies\.it\/[^"]+)"/)?.[1]
+    const director = block.match(/Un film di ([\s\S]*?)\.\s*(?:<span|<\/div>)/)?.[1]
+    const genre = block.match(/schedine-lancio">[\s\S]*?<a title="Film [^"]*"[^>]*>([^<]+)<\/a>/)?.[1]
+    films.push({
+      title,
+      ...(poster ? { poster } : {}),
+      director: director ? text(director) : undefined,
+      genre,
+      runtime: Number(block.match(/Durata (\d+) Minuti/)?.[1]) || undefined,
+      shows,
+    })
+  }
+  return films
+}
+
+/** A ComingSoon cinema page: one card per film with today's times ("Sala 1 | V.O. … 19.30 / 6,00€"). */
+export function parseComingSoon(html, now = new Date()) {
+  const d = romeDay(now)
+  const films = []
+  for (const block of html.split('<div class="header-scheda').slice(1)) {
+    const title = decode(block.match(/class="tit_olo h1">([^<]+)</)?.[1] ?? '').trim()
+    if (!title) continue
+    const shows = []
+    for (const m of block.matchAll(/<span>\s*<i class="fx"><\/i>([^<]*)<\/span>\s*<span><i class="fx clock"><\/i>\s*(\d{1,2})[.:](\d{2})/g)) {
+      const v = m[1].split('|').map((x) => x.trim()).filter((x) => x && !/^(sala|posti)\b/i.test(x)).join(' ')
+      shows.push({ d, t: `${m[2].padStart(2, '0')}:${m[3]}`, ...(v ? { v } : {}) })
+    }
+    if (!shows.length) continue
+    const poster = block.match(/<img src="(https:\/\/mr\.comingsoon\.it\/imgdb\/locandine\/[^"]+)"/)?.[1]
+    films.push({
+      title,
+      ...(poster ? { poster } : {}),
+      genre: block.match(/<b>Genere:<\/b>\s*<span>([^<]+)</)?.[1],
+      runtime: Number(block.match(/<b>Durata:<\/b>\s*<span>(\d+)/)?.[1]) || undefined,
+      shows: shows.sort((a, b) => a.t.localeCompare(b.t)),
+    })
+  }
+  return films
+}
+
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+
+async function fetchListing(sources) {
+  for (const s of sources) {
     try {
-      const ev = parseEdenEvent(await get(f.url))
-      const shows = ev.shows.filter((s) => s.d >= from && s.d <= to)
-      if (!shows.length) continue
-      const same = films.find((x) => x.title.toLowerCase() === f.title.toLowerCase())
-      if (same) { same.shows.push(...shows); same.shows.sort((x, y) => (x.d + x.t).localeCompare(y.d + y.t)); continue }
-      films.push({ title: f.title, poster: f.poster, director: ev.director, runtime: ev.runtime, shows })
+      const res = await fetch(s.url, { headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'it-IT,it;q=0.9' } })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const html = await res.text()
+      const films = s.kind === 'mymovies' ? parseMyMovies(html) : parseComingSoon(html)
+      if (films.length) return { url: s.url, films }
     } catch (e) {
-      console.warn(`eden ${f.title}: skipped (${e.message})`)
+      console.warn(`${s.url}: skipped (${e.message})`)
     }
   }
-  return films.sort((a, b) => a.title.localeCompare(b.title, 'it'))
+  return { url: sources[0].url, films: [] }
 }
 
 async function main() {
@@ -160,11 +222,18 @@ async function main() {
     }
   }
   try {
-    const films = await fetchEden()
-    out.cinemas.eden = { url: EDEN, films }
+    const res = await fetch(`${WEBTIC}?wtid=getFullScheduling&trackid=25&localid=${EDEN.local}`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const films = parseWebtic(await res.json())
+    out.cinemas.eden = { url: EDEN.url, films }
     console.log(`eden: ${films.length} films`)
   } catch (e) {
     console.warn(`eden: skipped (${e.message})`)
+  }
+  for (const [id, sources] of Object.entries(LISTINGS)) {
+    const prog = await fetchListing(sources)
+    out.cinemas[id] = prog
+    console.log(`${id}: ${prog.films.length} films`)
   }
   const dir = fileURLToPath(new URL('../public/', import.meta.url))
   await mkdir(dir, { recursive: true })
