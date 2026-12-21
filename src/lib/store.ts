@@ -20,14 +20,14 @@ export function emptyData(): AppData {
 
 /**
  * Brings saved data up to date with the built-in cinema list: adds cinemas shipped later and
- * refreshes built-in names, addresses and positions, keeping the user's notes and moved pins.
+ * refreshes built-in names, addresses and positions, keeping the user's own photo and moved pins.
  */
 export function withDefaults(data: AppData): AppData {
   const builtIn = new Map(ALL_THEATERS.map((t) => [t.id, t]))
   const theaters = data.theaters.map((t) => {
     const d = builtIn.get(t.id)
     if (!d || t.custom) return t
-    return { ...t, name: d.name, area: d.area, address: d.address, city: d.city, seasonal: d.seasonal, event: d.event, hidden: d.hidden, halls: d.halls, photo: d.photo, screens: d.screens, programmeUrl: d.programmeUrl, ...(t.moved ? {} : { lat: d.lat, lon: d.lon }) }
+    return { ...t, name: d.name, area: d.area, address: d.address, city: d.city, seasonal: d.seasonal, event: d.event, hidden: d.hidden, listed: d.listed, halls: d.halls, photo: d.photo, screens: d.screens, programmeUrl: d.programmeUrl, ...(t.moved ? {} : { lat: d.lat, lon: d.lon }) }
   })
   const have = new Set(theaters.map((t) => t.id))
   return { ...data, theaters: [...theaters, ...ALL_THEATERS.filter((t) => !have.has(t.id))] }
