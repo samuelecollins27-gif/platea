@@ -1,7 +1,7 @@
-import { RE_RELEASE_TAGS, VO_TAGS, formatParts } from './format'
+import { RE_RELEASE_TAGS, VO_TAGS, formatParts, projectionsFromTags } from './format'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
-import type { Format, Screening, Theater } from '../types'
+import type { Screening, Theater } from '../types'
 
 export interface ImportReport {
   fileName: string
@@ -118,14 +118,7 @@ export function isCinemaTag(tag: string): boolean {
   return CINEMA_TAGS.has(tag) || tag.startsWith(TAG_PREFIX) || EMOJI_NAMED.test(tag)
 }
 
-function projectionsFromTags(tags: string[]): Format[] {
-  const out: Format[] = []
-  if (tags.includes('imax')) out.push('IMAX')
-  if (tags.includes('3d')) out.push('3D')
-  if (tags.includes('70mm')) out.push('70mm')
-  if (tags.includes('35mm')) out.push('35mm')
-  return out
-}
+
 
 /**
  * Reads Letterboxd's diary.csv and returns only entries tagged "cinema" (or "cinema-<id>").

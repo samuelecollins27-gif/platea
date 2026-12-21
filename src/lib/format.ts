@@ -12,8 +12,16 @@ export function formatParts(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { 
   // VO: the flag when it was set (false = switched off by hand), else the old format or an "o.v." tag
   const vo = s.vo ?? (legacyVo || !!s.tags?.some((t) => VO_TAGS.test(t)))
   const single: Format = legacyVo || legacyAir ? 'Digital' : s.format
-  const projections = (s.projections ?? (single !== 'Digital' ? [single] : [])).filter((f) => f !== 'Digital' && f !== 'VO' && f !== 'Open air')
-  return { projection: projections[0] ?? 'Digital', projections, vo, openAir: !!s.openAir || legacyAir }
+  // never edited by hand since projections existed: the saved Letterboxd tags fill in what the import of the time missed (3D, IMAX + 3D…)
+  const fromOld = s.projections ?? PROJECTION_ORDER.filter((f) => f === single || projectionsFromTags(s.tags ?? []).includes(f))
+  const projections = fromOld.filter((f) => f !== 'Digital' && f !== 'VO' && f !== 'Open air')
+  const airTag = s.openAir === undefined && !!s.tags?.some((t) => t === 'open-air' || t === 'arena')
+  return { projection: projections[0] ?? 'Digital', projections, vo, openAir: !!s.openAir || legacyAir || airTag }
+}
+
+/** Projection formats named in Letterboxd tags. Expects normalized tags. */
+export function projectionsFromTags(tags: string[]): Format[] {
+  return PROJECTION_ORDER.filter((f) => tags.includes(f.toLowerCase()))
 }
 
 /** The order special projections are shown in. */
