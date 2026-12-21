@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseCSV } from './csv'
-import { importDiary, ImportError } from './letterboxd'
+import { importDiary, ImportError, pickDiary, resolveCinema } from './letterboxd'
+import { ALL_THEATERS } from '../data/theaters'
 import { BRESCIA_THEATERS } from '../data/theaters'
 
 const CSV = `\ufeffDate,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date
@@ -88,5 +89,31 @@ describe('emoji + cinema name tags (📽️ oz)', () => {
     expect(again.updates.filter((u) => u.patch.vo)).toHaveLength(1)
     const imax = importDiary('Name,Year,Tags,Watched Date\nX,2025,"📽️ oz, imax, o.v.",2026-01-02', 'd.csv', BRESCIA_THEATERS, [], id)
     expect(imax.kept[0]).toMatchObject({ format: 'IMAX', vo: true })
+  })
+})
+
+describe('correct cinema and only logged screenings', () => {
+  const HEAD = 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n'
+  it('reads the real diary, not deleted/ or orphaned/', () => {
+    expect(pickDiary(['deleted/diary.csv', 'orphaned/diary.csv', 'diary.csv', 'watched.csv'])).toBe('diary.csv')
+    expect(pickDiary(['deleted/diary.csv'])).toBeUndefined()
+  })
+  it('skips rows without a watched date', () => {
+    const r = importDiary(HEAD + '2026-12-01,No Date,2025,https://boxd.it/n1,,,📽️,\n', 'diary.csv', BRESCIA_THEATERS, [], id)
+    expect(r.kept).toHaveLength(0)
+    expect(r.notLogged).toBe(1)
+  })
+  it('moves a film to the cinema its tag names and drops imports no longer in the diary', () => {
+    const first = importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/m1,,,📽️ oz,2026-12-01\n2026-12-02,B,2025,https://boxd.it/m2,,,📽️,2026-12-02\n', 'diary.csv', BRESCIA_THEATERS, [], id)
+    const wrong = first.kept.map((s) => (s.title === 'A' ? { ...s, theaterId: 'moretto' } : s))
+    const again = importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/m1,,,📽️ oz,2026-12-01\n', 'diary.csv', BRESCIA_THEATERS, wrong, id)
+    expect(again.updates.find((u) => u.id === wrong[0].id)?.patch.theaterId).toBe('oz')
+    expect(again.stale).toEqual([wrong[1].id])
+    expect(importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/m1,,,📽️ oz,2026-12-01\n', 'part.csv', BRESCIA_THEATERS, wrong, id, false).stale).toEqual([])
+  })
+  it('prefers the Brescia cinemas over same-named ones elsewhere', () => {
+    for (const [tag, want] of [['eden', 'eden'], ['nuovo eden', 'eden'], ['cinema moretto', 'moretto'], ['sociale', 'sociale'], ['santa giulia', 'santagiulia'], ['sereno', 'sereno'], ['oz', 'oz']]) {
+      expect(resolveCinema(tag, ALL_THEATERS)).toBe(want)
+    }
   })
 })

@@ -53,11 +53,12 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
   async function readFile(file: File) {
     setBusy(true); setError('')
     try {
-      const { csv, name } = await readDiaryFile(file)
-      const r = importDiary(csv, name, allTheaters, screenings)
+      const { csv, name, full } = await readDiaryFile(file)
+      const r = importDiary(csv, name, allTheaters, screenings, undefined, full)
       onImported(r.kept)
       for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
       for (const u of r.updates) onPatch(u.id, u.patch)
+      for (const id of r.stale) onIgnore(id)
       setReport({ ...r, kept: r.kept.length })
     } catch (err) {
       setReport(null)
@@ -98,6 +99,9 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
           <div>{t.import.auto(report.autoPlaced)}</div>
           {report.placements.some((p) => p.theaterId) && <div className="amber">{t.import.nowPlaced(report.placements.filter((p) => p.theaterId).length)}</div>}
           {report.updates.some((u) => u.patch.vo || u.patch.reRelease) && <div className="amber">{t.import.updated(report.updates.filter((u) => u.patch.vo || u.patch.reRelease).length)}</div>}
+          {report.updates.some((u) => u.patch.theaterId) && <div className="amber">{t.import.moved(report.updates.filter((u) => u.patch.theaterId).length)}</div>}
+          {report.stale.length > 0 && <div className="hi">{t.import.stale(report.stale.length)}</div>}
+          {report.notLogged > 0 && <div>{t.import.notLogged(report.notLogged)}</div>}
           {report.unknownCinemas.length > 0 && <div className="hi">{t.import.unknownCinemas(report.unknownCinemas.join(', '))}</div>}
           <div>{t.import.skipped(report.notCinema, report.duplicates)}</div>
           {report.kept === 0 && report.duplicates === 0 && report.topTags.length > 0 && (

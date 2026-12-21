@@ -18,6 +18,10 @@ export interface ImportReport {
   updates: { id: string; patch: Partial<Screening> }[]
   /** cinema names from tags like "📽️ arcadia" that match no known cinema */
   unknownCinemas: string[]
+  /** films imported earlier from Letterboxd that are no longer cinema entries of this diary (deleted, or tag removed) */
+  stale: string[]
+  /** rows with no watched date: not logged in the diary */
+  notLogged: number
 }
 
 export type ImportErrorCode = 'empty' | 'noColumns' | 'noDiary'
@@ -60,13 +64,17 @@ export function placeFromTags(screenings: Screening[], theaters: Theater[]): { i
 
 /** Finds a cinema by id, name or alias: "oz", "moretto", "mo.ca", "nuovo-eden"… */
 export function resolveCinema(name: string, theaters: Theater[]): string | null {
+  const short = (n: string) => slug(n.replace(/^((cinema|multisala|arena|cine|teatro)\s+)+/i, ''))
   const k = slug(name)
   if (!k) return null
-  if (ALIASES[k] && theaters.some((t) => t.id === ALIASES[k])) return ALIASES[k]
-  const short = (n: string) => slug(n.replace(/^(cinema|multisala|arena|cine|teatro)\s+/i, ''))
-  return theaters.find((t) => slug(t.id) === k)?.id
-    ?? theaters.find((t) => slug(t.name) === k || short(t.name) === k)?.id
-    ?? null
+  const ks = short(name)
+  for (const key of [k, ks]) if (ALIASES[key] && theaters.some((t) => t.id === ALIASES[key])) return ALIASES[key]
+  const byId = theaters.find((t) => slug(t.id) === k || slug(t.id) === ks)
+  if (byId) return byId.id
+  // same name in several towns ("Cinema Eden"): the built-in Brescia cinemas come first, then Brescia, then the rest
+  const named = theaters.filter((t) => slug(t.name) === k || short(t.name) === ks)
+  const rank = (t: Theater) => (t.id.startsWith('lo-') ? 2 : 0) + (t.city === 'Brescia' ? 0 : 1) + (t.hidden ? 4 : 0)
+  return named.sort((a, b) => rank(a) - rank(b))[0]?.id ?? null
 }
 
 /** Lowercase, trim and drop emoji variation selectors so "📽️" and "📽" match. */
@@ -101,6 +109,8 @@ export function importDiary(
   theaters: Theater[],
   existing: Screening[],
   makeId: () => string = () => crypto.randomUUID(),
+  /** the file is the whole diary (Letterboxd's diary.csv): earlier imports missing from it are reported as stale */
+  full = true,
 ): ImportReport {
   const rows = parseCSV(csv)
   if (rows.length === 0) throw new ImportError('empty')
@@ -118,7 +128,8 @@ export function importDiary(
   const placements: ImportReport['placements'] = []
   const unknown = new Set<string>()
   const kept: Screening[] = []
-  let total = 0, autoPlaced = 0, duplicates = 0, notCinema = 0
+  let total = 0, autoPlaced = 0, duplicates = 0, notCinema = 0, notLogged = 0
+  const seen = new Set<string>()
   const tagCounts = new Map<string, number>()
 
   for (const row of rows.slice(1)) {
@@ -128,9 +139,12 @@ export function importDiary(
     const tags = (row[iTags] ?? '').split(',').map(normalizeTag).filter(Boolean)
     for (const t of tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1)
     if (!tags.some(isCinemaTag)) { notCinema++; continue }
-    const date = ((iWatched >= 0 && row[iWatched]) || (iDate >= 0 ? row[iDate] : '') || '').trim()
+    const date = ((iWatched >= 0 ? row[iWatched] : iDate >= 0 ? row[iDate] : '') || '').trim()
+    // marked as watched but never logged with a date: not a screening
+    if (!/^\d{4}-\d{2}-\d{2}/.test(date)) { notLogged++; continue }
     const letterboxdUri = iUri >= 0 && row[iUri] ? row[iUri].trim() : undefined
     const key = screeningKey({ title, date, letterboxdUri })
+    seen.add(key)
     let theaterId: string | null = null
     for (const t of tags) {
       const name = cinemaNameFromTag(t)
@@ -148,6 +162,8 @@ export function importDiary(
       if (old) {
         const patch: Partial<Screening> = {}
         if (!prev && !old.tags?.length) patch.tags = tags
+        // the tag names a cinema and the film sits somewhere else: the tag is right
+        if (!prev && theaterId && old.source === 'letterboxd' && old.theaterId !== theaterId) { patch.theaterId = theaterId; patch.tags = tags }
         if (tags.some((t) => VO_TAGS.test(t)) && !formatParts(old).vo) patch.vo = true
         if (tags.some((t) => RE_RELEASE_TAGS.test(t)) && !old.reRelease) patch.reRelease = true
         if (Object.keys(patch).length) updates.push({ id: old.id, patch })
@@ -175,16 +191,29 @@ export function importDiary(
     })
   }
   const topTags = [...tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t)
-  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, unknownCinemas: [...unknown] }
+  const stale = full && total > 0
+    ? existing.filter((s) => s.source === 'letterboxd' && !seen.has(screeningKey(s))).map((s) => s.id)
+    : []
+  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, unknownCinemas: [...unknown], stale, notLogged }
 }
 
 /** Accepts either diary.csv or the whole Letterboxd export ZIP. */
-export async function readDiaryFile(file: File): Promise<{ csv: string; name: string }> {
+export async function readDiaryFile(file: File): Promise<{ csv: string; name: string; full: boolean }> {
   if (/\.zip$/i.test(file.name) || file.type.includes('zip')) {
     const zip = await JSZip.loadAsync(file)
-    const entry = Object.values(zip.files).find((f) => !f.dir && /(^|\/)diary\.csv$/i.test(f.name))
+    const entry = pickDiary(Object.values(zip.files).filter((f) => !f.dir).map((f) => f.name))
     if (!entry) throw new ImportError('noDiary')
-    return { csv: await entry.async('string'), name: `${file.name} › diary.csv` }
+    return { csv: await zip.files[entry].async('string'), name: `${file.name} › ${entry}`, full: true }
   }
-  return { csv: await file.text(), name: file.name }
+  return { csv: await file.text(), name: file.name, full: /^diary\.csv$/i.test(file.name) }
+}
+
+/**
+ * The export ZIP also holds deleted/diary.csv and orphaned/diary.csv (entries removed from the
+ * diary): only the real diary counts, the one closest to the top of the archive.
+ */
+export function pickDiary(names: string[]): string | undefined {
+  return names
+    .filter((n) => /(^|\/)diary\.csv$/i.test(n) && !/(^|\/)(deleted|orphaned)\//i.test(n))
+    .sort((a, b) => a.split('/').length - b.split('/').length)[0]
 }
