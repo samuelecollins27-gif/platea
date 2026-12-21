@@ -217,6 +217,9 @@ button:active, .btn:active, .chip-btn:active, .row:active, .stub:active, .pill:a
 .prog-list { display: flex; flex-direction: column; gap: 8px; }
 .prog-film { border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; transition: border-color 160ms ease; }
 .prog-film.open { border-color: var(--line2); }
+.prog-row { display: flex; align-items: flex-start; }
+.prog-poster { flex-shrink: 0; padding: 10px 0 10px 10px; border: 0; background: none; border-radius: 6px; }
+.prog-poster:active { transform: scale(0.96); }
 .prog-main { display: flex; gap: 12px; width: 100%; padding: 10px; background: none; border: 0; text-align: left; align-items: flex-start; }
 .prog-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .prog-title { font-weight: 800; font-size: 16px; line-height: 1.15; }
@@ -227,12 +230,6 @@ button:active, .btn:active, .chip-btn:active, .row:active, .stub:active, .pill:a
 .time.alt { box-shadow: inset 0 0 0 1px rgba(244, 169, 64, 0.5); }
 .time.past { opacity: 0.4; text-decoration: line-through; }
 .time.more { color: var(--muted); background: none; }
-.prog-card { gap: 8px; }
-.prog-day { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); }
-.prog-day:first-of-type { border-top: 0; }
-.prog-day-name { font-size: 13px; color: var(--muted); text-transform: capitalize; }
-.prog-day.on .prog-day-name { color: var(--amber); font-weight: 600; }
-.prog-card .btn { margin-top: 6px; }
 .visit.tappable { cursor: pointer; }
 .visit.tappable:hover { border-color: var(--line2); }
 .visit.tappable:active { transform: scale(0.98); }
