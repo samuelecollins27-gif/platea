@@ -22,7 +22,6 @@ const it = {
     seat: (s: string) => `Posto ${s}`,
     front: 'nelle prime file', middle: 'a metà sala', back: 'in fondo',
     centre: 'al centro', left: 'a sinistra', right: 'a destra',
-    viewAria: (s: string) => `Lo schermo visto dal posto ${s}`,
   },
   film: {
     back: '‹ Indietro',
@@ -300,7 +299,6 @@ const en: Dict = {
     seat: (s) => `Seat ${s}`,
     front: 'near the front', middle: 'mid-house', back: 'at the back',
     centre: 'centre', left: 'left side', right: 'right side',
-    viewAria: (s) => `The screen seen from seat ${s}`,
   },
   film: {
     back: '‹ Back',
