@@ -117,3 +117,12 @@ describe('correct cinema and only logged screenings', () => {
     }
   })
 })
+
+describe('bare cinema name tags', () => {
+  const HEAD = 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n'
+  it('imports and places films tagged with just the cinema name', () => {
+    const r = importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/p1,,,"eden, o.v.",2026-12-01\n2026-12-02,B,2025,https://boxd.it/p2,,,Nuovo Eden,2026-12-02\n2026-12-03,C,2025,https://boxd.it/p3,,,"home, arena",2026-12-03\n', 'diary.csv', ALL_THEATERS, [], id)
+    expect(r.kept.map((s) => [s.title, s.theaterId])).toEqual([['A', 'eden'], ['B', 'eden']])
+    expect(r.notCinema).toBe(1)
+  })
+})

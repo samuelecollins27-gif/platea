@@ -77,7 +77,7 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
         <p className="sub">{t.import.ruleKeep}</p>
         <div className="tag-pair"><Tag tag="📽️" /><Tag tag="cinema" /></div>
         <p className="sub">{t.import.rulePlace}</p>
-        <div className="tag-pair"><Tag tag="📽️ eden" /><Tag tag="cinema-eden" /></div>
+        <div className="tag-pair"><Tag tag="eden" /><Tag tag="📽️ eden" /><Tag tag="cinema-eden" /></div>
         <p className="copy-hint" aria-live="polite">{copied ? t.import.copied(copied) : t.import.copyHint}</p>
       </div>
       <label

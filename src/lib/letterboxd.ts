@@ -48,16 +48,43 @@ export function cinemaNameFromTag(tag: string): string | null {
   return null
 }
 
+/** Tags that mean a format, not a cinema, even when a cinema has the same name ("arena"). */
+const FORMAT_WORDS = new Set(['imax', '70mm', '35mm', 'open-air', 'arena', 'digital', 'digitale'])
+
+/**
+ * A tag that is only a cinema's name ("eden", "oz", "nuovo eden"), with no 📽️ or "cinema-" in
+ * front. Only the cinemas we ship for Brescia and nearby (and ones the user added) count, so
+ * ordinary tags don't match one of the hundreds of Lombardy cinemas by chance. Expects a normalized tag.
+ */
+export function plainCinemaTag(tag: string, theaters: Theater[]): string | null {
+  if (FORMAT_WORDS.has(tag) || VO_TAGS.test(tag) || RE_RELEASE_TAGS.test(tag) || CINEMA_TAGS.has(tag)) return null
+  if (cinemaNameFromTag(tag)) return null
+  return resolveCinema(tag, theaters.filter((t) => !t.id.startsWith('lo-')))
+}
+
+/** The cinema a set of tags points at: "📽️ oz" / "cinema-oz" first, then a bare name like "oz". */
+function cinemaFromTags(tags: string[], theaters: Theater[], unknown?: Set<string>): string | null {
+  for (const t of tags) {
+    const name = cinemaNameFromTag(t)
+    if (!name) continue
+    const id = resolveCinema(name, theaters)
+    if (id) return id
+    unknown?.add(name)
+  }
+  for (const t of tags) {
+    const id = plainCinemaTag(t, theaters)
+    if (id) return id
+  }
+  return null
+}
+
 /** For films not yet placed, finds their cinema from the saved tags (e.g. after a cinema is added). */
 export function placeFromTags(screenings: Screening[], theaters: Theater[]): { id: string; theaterId: string }[] {
   const out: { id: string; theaterId: string }[] = []
   for (const s of screenings) {
     if (s.theaterId || !s.tags) continue
-    for (const t of s.tags) {
-      const name = cinemaNameFromTag(t)
-      const id = name ? resolveCinema(name, theaters) : null
-      if (id) { out.push({ id: s.id, theaterId: id }); break }
-    }
+    const id = cinemaFromTags(s.tags, theaters)
+    if (id) out.push({ id: s.id, theaterId: id })
   }
   return out
 }
@@ -138,21 +165,14 @@ export function importDiary(
     total++
     const tags = (row[iTags] ?? '').split(',').map(normalizeTag).filter(Boolean)
     for (const t of tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1)
-    if (!tags.some(isCinemaTag)) { notCinema++; continue }
+    if (!tags.some(isCinemaTag) && !tags.some((t) => plainCinemaTag(t, theaters))) { notCinema++; continue }
     const date = ((iWatched >= 0 ? row[iWatched] : iDate >= 0 ? row[iDate] : '') || '').trim()
     // marked as watched but never logged with a date: not a screening
     if (!/^\d{4}-\d{2}-\d{2}/.test(date)) { notLogged++; continue }
     const letterboxdUri = iUri >= 0 && row[iUri] ? row[iUri].trim() : undefined
     const key = screeningKey({ title, date, letterboxdUri })
     seen.add(key)
-    let theaterId: string | null = null
-    for (const t of tags) {
-      const name = cinemaNameFromTag(t)
-      if (!name) continue
-      const id = resolveCinema(name, theaters)
-      if (id) { theaterId = id; break }
-      unknown.add(name)
-    }
+    const theaterId = cinemaFromTags(tags, theaters, unknown)
     if (known.has(key)) {
       duplicates++
       const prev = unplacedByKey.get(key)
