@@ -136,6 +136,11 @@ const it = {
     searchAria: 'Cerca un cinema per nome o città',
     lastVisit: (area: string, date: string) => `${area}, ultima visita ${date}`,
   },
+  mapSheet: {
+    seen: (n: number) => (n === 1 ? '1 film visto qui' : `${n} film visti qui`),
+    none: 'Nessun film visto qui, per ora',
+    open: 'Apri il cinema',
+  },
   map: {
     pinAria: (name: string, n: number) => `${name}, ${n} film`,
     groupLabel: (n: number) => `${n} cinema`,
@@ -432,6 +437,11 @@ const en: Dict = {
     searchBrescia: 'Search a cinema in Brescia…',
     searchAria: 'Search a cinema by name or town',
     lastVisit: (area, date) => `${area}, last visit ${date}`,
+  },
+  mapSheet: {
+    seen: (n) => (n === 1 ? '1 film seen here' : `${n} films seen here`),
+    none: 'No films seen here yet',
+    open: 'Open cinema',
   },
   map: {
     pinAria: (name, n) => `${name}, ${n} ${n === 1 ? 'film' : 'films'}`,

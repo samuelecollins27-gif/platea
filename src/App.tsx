@@ -11,6 +11,7 @@ import { FilmPage } from './components/FilmPage'
 import { BackupView } from './components/BackupView'
 import { FriendsView } from './components/FriendsView'
 import { FriendPage } from './components/FriendPage'
+import { MapSheet } from './components/MapSheet'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { useShowtimes, formatFromVersion } from './lib/showtimes'
 import { useSync } from './lib/sync'
@@ -23,7 +24,8 @@ type View =
   | { name: 'theater'; id: string }
   | { name: 'log'; theaterId?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'poster'>> }
   | { name: 'edit'; id: string }
-  | { name: 'film'; id: string; from?: View }
+  /** friendId: a film from a friend's diary (read-only) */
+  | { name: 'film'; id: string; from?: View; friendId?: string }
   | { name: 'stats' }
   | { name: 'data'; focus?: 'pile' }
   | { name: 'friends' }
@@ -44,6 +46,8 @@ export default function App() {
   const { t } = useI18n()
   const [view, setView] = useState<View>({ name: 'map' })
   const [toast, setToast] = useState('')
+  // a cinema tapped on the map: a card over the map with the films seen there
+  const [mapPick, setMapPick] = useState<string | null>(null)
   // the map opens full screen from its corner button; Esc or the close button folds it back
   const [mapBig, setMapBig] = useState(false)
   useEffect(() => {
@@ -62,7 +66,7 @@ export default function App() {
   const sync = useSync(data, dispatch)
   const friends = useFriends(sync.userId)
   // a friend's diary, read from the cloud each time you open their map (never stored on this device)
-  const friendId = view.name === 'friend' ? view.id : null
+  const friendId = view.name === 'friend' ? view.id : view.name === 'film' && view.friendId ? view.friendId : null
   const [friendDiary, setFriendDiary] = useState<{ id: string; state: 'loading' | 'ready' | 'empty' | 'error'; data: AppData | null }>({ id: '', state: 'loading', data: null })
   useEffect(() => {
     if (!friendId) return
@@ -81,7 +85,7 @@ export default function App() {
   }, [data.screenings, data.theaters, dispatch])
 
   // the old "Importa" tab now lives inside "Dati": any leftover reference lands on its "Da collocare" section
-  const go = (to: View | { name: 'import' }) => { const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to; setView(v); setToast(''); setMapBig(false); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
+  const go = (to: View | { name: 'import' }) => { const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to; setView(v); setToast(''); setMapBig(false); setMapPick(null); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -100,7 +104,7 @@ export default function App() {
   const theaterName = (id: string) => data.theaters.find((x) => x.id === id)?.name ?? ''
   const lastTheaterId = [...data.screenings].filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
   // on a friend's map the pins, counts and selection are theirs
-  const friendView = view.name === 'friend' && friendDiary.id === view.id ? friendDiary : null
+  const friendView = friendId && friendDiary.id === friendId ? friendDiary : null
   const friendMap = useMemo(() => {
     const d = friendView?.data
     if (!d) return null
@@ -111,7 +115,7 @@ export default function App() {
     for (const s of d.screenings) if (s.theaterId) counts.set(s.theaterId, (counts.get(s.theaterId) ?? 0) + 1)
     return { all, theaters: all.filter((x) => isListed(x, used.has(x.id))), counts }
   }, [friendView?.data, data.theaters])
-  const activeTab = view.name === 'friend' ? 'friends' : view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.from?.name === 'stats' ? 'stats' : 'map') : view.name
+  const activeTab = view.name === 'friend' ? 'friends' : view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'data' ? view.from.name : 'map') : view.name
 
   // cinema card under the pointer in the list, echoed on its map pin
   const [hoverId, setHoverId] = useState<string | null>(null)
@@ -199,19 +203,20 @@ export default function App() {
       break
     }
     case 'film': {
-      const s = data.screenings.find((x) => x.id === view.id)
+      const pool = view.friendId ? friendView?.data?.screenings ?? [] : data.screenings
+      const s = pool.find((x) => x.id === view.id)
       const from = view.from
       screen = s ? (
         <FilmPage
           key={s.id}
           screening={s}
-          others={data.screenings.filter((x) => x.title.toLowerCase() === s.title.toLowerCase() && x.year === s.year).sort((a, b) => b.date.localeCompare(a.date))}
-          theaters={data.theaters}
+          others={pool.filter((x) => x.title.toLowerCase() === s.title.toLowerCase() && x.year === s.year).sort((a, b) => b.date.localeCompare(a.date))}
+          theaters={view.friendId ? friendMap?.all ?? data.theaters : data.theaters}
           onBack={() => go(from ?? { name: 'map' })}
-          onEdit={() => go({ name: 'edit', id: s.id })}
-          onOpenTheater={(id) => go({ name: 'theater', id })}
+          onEdit={view.friendId ? undefined : () => go({ name: 'edit', id: s.id })}
+          onOpenTheater={(id) => (view.friendId && from?.name === 'friend' ? go({ ...from, theaterId: id }) : go({ name: 'theater', id }))}
         />
-      ) : null
+      ) : view.friendId && !friendView ? <p className="sub">{t.friends.loading}</p> : null
       break
     }
     case 'stats':
@@ -237,6 +242,7 @@ export default function App() {
           state={friendView?.state ?? 'loading'}
           theaterId={v.theaterId ?? null}
           onPickTheater={(id) => setView({ ...v, theaterId: id ?? undefined })}
+          onOpenFilm={(id) => go({ name: 'film', id, friendId: v.id, from: v })}
           onBack={() => go({ name: 'friends' })}
           onRemove={() => { friends.remove(v.id); go({ name: 'friends' }) }}
         />
@@ -267,6 +273,7 @@ export default function App() {
                 setToast(t.toast.placedMany(ids.length, theaterName(theaterId)))
               }}
               onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
+              onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'data', focus: 'pile' } })}
             />
         </BackupView>
       )
@@ -294,11 +301,32 @@ export default function App() {
           <CinemaMap
             theaters={view.name === 'friend' ? friendMap?.theaters ?? listed : listed}
             counts={view.name === 'friend' ? friendMap?.counts ?? EMPTY_COUNTS : counts}
-            selectedId={view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'film' ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null}
+            selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'film' && !view.friendId ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null)}
             hoverId={view.name === 'map' ? hoverId : null}
-            onOpen={(id) => (view.name === 'friend' ? setView({ ...view, theaterId: id }) : go({ name: 'theater', id }))}
+            onOpen={(id) => {
+              if (view.name === 'friend') setView({ ...view, theaterId: id })
+              // on a phone the small map has no room for the card: it opens full screen
+              if (matchMedia('(max-width: 860px)').matches) setMapBig(true)
+              setMapPick(id)
+            }}
           />
-          <button type="button" className="map-toggle" onClick={() => setMapBig(!mapBig)} aria-expanded={mapBig}>
+          {mapPick && (() => {
+            const fv = view.name === 'friend' ? view : null
+            const th = (fv ? friendMap?.all : data.theaters)?.find((x) => x.id === mapPick)
+            if (!th) return null
+            const films = (fv ? friendView?.data?.screenings ?? [] : data.screenings).filter((x) => x.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
+            return (
+              <MapSheet
+                key={th.id}
+                theater={th}
+                films={films}
+                onClose={() => setMapPick(null)}
+                onOpenFilm={(id) => go(fv ? { name: 'film', id, friendId: fv.id, from: { ...fv, theaterId: th.id } } : { name: 'film', id, from: { name: 'theater', id: th.id } })}
+                onOpenTheater={fv ? undefined : () => go({ name: 'theater', id: th.id })}
+              />
+            )
+          })()}
+          <button type="button" className="map-toggle" onClick={() => { setMapBig(!mapBig); setMapPick(null) }} aria-expanded={mapBig}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={mapBig ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
             </svg>

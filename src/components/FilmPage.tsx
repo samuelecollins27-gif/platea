@@ -13,7 +13,8 @@ interface Props {
   others: Screening[]
   theaters: Theater[]
   onBack: () => void
-  onEdit: () => void
+  /** absent for a friend's film (read-only) */
+  onEdit?: () => void
   onOpenTheater: (id: string) => void
 }
 
@@ -72,7 +73,7 @@ export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpe
           </div>
         )
       })}
-      <button className="btn ghost" onClick={onEdit}>{t.film.edit}</button>
+      {onEdit && <button className="btn ghost" onClick={onEdit}>{t.film.edit}</button>}
     </div>
   )
 }

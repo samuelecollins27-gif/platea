@@ -3,6 +3,7 @@ import { CinemaOptions } from './CinemaOptions'
 import type { Screening, Theater } from '../types'
 import { ImportError, importDiary, readDiaryFile, type ImportReport } from '../lib/letterboxd'
 import { fmtDate, stars, useI18n } from '../i18n'
+import { Poster } from './Poster'
 
 interface Props {
   theaters: Theater[]
@@ -14,9 +15,10 @@ interface Props {
   onPatch: (id: string, patch: Partial<Screening>) => void
   onPlaceMany: (ids: string[], theaterId: string) => void
   onIgnore: (id: string) => void
+  onOpenFilm: (id: string) => void
 }
 
-export function ImportView({ theaters, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore }: Props) {
+export function ImportView({ theaters, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onOpenFilm }: Props) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
@@ -111,10 +113,13 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
         {unplaced.map((s) => (
           <div key={s.id} className={`pile-row${sel.has(s.id) ? ' on' : ''}`}>
             <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={t.import.selectAria(s.title)} />
-            <span className="pile-text">
-              <span className="pile-title">{s.title} <span className="year">{s.year}</span></span>
-              <span className="pile-meta">{fmtDate(s.date, t)}{s.rating ? ` · ${stars(s.rating, t)}` : ''}</span>
-            </span>
+            <button type="button" className="pile-text" onClick={() => onOpenFilm(s.id)}>
+              <Poster title={s.title} year={s.year} src={s.poster} className="pile-poster" />
+              <span className="pile-words">
+                <span className="pile-title">{s.title} <span className="year">{s.year}</span></span>
+                <span className="pile-meta">{fmtDate(s.date, t)}{s.rating ? ` · ${stars(s.rating, t)}` : ''}</span>
+              </span>
+            </button>
             <select className="pile-select" defaultValue="" aria-label={t.import.where} onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
               <option value="">{t.log.cinema}</option>
               <CinemaOptions theaters={sorted} />
