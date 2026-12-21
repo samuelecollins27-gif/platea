@@ -23,6 +23,8 @@ export interface Theater {
   userPhoto?: string
   /** an events venue, not a cinema that runs every day (hidden from lists unless you've been) */
   event?: boolean
+  /** listed even outside Brescia while ONLY_BRESCIA is on */
+  listed?: boolean
   /** hidden everywhere for now, even with films logged there (the films themselves stay) */
   hidden?: boolean
   /** the screens with their real names and seat counts, when known */
