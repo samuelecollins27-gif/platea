@@ -15,7 +15,6 @@ import { MapSheet } from './components/MapSheet'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
 import { sameFilm } from './lib/titleKey'
-import { FilmShowtimes } from './components/Programme'
 import { useSync } from './lib/sync'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
@@ -152,6 +151,7 @@ export default function App() {
           onEdit={(id) => go({ name: 'film', id, from: { name: 'theater', id: th.id } })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
           showtimes={showtimes}
+          onSeen={(p) => go({ name: 'log', theaterId: th.id, prefill: { title: p.title, date: p.date, poster: p.poster, format: formatFromVersion(p.version) } })}
           onOpenProgFilm={(title, day) => go({ name: 'progFilm', theaterId: th.id, title, day })}
         />
       ) : null
@@ -237,9 +237,7 @@ export default function App() {
           onBack={() => go({ name: 'theater', id: v.theaterId })}
           onOpenTheater={(id) => go({ name: 'theater', id })}
           onOpenVisit={(id) => go({ name: 'film', id, from: v })}
-        >
-          {f && <FilmShowtimes film={f} day={v.day} onSeen={(p) => go({ name: 'log', theaterId: v.theaterId, prefill: { title: p.title, date: p.date, poster: p.poster, format: formatFromVersion(p.version) } })} />}
-        </FilmPage>
+        />
       )
       break
     }
