@@ -90,11 +90,17 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     })
   }
 
+  const stubPoster = picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined
+  const today = todayISO()
+  const yesterday = todayISO(1)
+  // what the extra details hold, shown on the closed "Altri dettagli" button
+  const extras = [d.screen, d.seat, d.format !== 'Digital' ? t.formats[d.format] : '', d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : '', d.note ? t.log.note : ''].filter(Boolean)
+  const [more, setMore] = useState(extras.length > 0)
+
   return (
     <form className="stack log-form" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
-      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined, poster: picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
       <label className="field">{t.log.film}
         <FilmSearch
           value={d.title}
@@ -103,81 +109,23 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
           onPick={(f) => { setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year }); setPicked({ title: f.title, poster: f.poster }) }}
         />
       </label>
-      <div className="grid2">
-        <label className="field">{t.log.date}
-          <span className="date-fld">
-            <span className="fld date-show" aria-hidden="true">{fmtDate(d.date, t)}</span>
-            <input className="fld" type="date" value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* not supported */ } }} required />
-          </span>
-        </label>
-        <label className="field">{t.log.year}
-          <input className="fld" inputMode="numeric" value={d.year} onChange={(e) => set('year', e.target.value)} placeholder="2025" />
-        </label>
-      </div>
-      <div className="grid2">
-        <label className="field">{t.log.cinema}
-          <select className="fld" value={d.theaterId} onChange={(e) => set('theaterId', e.target.value)}>
-            {existing && <option value="">{t.log.notPlaced}</option>}
-            <CinemaOptions theaters={sorted} />
-          </select>
-        </label>
-        <label className="field">{t.log.seat}
-          <input className="fld" value={d.seat} onChange={(e) => set('seat', e.target.value)} placeholder="F7" />
-        </label>
-      </div>
-      {(screenOptions.length > 0 || theater?.screens !== 1) && (
-        <fieldset className="field">
-          <legend>{t.log.screen}</legend>
-          <div className="pills tight scroll">
-            {screenOptions.map((name) => (
-              <button type="button" key={name} className={`pill${d.screen === name ? ' on' : ''}`} aria-pressed={d.screen === name} onClick={() => set('screen', d.screen === name ? '' : name)}>{name}</button>
-            ))}
-            <input className="fld pill-input" value={screenOptions.includes(d.screen) ? '' : d.screen} onChange={(e) => set('screen', e.target.value)} placeholder={t.log.otherScreen} aria-label={t.log.otherScreen} />
-          </div>
-        </fieldset>
-      )}
-      {theater && (
-        <div className="seat-block">
-          <button type="button" className="chip-btn" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
-          {mapOpen && (
-            <>
-              <SeatMap
-                layout={layoutFor(theater, d.screen)}
-                plan={plan}
-                seat={d.seat}
-                onPick={editing && !plan ? undefined : (s) => set('seat', s)}
-                onLayout={editing && !plan ? (l) => onLayout(theater.id, theater.screens === 1 ? '' : layoutKey(d.screen), l) : undefined}
-              />
-              {!plan && editing && <p className="sub small">{t.seats.layoutHint}</p>}
-              {!plan && <button type="button" className="link" onClick={() => setEditing(!editing)}>{editing ? t.seats.doneLayout : t.seats.editLayout}</button>}
-            </>
-          )}
-        </div>
-      )}
+      <label className="field">{t.log.cinema}
+        <select className="fld" value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '' })}>
+          {existing && <option value="">{t.log.notPlaced}</option>}
+          <CinemaOptions theaters={sorted} />
+        </select>
+      </label>
       <fieldset className="field">
-        <legend>{t.log.format}</legend>
-        <div className="pills tight">
-          {PROJECTIONS.map((f) => (
-            <button type="button" key={f} className={`pill${d.format === f ? ' on' : ''}`} aria-pressed={d.format === f} onClick={() => set('format', f)}>{t.formats[f]}</button>
-          ))}
+        <legend>{t.log.date}</legend>
+        <div className="pills tight date-row">
+          <button type="button" className={`pill${d.date === today ? ' on' : ''}`} aria-pressed={d.date === today} onClick={() => set('date', today)}>{t.log.today}</button>
+          <button type="button" className={`pill${d.date === yesterday ? ' on' : ''}`} aria-pressed={d.date === yesterday} onClick={() => set('date', yesterday)}>{t.log.yesterday}</button>
+          <span className={`date-fld pill-date${d.date !== today && d.date !== yesterday ? ' on' : ''}`}>
+            <span className="fld date-show" aria-hidden="true">{d.date !== today && d.date !== yesterday ? fmtDate(d.date, t) : t.log.otherDay}</span>
+            <input className="fld" type="date" aria-label={t.log.date} value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* not supported */ } }} required />
+          </span>
         </div>
       </fieldset>
-      <div className="grid2">
-        <fieldset className="field">
-          <legend>{t.log.language}</legend>
-          <div className="pills tight">
-            <button type="button" className={`pill${!d.vo ? ' on' : ''}`} aria-pressed={!d.vo} onClick={() => set('vo', false)}>{t.log.dubbed}</button>
-            <button type="button" className={`pill${d.vo ? ' on' : ''}`} aria-pressed={d.vo} onClick={() => set('vo', true)}>VO</button>
-          </div>
-        </fieldset>
-        <fieldset className="field">
-          <legend>{t.log.where}</legend>
-          <div className="pills tight">
-            <button type="button" className={`pill${d.openAir ? ' on' : ''}`} aria-pressed={d.openAir} onClick={() => set('openAir', !d.openAir)}>{t.formats['Open air']}</button>
-            <button type="button" className={`pill${d.reRelease ? ' on' : ''}`} aria-pressed={d.reRelease} onClick={() => set('reRelease', !d.reRelease)}>{t.log.reRelease}</button>
-          </div>
-        </fieldset>
-      </div>
       <fieldset className="field">
         <legend>{t.log.rating} <span className="hint">{t.log.ratingHint}</span></legend>
         <div className="stars">
@@ -186,9 +134,74 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
           ))}
         </div>
       </fieldset>
-      <label className="field">{t.log.note}
-        <textarea className="fld" rows={2} value={d.note} onChange={(e) => set('note', e.target.value)} placeholder={t.log.notePlaceholder} />
-      </label>
+
+      <button type="button" className="more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+        <span>{t.log.more}</span>
+        <span className="more-sum">{!more && extras.length ? extras.join(' · ') : !more ? t.log.moreHint : ''}</span>
+        <span className="more-chev" aria-hidden="true">{more ? '−' : '+'}</span>
+      </button>
+      {more && (
+        <div className="stack more-box">
+          {(screenOptions.length > 0 || theater?.screens !== 1) && (
+            <fieldset className="field">
+              <legend>{t.log.screen}</legend>
+              <div className="pills tight scroll">
+                {screenOptions.map((name) => (
+                  <button type="button" key={name} className={`pill${d.screen === name ? ' on' : ''}`} aria-pressed={d.screen === name} onClick={() => set('screen', d.screen === name ? '' : name)}>{name}</button>
+                ))}
+                <input className="fld pill-input" value={screenOptions.includes(d.screen) ? '' : d.screen} onChange={(e) => set('screen', e.target.value)} placeholder={t.log.otherScreen} aria-label={t.log.otherScreen} />
+              </div>
+            </fieldset>
+          )}
+          <div className="grid2">
+            <label className="field">{t.log.seat}
+              <input className="fld" value={d.seat} onChange={(e) => set('seat', e.target.value)} placeholder="F7" />
+            </label>
+            <label className="field">{t.log.year}
+              <input className="fld" inputMode="numeric" value={d.year} onChange={(e) => set('year', e.target.value)} placeholder="2025" />
+            </label>
+          </div>
+          {theater && (
+            <div className="seat-block">
+              <button type="button" className="chip-btn" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
+              {mapOpen && (
+                <>
+                  <SeatMap
+                    layout={layoutFor(theater, d.screen)}
+                    plan={plan}
+                    seat={d.seat}
+                    onPick={editing && !plan ? undefined : (s) => set('seat', s)}
+                    onLayout={editing && !plan ? (l) => onLayout(theater.id, theater.screens === 1 ? '' : layoutKey(d.screen), l) : undefined}
+                  />
+                  {!plan && editing && <p className="sub small">{t.seats.layoutHint}</p>}
+                  {!plan && <button type="button" className="link" onClick={() => setEditing(!editing)}>{editing ? t.seats.doneLayout : t.seats.editLayout}</button>}
+                </>
+              )}
+            </div>
+          )}
+          <fieldset className="field">
+            <legend>{t.log.format}</legend>
+            <div className="pills tight">
+              {PROJECTIONS.map((f) => (
+                <button type="button" key={f} className={`pill${d.format === f ? ' on' : ''}`} aria-pressed={d.format === f} onClick={() => set('format', f)}>{t.formats[f]}</button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="field">
+            <legend>{t.log.where}</legend>
+            <div className="pills tight">
+              <button type="button" className={`pill${d.vo ? ' on' : ''}`} aria-pressed={d.vo} onClick={() => set('vo', !d.vo)}>{t.log.vo}</button>
+              <button type="button" className={`pill${d.openAir ? ' on' : ''}`} aria-pressed={d.openAir} onClick={() => set('openAir', !d.openAir)}>{t.formats['Open air']}</button>
+              <button type="button" className={`pill${d.reRelease ? ' on' : ''}`} aria-pressed={d.reRelease} onClick={() => set('reRelease', !d.reRelease)}>{t.log.reRelease}</button>
+            </div>
+          </fieldset>
+          <label className="field">{t.log.note}
+            <textarea className="fld" rows={2} value={d.note} onChange={(e) => set('note', e.target.value)} placeholder={t.log.notePlaceholder} />
+          </label>
+        </div>
+      )}
+
+      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
       {error && <div className="banner error">{error}</div>}
       <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
       {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}

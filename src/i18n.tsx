@@ -94,6 +94,8 @@ const it = {
     pinAria: (name: string, n: number) => `${name}, ${n} film`,
     groupLabel: (n: number) => `${n} cinema`,
     groupAria: (n: number, names: string) => `${n} cinema vicini: ${names}. Ingrandisci`,
+    expand: 'Apri la mappa',
+    close: 'Chiudi',
   },
   theater: {
     back: '‹ Tutti i cinema',
@@ -180,6 +182,12 @@ const it = {
     save: 'Strappa il biglietto e salva',
     saveEdit: 'Salva le modifiche',
     delete: 'Elimina questa visione',
+    today: 'Oggi',
+    yesterday: 'Ieri',
+    otherDay: 'Altro giorno…',
+    more: 'Altri dettagli',
+    moreHint: 'sala, posto, proiezione, nota',
+    vo: 'Versione originale',
   },
   stats: {
     title: 'Il tuo anno al buio',
@@ -321,6 +329,8 @@ const en: Dict = {
     pinAria: (name, n) => `${name}, ${n} ${n === 1 ? 'film' : 'films'}`,
     groupLabel: (n) => `${n} cinemas`,
     groupAria: (n, names) => `${n} cinemas close together: ${names}. Zoom in`,
+    expand: 'Open map',
+    close: 'Close',
   },
   theater: {
     back: '‹ All cinemas',
@@ -407,6 +417,12 @@ const en: Dict = {
     save: 'Tear the stub, save it',
     saveEdit: 'Save changes',
     delete: 'Delete this screening',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    otherDay: 'Other day…',
+    more: 'More details',
+    moreHint: 'screen, seat, projection, note',
+    vo: 'Original version',
   },
   stats: {
     title: 'Your year in the dark',
