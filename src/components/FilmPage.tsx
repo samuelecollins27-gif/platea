@@ -8,7 +8,10 @@ import { SeatMap } from './SeatMap'
 import { layoutFor, parseSeat, planFor } from '../lib/seats'
 
 interface Props {
-  screening: Screening
+  /** the screening this page opened from; absent for a film from a cinema's programme */
+  screening?: Screening
+  /** title, year and poster when there is no screening (a film on the programme) */
+  film?: { title: string; year?: number; poster?: string }
   /** every time you saw this film at the cinema */
   others: Screening[]
   theaters: Theater[]
@@ -16,11 +19,17 @@ interface Props {
   /** absent for a friend's film (read-only) */
   onEdit?: () => void
   onOpenTheater: (id: string) => void
+  /** tapping one of your screenings opens it */
+  onOpenVisit?: (id: string) => void
+  /** extra blocks under the plot (showtimes, log button) */
+  children?: React.ReactNode
 }
 
 /** A film's page: poster, plot and credits from Wikipedia, and your screenings of it. */
-export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpenTheater }: Props) {
+export function FilmPage({ screening, film, others, theaters, onBack, onEdit, onOpenTheater, onOpenVisit, children }: Props) {
   const { t } = useI18n()
+  const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
+    screening ?? { title: film?.title ?? '', year: film?.year ?? others[0]?.year, poster: film?.poster ?? others[0]?.poster, theaterId: null, letterboxdUri: others[0]?.letterboxdUri }
   const { info, loading } = useFilmInfo(s.title, s.year)
   const theater = (id: string | null) => theaters.find((x) => x.id === id)
   const facts = [s.year, info?.runtime ? `${info.runtime}′` : null, info?.countries.join(', ') || null].filter(Boolean).join(' · ')
@@ -45,6 +54,7 @@ export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpe
           {info?.wikiUrl && <a href={info.wikiUrl} target="_blank" rel="noreferrer">Wikipedia</a>}
         </div>
       </div>
+      {children}
       {parseSeat(s.seat) && (() => {
         const layout = layoutFor(theater(s.theaterId), s.screen)
         const plan = planFor(s.theaterId, s.screen)
@@ -56,11 +66,13 @@ export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpe
           </section>
         )
       })()}
-      <h2 className="label">{others.length > 1 ? t.film.seenTimes(others.length) : t.film.yourScreening}</h2>
+      {others.length > 0 && <h2 className="label">{others.length > 1 ? t.film.seenTimes(others.length) : t.film.yourScreening}</h2>}
       {others.map((o) => {
         const th = theater(o.theaterId)
         return (
-          <div key={o.id} className={`card visit${o.id === s.id ? ' on' : ''}`}>
+          <div key={o.id} className={`card visit${o.id === s.id ? ' on' : ''}${onOpenVisit ? ' tappable' : ''}`} role={onOpenVisit ? 'button' : undefined} tabIndex={onOpenVisit ? 0 : undefined}
+            onClick={onOpenVisit ? (e) => { if (!(e.target as HTMLElement).closest('button')) onOpenVisit(o.id) } : undefined}
+            onKeyDown={onOpenVisit ? (e) => { if (e.key === 'Enter') onOpenVisit(o.id) } : undefined}>
             <div className="visit-top">
               <b>{fmtDate(o.date, t)}</b>
               <span className="stub-stars amber">{stars(o.rating, t)}</span>
