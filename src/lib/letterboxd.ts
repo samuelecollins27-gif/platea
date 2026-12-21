@@ -1,4 +1,4 @@
-import { RE_RELEASE_TAGS, VO_TAGS, formatParts, projectionsFromTags } from './format'
+import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, projectionsFromTags } from './format'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
 import type { Screening, Theater } from '../types'
@@ -180,6 +180,13 @@ export function importDiary(
         if (!prev && theaterId && old.source === 'letterboxd' && old.theaterId !== theaterId) { patch.theaterId = theaterId; patch.tags = tags }
         if (tags.some((t) => VO_TAGS.test(t)) && !formatParts(old).vo) patch.vo = true
         if (tags.some((t) => RE_RELEASE_TAGS.test(t)) && !old.reRelease) patch.reRelease = true
+        // tags added on Letterboxd since the last import (e.g. "3d"): keep them, and add any new projection
+        const added = tags.filter((t) => !(patch.tags ?? old.tags ?? []).includes(t))
+        if (added.length && old.tags?.length && !patch.tags) patch.tags = [...old.tags, ...added]
+        const had = formatParts(old).projections
+        const extra = projectionsFromTags(tags).filter((f) => !had.includes(f))
+        if (extra.length && old.projections) { patch.projections = PROJECTION_ORDER.filter((f) => had.includes(f) || extra.includes(f)); patch.format = patch.projections[0] }
+        if ((tags.includes('open-air') || tags.includes('arena')) && !formatParts(old).openAir) patch.openAir = true
         if (Object.keys(patch).length) updates.push({ id: old.id, patch })
       }
       continue
