@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useI18n, type Lang } from '../i18n'
 
 /**
- * Film facts for the film page, from Wikipedia and Wikidata: plot summary (Italian when the
- * film has an Italian article), director, running time, countries, poster. Cached on the device.
+ * Film facts for the film page, from Wikipedia and Wikidata: plot summary (in the app's language when
+ * Wikipedia has it), director, running time, countries, poster. Cached on the device.
  */
 export interface FilmInfo {
   title: string
@@ -14,7 +15,7 @@ export interface FilmInfo {
   wikiUrl?: string
 }
 
-const KEY = 'platea:filminfo:v1'
+const KEY = 'platea:filminfo:v2'
 const cacheGet = (k: string): FilmInfo | null | undefined => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}')[k] } catch { return undefined } }
 const cacheSet = (k: string, v: FilmInfo | null) => {
   try { const all = JSON.parse(localStorage.getItem(KEY) ?? '{}'); all[k] = v; localStorage.setItem(KEY, JSON.stringify(all)) } catch { /* storage full */ }
@@ -28,57 +29,88 @@ const WD = (params: Record<string, string>) =>
 const BAD = /^(list of|lista di)|\((soundtrack|novel|album|romanzo|colonna sonora|franchise|serie)/i
 
 type Claim = { mainsnak?: { datavalue?: { value: unknown } } }
+type Entity = { claims?: Record<string, Claim[]>; sitelinks?: Record<string, { title: string }> }
 const ids = (claims: Claim[] | undefined) => (claims ?? []).map((c) => (c.mainsnak?.datavalue?.value as { id?: string })?.id).filter((x): x is string => !!x)
 
-async function lookup(title: string, year?: number): Promise<FilmInfo | null> {
-  // 1. find the film's article on English Wikipedia (best coverage), and its Wikidata item
-  const q = await W('en', { action: 'query', generator: 'search', gsrlimit: '3', gsrsearch: `${title} ${year ?? ''} film`, prop: 'pageimages|pageprops', ppprop: 'wikibase_item', pilicense: 'any', piprop: 'thumbnail', pithumbsize: '500' })
-  const pages = Object.values(q.query?.pages ?? {}) as { index: number; title: string; thumbnail?: { source: string }; pageprops?: { wikibase_item?: string } }[]
-  const page = pages.sort((a, b) => a.index - b.index).find((p) => !BAD.test(p.title))
-  if (!page?.pageprops?.wikibase_item) return null
-  const qid = page.pageprops.wikibase_item
-  // 2. facts from Wikidata
-  const e = (await WD({ action: 'wbgetentities', ids: qid, props: 'claims|sitelinks', sitefilter: 'itwiki|enwiki' })).entities?.[qid]
-  const claims = e?.claims ?? {}
+/** Wikidata classes that mean "this item is a film" (film, feature, animated, TV, short, documentary, 3D…). */
+const FILM_CLASSES = new Set(['Q11424', 'Q24869', 'Q202866', 'Q506240', 'Q24862', 'Q93204', 'Q226730', 'Q229390', 'Q20650540', 'Q17517379', 'Q130232', 'Q1054574', 'Q7510990'])
+const years = (e: Entity) => (e.claims?.P577 ?? []).map((c) => Number(String((c.mainsnak?.datavalue?.value as { time?: string })?.time ?? '').slice(1, 5))).filter((n) => n > 1800)
+
+/** Only accept an item that is really a film, and (when we know it) from about the right year. */
+export function isFilm(e: Entity | undefined, year?: number): boolean {
+  if (!e?.claims) return false
+  const film = ids(e.claims.P31).some((c) => FILM_CLASSES.has(c)) || (e.claims.P57?.length ?? 0) > 0
+  if (!film) return false
+  const ys = years(e)
+  return !year || !ys.length || ys.some((y) => Math.abs(y - year) <= 1)
+}
+
+type Hit = { qid: string; thumb?: string }
+async function search(lang: string, q: string): Promise<Hit[]> {
+  const r = await W(lang, { action: 'query', generator: 'search', gsrlimit: '5', gsrsearch: q, prop: 'pageimages|pageprops', ppprop: 'wikibase_item', pilicense: 'any', piprop: 'thumbnail', pithumbsize: '500' })
+  const pages = Object.values(r.query?.pages ?? {}) as { index: number; title: string; thumbnail?: { source: string }; pageprops?: { wikibase_item?: string } }[]
+  return pages.sort((a, b) => a.index - b.index).filter((p) => !BAD.test(p.title) && p.pageprops?.wikibase_item).map((p) => ({ qid: p.pageprops!.wikibase_item!, thumb: p.thumbnail?.source }))
+}
+
+async function lookup(title: string, year: number | undefined, uiLang: Lang): Promise<FilmInfo | null> {
+  // 1. candidate articles: English and Italian Wikipedia, full title and the part before a subtitle
+  const short = title.split(/\s[-–:]\s|:\s/)[0].trim()
+  const queries = [...new Set([title, short])].map((x) => `${x} ${year ?? ''} film`.replace(/\s+/g, ' '))
+  const lists = await Promise.all(queries.flatMap((q) => [search('en', q), search('it', q)]).map((p) => p.catch(() => [] as Hit[])))
+  const hits = new Map<string, Hit>()
+  for (const h of lists.flat()) hits.set(h.qid, { qid: h.qid, thumb: hits.get(h.qid)?.thumb ?? h.thumb })
+  if (!hits.size) return null
+  // 2. keep the first candidate that Wikidata says is a film from that year (never a random article)
+  const order = [...hits.keys()].slice(0, 20)
+  const ents = ((await WD({ action: 'wbgetentities', ids: order.join('|'), props: 'claims|sitelinks', sitefilter: 'itwiki|enwiki' })).entities ?? {}) as Record<string, Entity>
+  const qid = order.find((q) => isFilm(ents[q], year))
+  if (!qid) return null
+  const e = ents[qid]
+  const claims = e.claims ?? {}
   const directorIds = ids(claims.P57).slice(0, 3)
   const countryIds = ids(claims.P495).slice(0, 3)
   const durations = (claims.P2047 ?? []).map((c: Claim) => Number((c.mainsnak?.datavalue?.value as { amount?: string })?.amount)).filter((n: number) => n > 0)
+  const other: Lang = uiLang === 'it' ? 'en' : 'it'
   let directors: string[] = [], countries: string[] = []
   if (directorIds.length || countryIds.length) {
-    const labels = (await WD({ action: 'wbgetentities', ids: [...directorIds, ...countryIds].join('|'), props: 'labels', languages: 'it|en' })).entities ?? {}
-    const label = (id: string) => labels[id]?.labels?.it?.value ?? labels[id]?.labels?.en?.value
+    const labels = (await WD({ action: 'wbgetentities', ids: [...directorIds, ...countryIds].join('|'), props: 'labels', languages: `${uiLang}|${other}` })).entities ?? {}
+    const label = (id: string) => labels[id]?.labels?.[uiLang]?.value ?? labels[id]?.labels?.[other]?.value
     directors = directorIds.map(label).filter(Boolean)
     countries = countryIds.map(label).filter(Boolean)
   }
-  // 3. summary: Italian article if there is one, else English
-  const it = e?.sitelinks?.itwiki?.title as string | undefined
-  const lang = it ? 'it' : 'en'
-  const art = it ?? page.title
-  const ex = await W(lang, { action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '4', titles: art, redirects: '1' })
-  const summary = (Object.values(ex.query?.pages ?? {})[0] as { extract?: string } | undefined)?.extract?.trim()
+  // 3. summary in the app's language, else the other one
+  const mine = e.sitelinks?.[`${uiLang}wiki`]?.title
+  const lang = mine ? uiLang : other
+  const art = mine ?? e.sitelinks?.[`${other}wiki`]?.title
+  let summary: string | undefined
+  if (art) {
+    const ex = await W(lang, { action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '4', titles: art, redirects: '1' })
+    summary = (Object.values(ex.query?.pages ?? {})[0] as { extract?: string } | undefined)?.extract?.trim()
+  }
   return {
-    title: art,
+    title: art ?? title,
     summary: summary || undefined,
     directors,
     runtime: durations[0] ? Math.round(durations[0]) : undefined,
     countries,
-    poster: page.thumbnail?.source,
-    wikiUrl: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(art.replace(/ /g, '_'))}`,
+    poster: hits.get(qid)?.thumb,
+    wikiUrl: art ? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(art.replace(/ /g, '_'))}` : undefined,
   }
 }
 
 export function useFilmInfo(title: string, year?: number): { info: FilmInfo | null; loading: boolean } {
-  const k = `${title.toLowerCase()}|${year ?? ''}`
+  const { lang } = useI18n()
+  const k = `${lang}|${title.toLowerCase()}|${year ?? ''}`
   const cached = cacheGet(k)
   const [state, setState] = useState<{ k: string; info: FilmInfo | null } | null>(null)
   useEffect(() => {
     if (cached !== undefined) return
     let alive = true
-    lookup(title, year)
+    lookup(title, year, lang)
       .then((info) => { cacheSet(k, info); if (alive) setState({ k, info }) })
       .catch(() => { if (alive) setState({ k, info: null }) })
     return () => { alive = false }
-  }, [k, title, year, cached])
+  }, [k, title, year, lang, cached])
   if (cached !== undefined) return { info: cached, loading: false }
   return state?.k === k ? { info: state.info, loading: false } : { info: null, loading: true }
 }
