@@ -64,9 +64,9 @@ export function placeSeat(seat: string | undefined, layout: Layout, plan: Plan |
 }
 
 /**
- * How the screen looks from a seat, for SeatView: its width as a share of the view (it fills
- * more of it up close) and how far it turns away when you sit off-centre (yaw, degrees), plus how far back you sat (0 front … 1 back) and
- * where you sit across the row (-1 far left … 1 far right).
+ * How the screen looks from a seat, for SeatView: its size, 0.42 (far) … 1 (biggest that fits
+ * the view, up close), how far it turns away when you sit off-centre (yaw, degrees), how far
+ * back you sat (0 front … 1 back) and where you sit across the row (-1 far left … 1 far right).
  */
 export function viewFromSeat(row: number, seat: number, layout: Layout) {
   const depth = 4 + row * 0.9 // metres from the screen
@@ -74,7 +74,7 @@ export function viewFromSeat(row: number, seat: number, layout: Layout) {
   const across = (seat - (layout.seats + 1) / 2) / half // -1 … 1
   const W = Math.max(7, layout.seats * 0.5) // screen width, metres
   const angle = (2 * Math.atan(W / 2 / depth) * 180) / Math.PI // degrees it spans
-  const width = Math.max(30, Math.min(86, angle * 0.75))
+  const width = Math.max(0.42, Math.min(1, angle / 110))
   const off = across * W * 0.45 // metres off the screen's centre line
   const yaw = Math.max(-22, Math.min(22, (Math.atan2(off, depth) * 180) / Math.PI))
   return { width, yaw, across, back: layout.rows > 1 ? row / (layout.rows - 1) : 0 }
