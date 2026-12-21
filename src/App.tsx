@@ -44,6 +44,14 @@ export default function App() {
   const { t } = useI18n()
   const [view, setView] = useState<View>({ name: 'map' })
   const [toast, setToast] = useState('')
+  // the map opens full screen from its corner button; Esc or the close button folds it back
+  const [mapBig, setMapBig] = useState(false)
+  useEffect(() => {
+    if (!mapBig) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMapBig(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mapBig])
   // a toast fades by itself after a few seconds; a tap closes it sooner
   useEffect(() => {
     if (!toast) return
@@ -73,7 +81,7 @@ export default function App() {
   }, [data.screenings, data.theaters, dispatch])
 
   // the old "Importa" tab now lives inside "Dati": any leftover reference lands on its "Da collocare" section
-  const go = (to: View | { name: 'import' }) => { const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to; setView(v); setToast(''); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
+  const go = (to: View | { name: 'import' }) => { const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to; setView(v); setToast(''); setMapBig(false); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -269,7 +277,7 @@ export default function App() {
   const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name
 
   return (
-    <div className={`app${mapOnPhone ? ' with-map' : ''}`}>
+    <div className={`app${mapOnPhone ? ' with-map' : ''}${mapBig ? ' map-big' : ''}`}>
       <header className="top">
         <div className="brand"><span className="logo">Platea</span></div>
         <nav className="tabs" aria-label="Sections">
@@ -290,6 +298,12 @@ export default function App() {
             hoverId={view.name === 'map' ? hoverId : null}
             onOpen={(id) => (view.name === 'friend' ? setView({ ...view, theaterId: id }) : go({ name: 'theater', id }))}
           />
+          <button type="button" className="map-toggle" onClick={() => setMapBig(!mapBig)} aria-expanded={mapBig}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={mapBig ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
+            </svg>
+            <span>{mapBig ? t.map.close : t.map.expand}</span>
+          </button>
         </section>
         <main className="panel">
           {toast && <button type="button" className="toast" role="status" onClick={() => setToast('')}>{toast}</button>}
