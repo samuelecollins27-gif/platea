@@ -4,7 +4,8 @@ import { fmtDate, fmtDecimal, useI18n } from '../i18n'
 import { compressPhoto } from '../lib/photo'
 import { Stub } from './Stub'
 import { Hero } from './Hero'
-import { Programme } from './Programme'
+import { Programme, type SeenPick } from './Programme'
+import { sameFilm } from '../lib/titleKey'
 import type { Showtimes } from '../lib/showtimes'
 
 interface Props {
@@ -15,10 +16,11 @@ interface Props {
   onEdit: (id: string) => void
   onLogHere: () => void
   showtimes: Showtimes | null
+  onSeen: (p: SeenPick) => void
   onOpenProgFilm: (title: string, day: string) => void
 }
 
-export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit, onLogHere, showtimes, onOpenProgFilm }: Props) {
+export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit, onLogHere, showtimes, onSeen, onOpenProgFilm }: Props) {
   const { t } = useI18n()
   const list = screenings.filter((s) => s.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
   const rated = list.filter((s) => s.rating)
@@ -67,7 +69,8 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit,
       <div className="actions single">
         <button className="btn" onClick={onLogHere}>{t.theater.logHere}</button>
       </div>
-      {prog && prog.films.length > 0 && <Programme films={prog.films} url={prog.url} seenTitles={seenTitles} onOpenFilm={onOpenProgFilm} />}
+      {prog && prog.films.length > 0 && <Programme films={prog.films} url={prog.url} seenTitles={seenTitles} onSeen={onSeen} onOpenFilm={onOpenProgFilm}
+        onOpenLog={(title) => { const mine = [...screenings].filter((s) => sameFilm(s.title, title)).sort((a, b) => b.date.localeCompare(a.date)); const here = mine.find((s) => s.theaterId === th.id) ?? mine[0]; if (here) onEdit(here.id) }} />}
       {!(prog && prog.films.length > 0) && th.programmeUrl && (
         <a className="btn ghost" href={th.programmeUrl} target="_blank" rel="noreferrer">{t.prog.onSite} ↗</a>
       )}
