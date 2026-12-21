@@ -1,5 +1,5 @@
 import type { Screening, Theater } from '../types'
-import { formatLabels } from './format'
+import { formatParts } from './format'
 
 export interface YearStats {
   films: number
@@ -27,7 +27,7 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
   for (const s of list) {
     const m = Number(s.date.slice(5, 7)) - 1
     if (m >= 0 && m < 12) months[m]++
-    for (const f of formatLabels(s)) formats.set(f, (formats.get(f) ?? 0) + 1)
+    for (const f of statFormats(s)) formats.set(f, (formats.get(f) ?? 0) + 1)
     perTheater.set(s.theaterId!, (perTheater.get(s.theaterId!) ?? 0) + 1)
     if (s.rating) { rSum += s.rating; rN++ }
   }
@@ -46,4 +46,10 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
     home,
     areas,
   }
+}
+
+/** Every screening counts under its projection (digital too when it was also in VO), plus VO and open air. */
+function statFormats(s: Screening): string[] {
+  const p = formatParts(s)
+  return [p.projection, ...(p.vo ? ['VO'] : []), ...(p.openAir ? ['Open air'] : [])]
 }
