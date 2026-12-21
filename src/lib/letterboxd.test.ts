@@ -126,3 +126,15 @@ describe('bare cinema name tags', () => {
     expect(r.notCinema).toBe(1)
   })
 })
+
+describe('tags added on Letterboxd after the import', () => {
+  it('keeps new tags and adds new projections without a second copy', () => {
+    const first = importDiary('Name,Year,Tags,Watched Date\nY,2025,"📽️ oz, imax",2026-01-02', 'd.csv', BRESCIA_THEATERS, [], id).kept
+    const again = importDiary('Name,Year,Tags,Watched Date\nY,2025,"📽️ oz, imax, 3d",2026-01-02', 'd.csv', BRESCIA_THEATERS, first, id)
+    expect(again.kept).toHaveLength(0)
+    expect(again.updates[0].patch.tags).toContain('3d')
+    const edited = [{ ...first[0], projections: ['IMAX' as const] }]
+    const third = importDiary('Name,Year,Tags,Watched Date\nY,2025,"📽️ oz, imax, 3d",2026-01-02', 'd.csv', BRESCIA_THEATERS, edited, id)
+    expect(third.updates[0].patch).toMatchObject({ projections: ['IMAX', '3D'], format: 'IMAX' })
+  })
+})
