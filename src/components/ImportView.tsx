@@ -24,25 +24,12 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [dragging, setDragging] = useState(false)
-  const [copied, setCopied] = useState('')
   const allUnplaced = screenings.filter((s) => !s.theaterId).sort((a, b) => b.date.localeCompare(a.date))
   const q = query.trim().toLowerCase()
   const unplaced = q ? allUnplaced.filter((s) => s.title.toLowerCase().includes(q) || String(s.year ?? '').includes(q)) : allUnplaced
   const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
   const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
-
-  function copy(tag: string) {
-    navigator.clipboard?.writeText(tag).then(() => {
-      setCopied(tag)
-      window.setTimeout(() => setCopied((c) => (c === tag ? '' : c)), 1200)
-    }, () => {})
-  }
-  const Tag = ({ tag }: { tag: string }) => (
-    <button type="button" className={`tag-badge${copied === tag ? ' copied' : ''}`} onClick={() => copy(tag)} title={t.import.copyHint}>
-      {copied === tag ? t.import.copiedShort : tag}
-    </button>
-  )
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -74,11 +61,6 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
       <div>
         <h2 className="section-title">{t.import.title}</h2>
         <p className="sub">{t.import.howTo}</p>
-        <p className="sub">{t.import.ruleKeep}</p>
-        <div className="tag-pair"><Tag tag="📽️" /><Tag tag="cinema" /></div>
-        <p className="sub">{t.import.rulePlace}</p>
-        <div className="tag-pair"><Tag tag="eden" /><Tag tag="📽️ eden" /><Tag tag="cinema-eden" /></div>
-        <p className="copy-hint" aria-live="polite">{copied ? t.import.copied(copied) : t.import.copyHint}</p>
       </div>
       <label
         className={`drop${dragging ? ' over' : ''}`}
@@ -109,13 +91,6 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
           )}
         </div>
       )}
-      <details className="card">
-        <summary>{t.import.tagsTitle}</summary>
-        <div className="mono taglist">
-          {sorted.filter((x) => !x.id.startsWith('lo-')).map((x) => <div key={x.id} className="tag-line"><Tag tag={`📽️ ${x.id}`} /> <span>{x.name}</span></div>)}
-          <div>{t.import.formatTags}</div>
-        </div>
-      </details>
     </section>
     <section className={`stack${allUnplaced.length ? '' : ' quiet'}`} id="pile">
       {allUnplaced.length === 0 ? <p className="sub small">{t.import.pileEmpty}</p> : <h2 className="section-title">{t.import.pile(allUnplaced.length)}</h2>}
