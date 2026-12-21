@@ -35,7 +35,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   .app { height: auto; min-height: 100dvh; }
   .top { position: sticky; top: 0; height: calc(54px + env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
   .tag { display: none; }
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: #0f0c0a; border-top: 1px solid var(--line); }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; height: calc(66px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: #0f0c0a; border-top: 1px solid var(--line); }
   .tabs button { flex-direction: column; justify-content: center; gap: 3px; font-size: 12px; padding: 0; border-radius: 0; }
   .tabs button.on, .tabs button:hover { background: none; }
   .body { flex-direction: column; }
@@ -495,3 +495,9 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
   .day, .prog-main, .poster-btn, .tabs button { transition: none; }
   .day:active, .prog-main:active, .poster-btn:active, .tabs button:active { transform: none; }
 }
+
+/* Friends */
+.friend-me { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 18px; }
+.friend-me b { color: var(--amber); }
+.friend-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.friend-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #2b2117; color: var(--amber); font-weight: 700; }

@@ -9,7 +9,7 @@ import { mergeData, validate, type Action } from './store'
  * One row per person in the "diaries" table; each sync pulls the cloud copy, merges it with
  * this device's copy (newest version of each film wins), saves the result on both sides.
  */
-const client: SupabaseClient | null = SUPABASE_URL && SUPABASE_KEY
+export const client: SupabaseClient | null = SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'platea:auth' } })
   : null
 
@@ -110,6 +110,6 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     await client?.auth.signOut()
     setStatus('signedOut')
   }
-  return { enabled: !!client, email, status, lastSync, error, signIn, signOut, syncNow }
+  return { enabled: !!client, email, userId, status, lastSync, error, signIn, signOut, syncNow }
 }
 export type Sync = ReturnType<typeof useSync>
