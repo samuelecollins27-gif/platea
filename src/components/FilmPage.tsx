@@ -50,7 +50,7 @@ export function FilmPage({ screening: s, others, theaters, onBack, onEdit, onOpe
         return (
           <section className="stack tight">
             <h2 className="label">{t.seats.title}</h2>
-            <SeatView seat={s.seat!} layout={layout} plan={plan} poster={s.poster ?? info?.poster} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
+            <SeatView seat={s.seat!} layout={layout} plan={plan} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
             <SeatMap layout={layout} plan={plan} seat={s.seat} />
           </section>
         )
