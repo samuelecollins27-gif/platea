@@ -13,7 +13,9 @@ import { FriendsView } from './components/FriendsView'
 import { FriendPage } from './components/FriendPage'
 import { MapSheet } from './components/MapSheet'
 import { useFriends, loadFriendDiary } from './lib/friends'
-import { useShowtimes, formatFromVersion } from './lib/showtimes'
+import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
+import { sameFilm } from './lib/titleKey'
+import { FilmShowtimes } from './components/Programme'
 import { useSync } from './lib/sync'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
@@ -26,6 +28,8 @@ type View =
   | { name: 'edit'; id: string }
   /** friendId: a film from a friend's diary (read-only) */
   | { name: 'film'; id: string; from?: View; friendId?: string }
+  /** a film on a cinema's programme (title as the cinema writes it) */
+  | { name: 'progFilm'; theaterId: string; title: string; day: string }
   | { name: 'stats' }
   | { name: 'data'; focus?: 'pile' }
   | { name: 'friends' }
@@ -115,7 +119,7 @@ export default function App() {
     for (const s of d.screenings) if (s.theaterId) counts.set(s.theaterId, (counts.get(s.theaterId) ?? 0) + 1)
     return { all, theaters: all.filter((x) => isListed(x, used.has(x.id))), counts }
   }, [friendView?.data, data.theaters])
-  const activeTab = view.name === 'friend' ? 'friends' : view.name === 'theater' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'data' ? view.from.name : 'map') : view.name
+  const activeTab = view.name === 'friend' ? 'friends' : view.name === 'theater' || view.name === 'progFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'data' ? view.from.name : 'map') : view.name
 
   // cinema card under the pointer in the list, echoed on its map pin
   const [hoverId, setHoverId] = useState<string | null>(null)
@@ -148,7 +152,7 @@ export default function App() {
           onEdit={(id) => go({ name: 'film', id, from: { name: 'theater', id: th.id } })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
           showtimes={showtimes}
-          onSeen={(p) => go({ name: 'log', theaterId: th.id, prefill: { title: p.title, date: p.date, poster: p.poster, format: formatFromVersion(p.version) } })}
+          onOpenProgFilm={(title, day) => go({ name: 'progFilm', theaterId: th.id, title, day })}
         />
       ) : null
       break
@@ -219,6 +223,26 @@ export default function App() {
       ) : view.friendId && !friendView ? <p className="sub">{t.friends.loading}</p> : null
       break
     }
+    case 'progFilm': {
+      const v = view
+      const f = showtimes?.cinemas[v.theaterId]?.films.find((x) => x.title === v.title)
+      const title = niceTitle(v.title)
+      const mine = data.screenings.filter((x) => sameFilm(x.title, v.title)).sort((a, b) => b.date.localeCompare(a.date))
+      screen = (
+        <FilmPage
+          key={`${v.theaterId}-${v.title}`}
+          film={{ title: mine[0]?.title ?? title, year: mine[0]?.year, poster: mine[0]?.poster ?? f?.poster }}
+          others={mine}
+          theaters={data.theaters}
+          onBack={() => go({ name: 'theater', id: v.theaterId })}
+          onOpenTheater={(id) => go({ name: 'theater', id })}
+          onOpenVisit={(id) => go({ name: 'film', id, from: v })}
+        >
+          {f && <FilmShowtimes film={f} day={v.day} onSeen={(p) => go({ name: 'log', theaterId: v.theaterId, prefill: { title: p.title, date: p.date, poster: p.poster, format: formatFromVersion(p.version) } })} />}
+        </FilmPage>
+      )
+      break
+    }
     case 'stats':
       screen = <StatsView screenings={data.screenings} theaters={data.theaters} onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'stats' } })} />
       break
@@ -281,7 +305,7 @@ export default function App() {
   }
 
   const mapOnPhone = view.name === 'map' || view.name === 'friend'
-  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name
+  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'progFilm' ? `prog-${view.theaterId}-${view.title}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name
 
   return (
     <div className={`app${mapOnPhone ? ' with-map' : ''}${mapBig ? ' map-big' : ''}`}>
@@ -301,7 +325,7 @@ export default function App() {
           <CinemaMap
             theaters={view.name === 'friend' ? friendMap?.theaters ?? listed : listed}
             counts={view.name === 'friend' ? friendMap?.counts ?? EMPTY_COUNTS : counts}
-            selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'film' && !view.friendId ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null)}
+            selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'progFilm' ? view.theaterId : view.name === 'film' && !view.friendId ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null)}
             hoverId={view.name === 'map' ? hoverId : null}
             onOpen={(id) => {
               if (view.name === 'friend') setView({ ...view, theaterId: id })
