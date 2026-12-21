@@ -64,34 +64,18 @@ export function placeSeat(seat: string | undefined, layout: Layout, plan: Plan |
 }
 
 /**
- * What the screen looks like from a seat: a perspective projection of a 16:9 screen from the
- * seat's position, the viewer turned towards the screen's centre. Returns the screen corners
- * in a 0–100 × 0–60 view box, plus how far back you sat (0 front … 1 back).
+ * How the screen looks from a seat, for SeatView: its width as a share of the view (it fills
+ * more of it up close) and how far it turns away when you sit off-centre (yaw, degrees), plus how far back you sat (0 front … 1 back) and
+ * where you sit across the row (-1 far left … 1 far right).
  */
 export function viewFromSeat(row: number, seat: number, layout: Layout) {
-  const depth = 3.6 + row * 0.75 // metres from the screen
-  const across = (seat - (layout.seats + 1) / 2) * 0.45 // metres right of centre
-  const W = Math.max(8, layout.seats * 0.55 * 0.9), H = (W * 9) / 16
-  const eye = 1.1 + row * 0.12 // stepped seating
-  const base = 1.6, theta = Math.atan2(-across, depth)
-  const f = 32
-  const project = (x: number, y: number): [number, number] => {
-    const dx = x - across, dz = depth
-    const cx = dx * Math.cos(theta) - dz * Math.sin(theta)
-    const cz = dx * Math.sin(theta) + dz * Math.cos(theta)
-    return [50 + (f * cx) / cz, 30 - (f * (y - eye)) / cz]
-  }
-  const raw = [project(-W / 2, base + H), project(W / 2, base + H), project(W / 2, base), project(-W / 2, base)]
-  // you look up at the screen: centre it a little above the middle of the view
-  const mid = raw.reduce((a, [, y]) => a + y, 0) / 4
-  let corners = raw.map(([x, y]) => [x, y - mid + 27] as [number, number])
-  // up close the screen overflows the view: shrink it to fit, keeping its shape
-  const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1])
-  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys)
-  const k = Math.min(1, 92 / w, 48 / h)
-  {
-    const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2
-    corners = corners.map(([x, y]) => [50 + (x - cx) * k, 28 + (y - cy) * k] as [number, number])
-  }
-  return { corners, back: layout.rows > 1 ? row / (layout.rows - 1) : 0 }
+  const depth = 4 + row * 0.9 // metres from the screen
+  const half = (layout.seats - 1) / 2 || 1
+  const across = (seat - (layout.seats + 1) / 2) / half // -1 … 1
+  const W = Math.max(7, layout.seats * 0.5) // screen width, metres
+  const angle = (2 * Math.atan(W / 2 / depth) * 180) / Math.PI // degrees it spans
+  const width = Math.max(30, Math.min(86, angle * 0.75))
+  const off = across * W * 0.45 // metres off the screen's centre line
+  const yaw = Math.max(-22, Math.min(22, (Math.atan2(off, depth) * 180) / Math.PI))
+  return { width, yaw, across, back: layout.rows > 1 ? row / (layout.rows - 1) : 0 }
 }
