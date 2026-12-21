@@ -4,7 +4,7 @@ import { Poster } from './Poster'
 import { formatLabels, isReRelease } from '../lib/format'
 
 interface Props {
-  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen' | 'poster' | 'vo' | 'openAir' | 'reRelease' | 'tags'>
+  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen' | 'poster' | 'vo' | 'openAir' | 'reRelease' | 'tags' | 'projections'>
   theaterName?: string
   onClick?: () => void
   /** look the poster up on Wikipedia when it isn't saved (off while typing a title) */

@@ -30,10 +30,11 @@ export function niceTitle(s: string): string {
 }
 
 /** Guess the format from the cinema's version label ("FILM IN INGLESE", "INFINITY VISION"…). */
-export function formatFromVersion(v?: string): 'VO' | 'IMAX' | '70mm' | 'Digital' {
+export function formatFromVersion(v?: string): 'VO' | 'IMAX' | '70mm' | '3D' | 'Digital' {
   if (!v) return 'Digital'
   if (/\b70\s?mm\b/i.test(v)) return '70mm'
   if (/ingles|originale|v\.?o\b|o\.v\.|sottotit/i.test(v)) return 'VO'
   if (/imax/i.test(v)) return 'IMAX'
+  if (/\b3\s?d\b/i.test(v)) return '3D'
   return 'Digital'
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
-import { PROJECTIONS, type Screening, type Theater } from '../types'
-import { formatParts, isReRelease, todayISO } from '../lib/format'
+import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
+import { PROJECTION_ORDER, formatParts, isReRelease, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { Stub } from './Stub'
 import { SeatMap } from './SeatMap'
@@ -32,7 +32,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     year: existing?.year ? String(existing.year) : '',
     date: existing?.date ?? prefill?.date ?? todayISO(),
     theaterId: existing?.theaterId ?? defaultTheaterId ?? (sorted.find((x) => x.city === 'Brescia') ?? sorted[0])?.id ?? '',
-    format: fp.projection,
+    projections: fp.projections,
     vo: fp.vo,
     openAir: fp.openAir,
     reRelease: isReRelease(existing ?? {}),
@@ -76,7 +76,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       year: Number.isFinite(year) && year > 1800 ? year : undefined,
       date: d.date,
       theaterId: d.theaterId || null,
-      format: d.format,
+      format: d.projections[0] ?? 'Digital',
+      projections: d.projections,
       vo: d.vo,
       openAir: d.openAir || undefined,
       reRelease: d.reRelease || undefined,
@@ -94,8 +95,11 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
   const today = todayISO()
   const yesterday = todayISO(1)
   // what the extra details hold, shown on the closed "Altri dettagli" button
-  const extras = [d.screen, d.seat, d.format !== 'Digital' ? t.formats[d.format] : '', d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : '', d.note ? t.log.note : ''].filter(Boolean)
+  const extras = [d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : '', d.note ? t.log.note : ''].filter(Boolean)
   const [more, setMore] = useState(extras.length > 0)
+  // projections combine (IMAX + 3D); Digitale means none of them
+  const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
+  const toggleProjection = (f: Format) => set('projections', f === 'Digital' ? [] : on(f) ? d.projections.filter((x) => x !== f) : PROJECTION_ORDER.filter((x) => x === f || d.projections.includes(x)))
 
   return (
     <form className="stack log-form" onSubmit={submit}>
@@ -183,7 +187,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
             <legend>{t.log.format}</legend>
             <div className="pills tight">
               {PROJECTIONS.map((f) => (
-                <button type="button" key={f} className={`pill${d.format === f ? ' on' : ''}`} aria-pressed={d.format === f} onClick={() => set('format', f)}>{t.formats[f]}</button>
+                <button type="button" key={f} className={`pill${on(f) ? ' on' : ''}`} aria-pressed={on(f)} onClick={() => toggleProjection(f)}>{t.formats[f]}</button>
               ))}
             </div>
           </fieldset>
@@ -201,7 +205,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
         </div>
       )}
 
-      <Stub screening={{ ...d, screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
+      <Stub screening={{ ...d, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
       {error && <div className="banner error">{error}</div>}
       <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
       {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}

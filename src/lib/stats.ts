@@ -73,5 +73,5 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
 /** Special formats only: digital is the standard and isn't counted. */
 function statFormats(s: Screening): string[] {
   const p = formatParts(s)
-  return [...(p.projection !== 'Digital' ? [p.projection] : []), ...(p.vo ? ['VO'] : []), ...(p.openAir ? ['Open air'] : [])]
+  return [...p.projections, ...(p.vo ? ['VO'] : []), ...(p.openAir ? ['Open air'] : [])]
 }

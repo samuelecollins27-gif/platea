@@ -10,6 +10,10 @@ describe('yearStats formats', () => {
     const st = yearStats(2026, [s({}), s({ vo: true }), s({ format: '70mm' }), s({ format: '70mm' })], BRESCIA_THEATERS)
     expect(st.formats).toEqual([{ label: '70mm', n: 2 }, { label: 'VO', n: 1 }])
   })
+  it('counts every projection of a combined screening (IMAX + 3D)', () => {
+    const st = yearStats(2026, [s({ format: 'IMAX', projections: ['IMAX', '3D'] }), s({ format: '3D', projections: ['3D'] })], BRESCIA_THEATERS)
+    expect(st.formats).toEqual([{ label: '3D', n: 2 }, { label: 'IMAX', n: 1 }])
+  })
   it('leaves out screenings without a date or cinema', () => {
     expect(yearStats('all', [s({}), s({ date: '' }), s({ theaterId: null })], BRESCIA_THEATERS).films).toBe(1)
   })

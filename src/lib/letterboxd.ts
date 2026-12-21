@@ -49,7 +49,7 @@ export function cinemaNameFromTag(tag: string): string | null {
 }
 
 /** Tags that mean a format, not a cinema, even when a cinema has the same name ("arena"). */
-const FORMAT_WORDS = new Set(['imax', '70mm', '35mm', 'open-air', 'arena', 'digital', 'digitale'])
+const FORMAT_WORDS = new Set(['imax', '3d', '70mm', '35mm', 'open-air', 'arena', 'digital', 'digitale'])
 
 /**
  * A tag that is only a cinema's name ("eden", "oz", "nuovo eden"), with no 📽️ or "cinema-" in
@@ -118,12 +118,13 @@ export function isCinemaTag(tag: string): boolean {
   return CINEMA_TAGS.has(tag) || tag.startsWith(TAG_PREFIX) || EMOJI_NAMED.test(tag)
 }
 
-function formatFromTags(tags: string[]): Format {
-  if (tags.includes('imax')) return 'IMAX'
-  if (tags.includes('70mm')) return '70mm'
-  if (tags.includes('35mm')) return '35mm'
-  if (tags.includes('open-air') || tags.includes('arena')) return 'Open air'
-  return 'Digital'
+function projectionsFromTags(tags: string[]): Format[] {
+  const out: Format[] = []
+  if (tags.includes('imax')) out.push('IMAX')
+  if (tags.includes('3d')) out.push('3D')
+  if (tags.includes('70mm')) out.push('70mm')
+  if (tags.includes('35mm')) out.push('35mm')
+  return out
 }
 
 /**
@@ -200,7 +201,9 @@ export function importDiary(
       year: Number.isFinite(year) && year > 0 ? year : undefined,
       date,
       theaterId,
-      format: formatFromTags(tags),
+      format: projectionsFromTags(tags)[0] ?? 'Digital',
+      projections: projectionsFromTags(tags).length ? projectionsFromTags(tags) : undefined,
+      openAir: tags.includes('open-air') || tags.includes('arena') || undefined,
       vo: tags.some((t) => VO_TAGS.test(t)) || undefined,
       reRelease: tags.some((t) => RE_RELEASE_TAGS.test(t)) || undefined,
       rating: Number.isFinite(rating) && rating > 0 ? rating : undefined,
