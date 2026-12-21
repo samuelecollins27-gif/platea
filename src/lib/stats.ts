@@ -11,9 +11,15 @@ export interface YearStats {
   areas: string[]
 }
 
+/** A real cinema screening: logged with a date and placed in a cinema we know. */
+export function isCounted(s: Screening, theaterIds: Set<string>): boolean {
+  return !!s.theaterId && theaterIds.has(s.theaterId) && /^\d{4}-\d{2}-\d{2}/.test(s.date)
+}
+
 export function yearStats(year: number | 'all', screenings: Screening[], theaters: Theater[]): YearStats {
   const byId = new Map(theaters.map((t) => [t.id, t]))
-  const list = screenings.filter((s) => s.theaterId && (year === 'all' || s.date.startsWith(String(year))))
+  const ids = new Set(byId.keys())
+  const list = screenings.filter((s) => isCounted(s, ids) && (year === 'all' || s.date.startsWith(String(year))))
   const months = new Array(12).fill(0)
   const formats = new Map<string, number>()
   const perTheater = new Map<string, number>()
