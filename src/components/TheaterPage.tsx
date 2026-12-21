@@ -23,7 +23,6 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit,
   const list = screenings.filter((s) => s.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
   const rated = list.filter((s) => s.rating)
   const avg = rated.length ? fmtDecimal(rated.reduce((a, s) => a + (s.rating ?? 0), 0) / rated.length, t) : '–'
-  const [note, setNote] = useState(th.note ?? '')
   const [photoError, setPhotoError] = useState('')
 
   async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -72,17 +71,6 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit,
       {!(prog && prog.films.length > 0) && th.programmeUrl && (
         <a className="btn ghost" href={th.programmeUrl} target="_blank" rel="noreferrer">{t.prog.onSite} ↗</a>
       )}
-      <label className="card">
-        <span className="label">{t.theater.notes}</span>
-        <textarea
-          className="fld notes"
-          rows={3}
-          placeholder={t.theater.notesPlaceholder}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={() => note !== (th.note ?? '') && onUpdate({ note })}
-        />
-      </label>
       <h2 className="label">{t.theater.stubs}</h2>
       {list.length === 0 && <p className="sub">{t.theater.empty}</p>}
       {list.map((s, i) => <div key={s.id} className="stagger" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}><Stub screening={s} onClick={() => onEdit(s.id)} /></div>)}
