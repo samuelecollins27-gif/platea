@@ -11,12 +11,13 @@ interface Props {
   /** a cinema tapped on the map: only the films seen there */
   theaterId: string | null
   onPickTheater: (id: string | null) => void
+  onOpenFilm: (id: string) => void
   onBack: () => void
   onRemove: () => void
 }
 
 /** A friend's cinema map: their pins are on the map, the panel shows their numbers, cinemas and films (read-only). */
-export function FriendPage({ username, screenings, theaters, state, theaterId, onPickTheater, onBack, onRemove }: Props) {
+export function FriendPage({ username, screenings, theaters, state, theaterId, onPickTheater, onOpenFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
   const name = (id: string | null) => theaters.find((x) => x.id === id)?.name ?? ''
@@ -55,7 +56,7 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, o
           <section className="stack">
             <h2 className="label">{theaterId ? tf.atCinema(name(theaterId)) : tf.recent}</h2>
             {theaterId && <button className="link" onClick={() => onPickTheater(null)}>‹ {tf.showAll}</button>}
-            {shown.map((s) => <Stub key={s.id} screening={s} theaterName={theaterId ? undefined : name(s.theaterId)} />)}
+            {shown.map((s) => <Stub key={s.id} screening={s} theaterName={theaterId ? undefined : name(s.theaterId)} onClick={() => onOpenFilm(s.id)} />)}
           </section>
         </>
       )}

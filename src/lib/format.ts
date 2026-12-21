@@ -25,11 +25,11 @@ export function isReRelease(s: Pick<Screening, 'reRelease' | 'tags'>): boolean {
   return !!s.reRelease || !!s.tags?.some((t) => RE_RELEASE_TAGS.test(t))
 }
 
-/** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Plain digital alone shows as "Digital". */
+/** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Digital is the standard and is never shown. */
 export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { tags?: string[] }): Format[] {
   const p = formatParts(s)
   const out: Format[] = []
-  if (p.projection !== 'Digital' || (!p.vo && !p.openAir)) out.push(p.projection)
+  if (p.projection !== 'Digital') out.push(p.projection)
   if (p.vo) out.push('VO')
   if (p.openAir) out.push('Open air')
   return out
