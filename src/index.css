@@ -501,3 +501,24 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .friend-me b { color: var(--amber); }
 .friend-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .friend-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #2b2117; color: var(--amber); font-weight: 700; }
+/* ---------- map size (2026-12-21): smaller on the phone so the list shows, full screen on demand ---------- */
+.map-toggle { position: absolute; top: 10px; left: 10px; z-index: 5; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid #3a302a; background: rgba(21, 17, 14, 0.88); color: var(--text); font-size: 14px; font-weight: 600; box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.map-toggle:hover { border-color: var(--amber); color: var(--amber); }
+.map-big .map-pane { position: fixed; inset: 0; z-index: 40; display: block; height: auto; }
+.map-big .map-toggle { top: calc(12px + env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+@media (max-width: 860px) {
+  .map-pane { height: 36dvh; min-height: 220px; max-height: 360px; border-bottom: 1px solid var(--line); }
+  .map-big .map-pane { height: auto; max-height: none; border-bottom: 0; }
+}
+
+/* ---------- simpler log form (2026-12-21): essentials first, the rest folded ---------- */
+.date-row { flex-wrap: nowrap; }
+.pill-date { flex: 1; min-width: 0; }
+.pill-date .date-show { min-height: 44px; height: 44px; border-radius: 999px; padding: 0 14px; font-size: 14px; background: transparent; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.pill-date.on .date-show { background: var(--amber); border-color: var(--amber); color: var(--ink); font-weight: 600; }
+.more-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--line2); background: none; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.more-toggle:hover { border-color: var(--amber); }
+.more-toggle[aria-expanded='true'] { border-style: solid; background: var(--surface); }
+.more-sum { flex: 1; min-width: 0; color: var(--muted); font-weight: 400; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more-chev { font-size: 20px; color: var(--amber); line-height: 1; }
+.more-box { padding: 2px 0 4px; }
