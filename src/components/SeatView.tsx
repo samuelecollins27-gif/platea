@@ -15,7 +15,7 @@ export function SeatView({ seat, layout, plan, poster, title }: { seat: string; 
   const side = Math.abs(across) <= 0.3 ? t.seats.centre : across < 0 ? t.seats.left : t.seats.right
   const ahead = Math.min(p.row, 3)
   const seed = hash(seat + title)
-  const stage = { '--sv-w': `${width}%`, '--sv-yaw': `${-yaw}deg`, '--sv-shift': `${-across * 6}%` } as CSSProperties
+  const stage = { '--sv-w': width, '--sv-yaw': `${-yaw}deg`, '--sv-shift': `${-across * 6}%` } as CSSProperties
   return (
     <figure className="seatview">
       <div className="sv-stage" style={stage} role="img" aria-label={t.seats.viewAria(seat)}>
