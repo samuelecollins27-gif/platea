@@ -28,8 +28,11 @@ export const BRESCIA_THEATERS: Theater[] = [
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
   { id: 'moretto-stelle', name: 'Moretto sotto le stelle', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53513, lon: 10.22307, seasonal: true, screens: 1,
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
-  // outside Brescia: Sam's multiplex near Milan (position from OpenStreetMap, 2026-12-17)
-  { id: 'arcadia', name: 'Arcadia Melzo', city: 'Melzo (MI)', area: 'Melzo, Milano', address: 'Via Martiri della Libertà 5', lat: 45.49885, lon: 9.41905 },
+  // outside Brescia: Sam's multiplex near Milan (position from OpenStreetMap, 2026-12-17). Halls and seats
+  // from its Webtic plans (2026-12-21); always listed, like the Brescia cinemas.
+  { id: 'arcadia', name: 'Arcadia Melzo', city: 'Melzo (MI)', area: 'Melzo, Milano', address: 'Via Martiri della Libertà 5', lat: 45.49885, lon: 9.41905, listed: true,
+    screens: 5, halls: [{ name: 'Acqua', seats: 220 }, { name: 'Aria', seats: 220 }, { name: 'Energia', seats: 630 }, { name: 'Fuoco', seats: 220 }, { name: 'Terra', seats: 220 }],
+    programmeUrl: 'https://www.arcadiacinema.com/melzo' },
 ]
 
 /** Interior photos for the Lombardy cinemas, by id (only real photos of that cinema). */
@@ -68,7 +71,7 @@ export const ONLY_BRESCIA = true
  */
 export function isListed(t: Theater, visited = false): boolean {
   if (t.hidden) return false
-  if (visited || t.custom) return true
+  if (visited || t.custom || t.listed) return true
   if (t.seasonal || t.event) return false
   return !ONLY_BRESCIA || t.city === 'Brescia'
 }

@@ -65,3 +65,19 @@ describe('listing sites (Sereno, Santa Giulia)', () => {
     expect(parseComingSoon(html, now)).toEqual([{ title: 'Dio Ride', poster: 'https://mr.comingsoon.it/imgdb/locandine/235x336/69130.jpg', genre: 'Drammatico, Storico', runtime: 114, shows: [{ d: '2026-12-18', t: '18:00' }, { d: '2026-12-18', t: '21:35', v: 'V.O.' }] }])
   })
 })
+
+describe('Arcadia Melzo (Webtic)', () => {
+  const json = JSON.parse(readFileSync(new URL('./fixtures/arcadia-webtic.json', import.meta.url), 'utf8'))
+  it('reads 70mm, Energia and Infinity Vision as versions of one film', () => {
+    expect(webticVersion('70mm Energia - Dune - Parte Tre')).toEqual({ title: 'Dune - Parte Tre', version: '70mm Energia' })
+    expect(webticVersion('(O.V.) 70mm Energia - Dune: Part Three', ['O.V.', 'SUB-IT'])).toEqual({ title: 'Dune: Part Three', version: '70mm Energia O.V. sub ita' })
+    expect(webticVersion('Energia Doomsday Infinity Vision')).toEqual({ title: 'Doomsday', version: 'Energia Infinity Vision' })
+    const films = parseWebtic(json)
+    const titles = films.map((f) => f.title)
+    expect(titles).toContain('Dune - Parte Tre')
+    expect(titles).toContain('Avengers: Doomsday')
+    expect(titles.some((t) => /energia|70mm|infinity/i.test(t))).toBe(false)
+    const dune = films.find((f) => f.title === 'Dune - Parte Tre')!
+    expect(new Set(dune.shows.map((s) => s.v ?? ''))).toEqual(new Set(['', '70mm Energia', 'O.V. sub ita', '70mm Energia O.V. sub ita']))
+  })
+})

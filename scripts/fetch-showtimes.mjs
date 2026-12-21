@@ -1,5 +1,5 @@
 // Fetches this week's programme for the Brescia cinemas and writes public/showtimes.json:
-// Moretto, Oz and Sociale from ilregnodelcinema.com, Nuovo Eden from Webtic, Sereno and Santa Giulia from listing sites.
+// Moretto, Oz and Sociale from ilregnodelcinema.com, Nuovo Eden and Arcadia Melzo from Webtic, Sereno and Santa Giulia from listing sites.
 // Run by the deploy workflow before each build and on a
 // schedule, so the site always ships a fresh copy. Never fails the build: a
 // cinema whose page can't be read is just left out.
@@ -80,19 +80,32 @@ export function parseProgramme(html, now = new Date()) {
 // for the coming days. (Its own page on bresciamusei.com refuses requests from GitHub.)
 export const WEBTIC = 'https://secure.webtic.it/api/wtjsonservices.ashx'
 export const EDEN = { local: 5209, url: 'https://www.bresciamusei.com/musei-e-luoghi/cinema-nuovo-eden/agenda-cinema/' }
+/** Cinemas whose programme comes from Webtic: app id → Webtic venue id and the page to link. */
+export const WEBTIC_VENUES = {
+  eden: EDEN,
+  // Arcadia Melzo sells through Webtic too (venue 5085); its own site lists the same shows
+  arcadia: { local: 5085, url: 'https://www.arcadiacinema.com/melzo' },
+}
 
 /** "Essi Vivono (O.V.)", "Essi Vivono 4k" → title "Essi Vivono" and the version label. */
 export function webticVersion(title, props = []) {
-  const tags = []
+  const fmt = [], lang = []
   let t = title
-  if (/\(\s*v\.?\s*o\.?\s*\)|\(\s*o\.?\s*v\.?\s*\)/i.test(t) || props.includes('O.V.')) tags.push('O.V.')
-  if (props.includes('SUB-IT')) tags.push('sub ita')
-  if (/\b4k\b/i.test(t)) tags.unshift('4K')
-  t = t.replace(/\(\s*(?:o\.?\s*v|v\.?\s*o)\.?\s*\)/gi, '').replace(/\b4k\b/gi, '').replace(/\s{2,}/g, ' ').trim()
+  if (/\b70\s?mm\b/i.test(t)) fmt.push('70mm')
+  // Arcadia: "70mm Energia - Dune - Parte Tre", "Energia Doomsday Infinity Vision"
+  if (/^(?:\(\S+\)\s*)?(?:70\s?mm\s+)?energia\b/i.test(t)) fmt.push('Energia')
+  if (/\b4k\b/i.test(t)) fmt.push('4K')
+  if (/\binfinity vision\b/i.test(t)) fmt.push('Infinity Vision')
+  if (/\(\s*v\.?\s*o\.?\s*\)|\(\s*o\.?\s*v\.?\s*\)/i.test(t) || props.includes('O.V.')) lang.push('O.V.')
+  if (props.includes('SUB-IT')) lang.push('sub ita')
+  t = t.replace(/\(\s*(?:o\.?\s*v|v\.?\s*o)\.?\s*\)/gi, '').replace(/\b4k\b/gi, '').replace(/\b70\s?mm\b/gi, '')
+    .replace(/^\s*energia\b\s*-?\s*/i, '').replace(/\binfinity vision\b/gi, '').replace(/^\s*-\s*/, '').replace(/\s{2,}/g, ' ').trim()
+  const tags = [...fmt, ...lang]
   return { title: t, version: tags.length ? tags.join(' ') : undefined }
 }
 
-/** Webtic getFullScheduling → films. The same film in other versions (O.V., 4K) is one entry. */
+/** Webtic getFullScheduling → films. The same film in other versions (O.V., 4K, 70mm) is one entry,
+ *  named after its plainest version. */
 export function parseWebtic(json) {
   const events = json?.DS?.Scheduling?.Events ?? []
   const byFilm = new Map()
@@ -107,15 +120,16 @@ export function parseWebtic(json) {
     if (!shows.length) continue
     const [h, m] = String(e.Duration ?? '').split(':').map(Number)
     const film = byFilm.get(key)
+    // the fewer labels, the plainer the version ("Radio Praga - Le Onde Della Libertà", not "Radio Praga")
+    const rank = version ? version.split(' ').length : 0
     if (film) {
       film.shows.push(...shows)
-      // keep the plain-version title ("Radio Praga - Le Onde Della Libertà", not "Radio Praga")
-      if (!version && film.versioned) { film.title = title; film.versioned = false }
+      if (rank < film.rank) { film.title = title; film.rank = rank }
       continue
     }
     byFilm.set(key, {
       title,
-      versioned: !!version,
+      rank,
       ...(e.Picture ? { poster: `https://secure.webtic.it/api/${e.Picture}` } : {}),
       director: e.Director || undefined,
       genre: e.Category ? e.Category.toLowerCase().replace(/(^|, )\p{L}/gu, (c) => c.toUpperCase()) : undefined,
@@ -123,7 +137,7 @@ export function parseWebtic(json) {
       shows,
     })
   }
-  return [...byFilm.values()].map(({ versioned, ...f }) => {
+  return [...byFilm.values()].map(({ rank, ...f }) => {
     f.shows.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))
     return f
   }).sort((a, b) => a.title.localeCompare(b.title, 'it'))
@@ -221,14 +235,16 @@ async function main() {
       console.warn(`${id}: skipped (${e.message})`)
     }
   }
-  try {
-    const res = await fetch(`${WEBTIC}?wtid=getFullScheduling&trackid=25&localid=${EDEN.local}`)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const films = parseWebtic(await res.json())
-    out.cinemas.eden = { url: EDEN.url, films }
-    console.log(`eden: ${films.length} films`)
-  } catch (e) {
-    console.warn(`eden: skipped (${e.message})`)
+  for (const [id, v] of Object.entries(WEBTIC_VENUES)) {
+    try {
+      const res = await fetch(`${WEBTIC}?wtid=getFullScheduling&trackid=25&localid=${v.local}`)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const films = parseWebtic(await res.json())
+      out.cinemas[id] = { url: v.url, films }
+      console.log(`${id}: ${films.length} films`)
+    } catch (e) {
+      console.warn(`${id}: skipped (${e.message})`)
+    }
   }
   for (const [id, sources] of Object.entries(LISTINGS)) {
     const prog = await fetchListing(sources)
