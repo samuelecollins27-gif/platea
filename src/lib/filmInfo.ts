@@ -114,3 +114,48 @@ export function useFilmInfo(title: string, year?: number): { info: FilmInfo | nu
   if (cached !== undefined) return { info: cached, loading: false }
   return state?.k === k ? { info: state.info, loading: false } : { info: null, loading: true }
 }
+
+/* ---------- facts for many films at once (stats: real running times, directors) ---------- */
+
+const queue: { k: string; title: string; year?: number; lang: Lang }[] = []
+const queued = new Set<string>()
+const listeners = new Set<() => void>()
+let running = false
+
+async function drain() {
+  if (running) return
+  running = true
+  while (queue.length) {
+    const job = queue.shift()!
+    try { cacheSet(job.k, await lookup(job.title, job.year, job.lang)) } catch { /* offline: try again next visit */ }
+    listeners.forEach((f) => f())
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  running = false
+}
+
+/** Cached film facts for a list of films; looks up the missing ones in the background, one at a time. */
+export function useFilmFacts(films: { title: string; year?: number }[]): Map<string, FilmInfo | null> {
+  const { lang } = useI18n()
+  const [, bump] = useState(0)
+  useEffect(() => {
+    const f = () => bump((n) => n + 1)
+    listeners.add(f)
+    return () => { listeners.delete(f) }
+  }, [])
+  const keyOf = (f: { title: string; year?: number }) => `${lang}|${f.title.toLowerCase()}|${f.year ?? ''}`
+  const sig = films.map(keyOf).join('\n')
+  useEffect(() => {
+    for (const f of films) {
+      const k = keyOf(f)
+      if (cacheGet(k) === undefined && !queued.has(k)) { queued.add(k); queue.push({ k, title: f.title, year: f.year, lang }) }
+    }
+    drain()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig])
+  let all: Record<string, FilmInfo | null> = {}
+  try { all = JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { /* ignore */ }
+  const out = new Map<string, FilmInfo | null>()
+  for (const f of films) { const k = keyOf(f); if (k in all) out.set(`${f.title.toLowerCase()}|${f.year ?? ''}`, all[k]) }
+  return out
+}
