@@ -7,12 +7,17 @@ export function todayISO(daysAgo = 0): string {
 import type { Format, Screening } from '../types'
 
 /** Projection format plus language / open-air flags. Older entries stored VO or Open air as the format itself. */
-export function formatParts(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { tags?: string[] }): { projection: Format; vo: boolean; openAir: boolean } {
+export function formatParts(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { projections?: Format[]; tags?: string[] }): { projection: Format; projections: Format[]; vo: boolean; openAir: boolean } {
   const legacyVo = s.format === 'VO', legacyAir = s.format === 'Open air'
   // VO: the flag when it was set (false = switched off by hand), else the old format or an "o.v." tag
   const vo = s.vo ?? (legacyVo || !!s.tags?.some((t) => VO_TAGS.test(t)))
-  return { projection: legacyVo || legacyAir ? 'Digital' : s.format, vo, openAir: !!s.openAir || legacyAir }
+  const single: Format = legacyVo || legacyAir ? 'Digital' : s.format
+  const projections = (s.projections ?? (single !== 'Digital' ? [single] : [])).filter((f) => f !== 'Digital' && f !== 'VO' && f !== 'Open air')
+  return { projection: projections[0] ?? 'Digital', projections, vo, openAir: !!s.openAir || legacyAir }
 }
+
+/** The order special projections are shown in. */
+export const PROJECTION_ORDER: Format[] = ['IMAX', '3D', '70mm', '35mm']
 
 /** Letterboxd tags that mark an original-language screening (Sam uses "o.v."). Expects normalized tags. */
 export const VO_TAGS = /^(vo|v\.?o\.?|ov|o\.?v\.?|original[\s-]?language|versione originale|lingua originale|sub|sub[\s-]?ita|sottotitolato)$/
@@ -26,10 +31,9 @@ export function isReRelease(s: Pick<Screening, 'reRelease' | 'tags'>): boolean {
 }
 
 /** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Digital is the standard and is never shown. */
-export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { tags?: string[] }): Format[] {
+export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { projections?: Format[]; tags?: string[] }): Format[] {
   const p = formatParts(s)
-  const out: Format[] = []
-  if (p.projection !== 'Digital') out.push(p.projection)
+  const out: Format[] = [...p.projections]
   if (p.vo) out.push('VO')
   if (p.openAir) out.push('Open air')
   return out

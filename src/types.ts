@@ -1,7 +1,7 @@
-export type Format = 'Digital' | 'VO' | 'IMAX' | '35mm' | '70mm' | 'Open air'
-export const FORMATS: Format[] = ['Digital', 'VO', 'IMAX', '35mm', '70mm', 'Open air']
+export type Format = 'Digital' | 'VO' | 'IMAX' | '3D' | '35mm' | '70mm' | 'Open air'
+export const FORMATS: Format[] = ['Digital', 'VO', 'IMAX', '3D', '35mm', '70mm', 'Open air']
 /** projection formats; language (VO) and open air are separate flags that combine with these */
-export const PROJECTIONS: Format[] = ['Digital', 'IMAX', '35mm', '70mm']
+export const PROJECTIONS: Format[] = ['Digital', 'IMAX', '3D', '35mm', '70mm']
 
 export interface Theater {
   id: string
@@ -48,7 +48,10 @@ export interface Screening {
   /** watched date, YYYY-MM-DD */
   date: string
   theaterId: string | null
+  /** the main projection format (the first of `projections`, kept for older copies of the app) */
   format: Format
+  /** every special projection picked (IMAX, 3D, 35mm, 70mm); empty or missing = standard digital */
+  projections?: Format[]
   seat?: string
   /** the screen / room, e.g. "Sala 2" */
   screen?: string
