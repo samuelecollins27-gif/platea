@@ -70,8 +70,8 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
   }
 }
 
-/** Every screening counts under its projection (digital too when it was also in VO), plus VO and open air. */
+/** Special formats only: digital is the standard and isn't counted. */
 function statFormats(s: Screening): string[] {
   const p = formatParts(s)
-  return [p.projection, ...(p.vo ? ['VO'] : []), ...(p.openAir ? ['Open air'] : [])]
+  return [...(p.projection !== 'Digital' ? [p.projection] : []), ...(p.vo ? ['VO'] : []), ...(p.openAir ? ['Open air'] : [])]
 }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
+import { TMDB_KEY } from '../config'
 
 /**
- * Film posters looked up on Wikipedia (the lead image of the film's article),
+ * Film posters looked up on TMDb (real posters), else Wikipedia (the lead image of the film's article),
  * cached on the device so each title is only asked once. Lookups run one or two
  * at a time so a big Letterboxd import doesn't flood Wikipedia.
  */
-const KEY = 'platea:posters:v1'
+// v2: TMDb first; v1 only had Wikipedia and remembered many misses
+const KEY = 'platea:posters:v2'
 type Cache = Record<string, string | ''>
 let mem: Cache | null = null
 const read = (): Cache => (mem ??= (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } })())
@@ -14,7 +16,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(read())) } c
 const inflight = new Map<string, Promise<string>>()
 let running = 0
 const queue: (() => void)[] = []
-const slot = () => new Promise<void>((res) => { if (running < 2) { running++; res() } else queue.push(() => { running++; res() }) })
+const slot = () => new Promise<void>((res) => { if (running < 3) { running++; res() } else queue.push(() => { running++; res() }) })
 const release = () => { running--; queue.shift()?.() }
 
 const BAD = /^(list of|lista di)|\((soundtrack|novel|album|romanzo|colonna sonora|franchise|serie)/i
@@ -29,6 +31,29 @@ async function search(lang: 'en' | 'it', q: string): Promise<string> {
   return best?.thumbnail?.source ?? ''
 }
 
+/** Best TMDb poster for a title: same year first (Letterboxd years can be off by one), else the top hit. */
+async function tmdb(title: string, year?: number): Promise<string> {
+  const key = TMDB_KEY.trim()
+  if (!key) return ''
+  const bearer = key.startsWith('eyJ')
+  const ask = async (lang: string, withYear: boolean) => {
+    const u = new URL('https://api.themoviedb.org/3/search/movie')
+    u.searchParams.set('query', title)
+    u.searchParams.set('language', lang)
+    u.searchParams.set('include_adult', 'false')
+    if (withYear && year) u.searchParams.set('year', String(year))
+    if (!bearer) u.searchParams.set('api_key', key)
+    const r = await fetch(u, { headers: bearer ? { Authorization: `Bearer ${key}` } : undefined })
+    if (!r.ok) throw new Error(String(r.status))
+    const j = (await r.json()) as { results?: { release_date?: string; poster_path?: string | null }[] }
+    const hits = (j.results ?? []).filter((x) => x.poster_path)
+    const near = year ? hits.find((x) => Math.abs(Number(x.release_date?.slice(0, 4)) - year) <= 1) : undefined
+    const best = near ?? (withYear || !year ? hits[0] : undefined)
+    return best?.poster_path ? `https://image.tmdb.org/t/p/w342${best.poster_path}` : ''
+  }
+  return (await ask('it-IT', true)) || (await ask('en-US', true)) || (await ask('it-IT', false))
+}
+
 export const posterKey = (title: string, year?: number) => `${title.trim().toLowerCase()}|${year ?? ''}`
 
 export function findPoster(title: string, year?: number): Promise<string> {
@@ -40,8 +65,11 @@ export function findPoster(title: string, year?: number): Promise<string> {
     p = (async () => {
       await slot()
       try {
-        let src = await search('en', `${title} ${year ?? ''} film`)
+        let failed = false
+        let src = await tmdb(title, year).catch(() => { failed = true; return '' })
+        if (!src) src = await search('en', `${title} ${year ?? ''} film`)
         if (!src) src = await search('it', `${title} film ${year ?? ''}`)
+        if (!src && failed) return '' // TMDb unreachable: don't remember the miss
         read()[k] = src
         save()
         return src
