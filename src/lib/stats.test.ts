@@ -14,3 +14,16 @@ describe('yearStats formats', () => {
     expect(yearStats('all', [s({}), s({ date: '' }), s({ theaterId: null })], BRESCIA_THEATERS).films).toBe(1)
   })
 })
+
+describe('yearStats extras', () => {
+  it('counts weekdays from Monday, ratings in half stars and ranks cinemas', () => {
+    // 2026-12-21 is a Monday, 2026-12-27 a Sunday
+    const st = yearStats(2026, [s({ date: '2026-12-21', rating: 4.5 }), s({ date: '2026-12-27', rating: 0.5, theaterId: 'oz' }), s({ date: '2026-12-21', theaterId: 'oz' })], BRESCIA_THEATERS)
+    expect(st.weekdays).toEqual([2, 0, 0, 0, 0, 0, 1])
+    expect(st.ratings[8]).toBe(1)
+    expect(st.ratings[0]).toBe(1)
+    expect(st.rated).toBe(2)
+    expect(st.theaters.map((x) => [x.theater.id, x.n])).toEqual([['oz', 2], ['eden', 1]])
+    expect(st.home?.theater.id).toBe('oz')
+  })
+})
