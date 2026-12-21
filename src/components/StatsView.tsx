@@ -1,22 +1,25 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
-import { yearStats } from '../lib/stats'
+import { isCounted, yearStats } from '../lib/stats'
 import { fmtDecimal, useI18n } from '../i18n'
 import { Poster } from './Poster'
 
 export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Screening[]; theaters: Theater[]; onOpenFilm: (id: string) => void }) {
   const { t } = useI18n()
-  const years = [...new Set(screenings.filter((s) => s.theaterId).map((s) => Number(s.date.slice(0, 4))))].filter(Boolean).sort((a, b) => b - a)
+  const ids = new Set(theaters.map((t) => t.id))
+  const counted = screenings.filter((s) => isCounted(s, ids))
+  const years = [...new Set(counted.map((s) => Number(s.date.slice(0, 4))))].filter(Boolean).sort((a, b) => b - a)
   const [year, setYear] = useState<number | 'all'>(() => years[0] ?? new Date().getFullYear())
   const all = year === 'all'
-  const placedTotal = screenings.filter((s) => s.theaterId).length
+  const inPeriod = (s: Screening) => all || s.date.startsWith(String(year))
+  const waiting = screenings.filter((s) => !s.theaterId && inPeriod(s)).length
   const st = yearStats(year, screenings, theaters)
   const asc = [...years].sort((a, b) => a - b)
-  const perYear = asc.map((y) => screenings.filter((s) => s.theaterId && s.date.startsWith(String(y))).length)
+  const perYear = asc.map((y) => counted.filter((s) => s.date.startsWith(String(y))).length)
   const bars = all ? perYear : st.months
   const barLabels = all ? asc.map((y) => `’${String(y).slice(2)}`) : t.months
   const maxM = Math.max(1, ...bars)
-  const wall = screenings.filter((s) => s.theaterId && (all || s.date.startsWith(String(year)))).sort((a, b) => b.date.localeCompare(a.date))
+  const wall = counted.filter(inPeriod).sort((a, b) => b.date.localeCompare(a.date))
   const maxF = Math.max(1, ...st.formats.map((f) => f.n))
 
   return (
@@ -31,7 +34,7 @@ export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Sc
         )}
       </div>
       <div className="tiles">
-        <div className="tile"><b className="amber big">{st.films}</b><span>{t.stats.films}</span>{screenings.length > st.films && <span className="tile-note">{t.stats.ofTotal(screenings.length, screenings.length - placedTotal)}</span>}</div>
+        <div className="tile"><b className="amber big">{st.films}</b><span>{t.stats.films}</span>{waiting > 0 && <span className="tile-note">{t.stats.waiting(waiting)}</span>}</div>
         <div className="tile"><b className="big">{st.cinemas}</b><span>{t.stats.cinemas}</span></div>
         <div className="tile"><b className="big">{Math.round(st.films * 2.1)}</b><span>{t.stats.hours}</span></div>
         <div className="tile"><b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : <span className="none">{t.stats.noRating}</span>}</b><span>{t.stats.avg}</span></div>
