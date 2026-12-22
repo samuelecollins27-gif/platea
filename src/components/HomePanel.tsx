@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
 import { CinemaStamp } from './CinemaStamp'
@@ -31,7 +32,7 @@ export function HomePanel(p: Props) {
   const festivals = new Map<string, Screening[]>()
   for (const s of p.screenings) if (s.festival) festivals.set(s.festival, [...(festivals.get(s.festival) ?? []), s])
   const [reimport, setReimport] = useState(tagsAreNew)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useKept('query', () => '')
   const q = fold(query.trim())
   // with all of Lombardy loaded, the list shows Brescia until you search for a cinema or a town
   const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id))
