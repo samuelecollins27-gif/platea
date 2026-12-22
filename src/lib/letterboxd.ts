@@ -46,7 +46,7 @@ const EMOJI_NAMED = /^(📽|🎥|🎬|🎟)[\s\-_:]*(.+)$/u
 
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')
 /** Extra names people use for the built-in cinemas. */
-const ALIASES: Record<string, string> = { moca: 'moca', centroperlenuoveculture: 'moca', morettosottolestelle: 'moretto-stelle', nuovoeden: 'eden', multisalaoz: 'oz', castello: 'arena', arenacastello: 'arena' }
+const ALIASES: Record<string, string> = { moca: 'moca', centroperlenuoveculture: 'moca', morettosottolestelle: 'moretto-stelle', nuovoeden: 'eden', multisalaoz: 'oz', castello: 'arena', arenacastello: 'arena', arcadiadimelzo: 'arcadia', anteo: 'lo-anteo-palazzo-del-cinema-milano', anteocitylife: 'lo-citylife-anteo-milano', beltrade: 'lo-cinema-beltrade-milano' }
 
 /** The cinema name a tag points at ("📽 oz" → "oz", "cinema-eden" → "eden"), or null. Expects a normalized tag. */
 export function cinemaNameFromTag(tag: string): string | null {
@@ -67,7 +67,9 @@ const FORMAT_WORDS = new Set(['imax', '3d', '70mm', '35mm', 'open-air', 'arena',
 export function plainCinemaTag(tag: string, theaters: Theater[]): string | null {
   if (FORMAT_WORDS.has(tag) || VO_TAGS.test(tag) || RE_RELEASE_TAGS.test(tag) || CINEMA_TAGS.has(tag)) return null
   if (cinemaNameFromTag(tag)) return null
-  return resolveCinema(tag, theaters.filter((t) => !t.id.startsWith('lo-')))
+  // …unless it is one of the names above, which can only mean that cinema
+  const alias = ALIASES[slug(tag)]
+  return resolveCinema(tag, theaters.filter((t) => !t.id.startsWith('lo-') || t.id === alias))
 }
 
 /** The cinema a set of tags points at: "📽️ oz" / "cinema-oz" first, then a bare name like "oz". */
