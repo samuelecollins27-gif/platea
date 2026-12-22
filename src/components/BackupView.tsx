@@ -1,3 +1,4 @@
+import { isPlaced } from '../lib/festivals'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppData } from '../types'
 import { validate } from '../lib/store'
@@ -12,7 +13,7 @@ export function BackupView({ data, sync, onRestore, onErase, onEraseAccount, onS
   const { t, lang, setLang } = useI18n()
   const [msg, setMsg] = useState('')
   const [lastBackup, setLastBackup] = useState(() => localStorage.getItem('platea:lastBackup'))
-  const placed = data.screenings.filter((s) => s.theaterId).length
+  const placed = data.screenings.filter((s) => isPlaced(s)).length
   const root = useRef<HTMLDivElement>(null)
   // opened from "Collocali": jump straight to the films waiting for a cinema
   useEffect(() => {

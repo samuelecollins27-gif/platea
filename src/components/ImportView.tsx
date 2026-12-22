@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { FestivalOptions } from './FestivalOptions'
+import { customFestivals, festivalKey, isPlaced } from '../lib/festivals'
 import { CinemaOptions } from './CinemaOptions'
 import type { Screening, Theater } from '../types'
 import { ImportError, adoptTranslated, importDiary, readDiaryFile, type ImportReport } from '../lib/letterboxd'
@@ -29,11 +31,12 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [dragging, setDragging] = useState(false)
-  const allUnplaced = screenings.filter((s) => !s.theaterId).sort((a, b) => b.date.localeCompare(a.date))
+  const allUnplaced = screenings.filter((s) => !isPlaced(s)).sort((a, b) => b.date.localeCompare(a.date))
   const q = query.trim().toLowerCase()
   const unplaced = q ? allUnplaced.filter((s) => s.title.toLowerCase().includes(q) || String(s.year ?? '').includes(q)) : allUnplaced
   const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
   const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const custom = customFestivals(screenings)
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -88,6 +91,8 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
           {report.changed > 0 && <div className="amber">{t.import.updated(report.changed)}</div>}
           {report.updates.some((u) => u.patch.theaterId) && <div className="amber">{t.import.moved(report.updates.filter((u) => u.patch.theaterId).length)}</div>}
           {report.stale.length > 0 && <div className="hi">{t.import.stale(report.stale.length)}</div>}
+          {report.atFestival > 0 && <div className="amber">{t.import.atFestival(report.atFestival)}</div>}
+          {report.offFestival > 0 && <div>{t.import.offFestival(report.offFestival)}</div>}
           {report.notLogged > 0 && <div>{t.import.notLogged(report.notLogged)}</div>}
           {report.unknownCinemas.length > 0 && <div className="hi">{t.import.unknownCinemas(report.unknownCinemas.join(', '))}</div>}
           <div>{t.import.skipped(report.notCinema, report.duplicates)}</div>
@@ -108,6 +113,7 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
           <select className="fld" defaultValue="" onChange={(e) => { if (e.target.value) { onPlaceMany(selected, e.target.value); setSel(new Set()) } }}>
             <option value="">{t.import.pick}</option>
             <CinemaOptions theaters={sorted} />
+            <optgroup label={t.festival.label}><FestivalOptions custom={custom} keyed={festivalKey} /></optgroup>
           </select>
           <button type="button" className="link" onClick={() => setSel(new Set())}>{t.import.clearSel}</button>
         </div>
@@ -126,6 +132,7 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
             <select className="pile-select" defaultValue="" aria-label={t.import.where} onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
               <option value="">{t.log.cinema}</option>
               <CinemaOptions theaters={sorted} />
+            <optgroup label={t.festival.label}><FestivalOptions custom={custom} keyed={festivalKey} /></optgroup>
             </select>
             <button type="button" className="pile-ignore" onClick={() => onIgnore(s.id)} aria-label={t.import.ignoreAria(s.title)} title={t.import.ignore}>✕</button>
           </div>

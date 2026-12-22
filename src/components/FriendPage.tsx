@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
+import { festivalFullName, isPlaced, keyFestival, placeKey } from '../lib/festivals'
 import { Stub } from './Stub'
 
 interface Props {
@@ -20,13 +21,14 @@ interface Props {
 export function FriendPage({ username, screenings, theaters, state, theaterId, onPickTheater, onOpenFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
-  const name = (id: string | null) => theaters.find((x) => x.id === id)?.name ?? ''
-  const placed = (screenings ?? []).filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))
+  const name = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
+  const cinema = (id: string | null) => theaters.find((x) => x.id === id)?.name ?? ''
+  const placed = (screenings ?? []).filter(isPlaced).sort((a, b) => b.date.localeCompare(a.date))
   const year = String(new Date().getFullYear())
   const byTheater = new Map<string, number>()
-  for (const s of placed) byTheater.set(s.theaterId!, (byTheater.get(s.theaterId!) ?? 0) + 1)
+  for (const s of placed) byTheater.set(placeKey(s)!, (byTheater.get(placeKey(s)!) ?? 0) + 1)
   const top = [...byTheater.entries()].sort((a, b) => b[1] - a[1])
-  const shown = theaterId ? placed.filter((s) => s.theaterId === theaterId) : placed.slice(0, 20)
+  const shown = theaterId ? placed.filter((s) => placeKey(s) === theaterId) : placed.slice(0, 20)
 
   return (
     <div className="stack flow">
@@ -39,7 +41,7 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, o
         <>
           <div className="tiles three">
             <div className="tile"><b className="amber">{placed.length}</b><span>{tf.films}</span></div>
-            <div className="tile"><b>{byTheater.size}</b><span>{tf.cinemas}</span></div>
+            <div className="tile"><b>{new Set(placed.map((s) => s.theaterId).filter(Boolean)).size}</b><span>{tf.cinemas}</span></div>
             <div className="tile"><b>{placed.filter((s) => s.date.startsWith(year)).length}</b><span>{tf.thisYear}</span></div>
           </div>
           {!theaterId && top.length > 0 && (
@@ -56,7 +58,7 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, o
           <section className="stack">
             <h2 className="label">{theaterId ? tf.atCinema(name(theaterId)) : tf.recent}</h2>
             {theaterId && <button className="link" onClick={() => onPickTheater(null)}>‹ {tf.showAll}</button>}
-            {shown.map((s) => <Stub key={s.id} screening={s} theaterName={theaterId ? undefined : name(s.theaterId)} onClick={() => onOpenFilm(s.id)} />)}
+            {shown.map((s) => <Stub key={s.id} screening={s} theaterName={theaterId ? undefined : cinema(s.theaterId)} onClick={() => onOpenFilm(s.id)} />)}
           </section>
         </>
       )}

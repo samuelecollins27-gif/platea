@@ -1,4 +1,5 @@
 import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isReRelease, projectionsFromTags } from './format'
+import { festivalFromTag, festivalFromTags, hallFromTags } from './festivals'
 import { sameFilm } from './titleKey'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
@@ -23,6 +24,10 @@ export interface ImportReport {
   unknownCinemas: string[]
   /** films imported earlier from Letterboxd that are no longer cinema entries of this diary (deleted, or tag removed) */
   stale: string[]
+  /** films seen at a festival, among those read */
+  atFestival: number
+  /** films with a festival's tag but seen on other days or elsewhere: left without the festival */
+  offFestival: number
   /** rows with no watched date: not logged in the diary */
   notLogged: number
 }
@@ -34,10 +39,10 @@ export class ImportError extends Error {
 }
 
 /** Tags that mark a diary entry as watched at the cinema. Emoji are compared without variation selectors. */
-const CINEMA_TAGS = new Set(['cinema', '📽', '🎬', '🎟'])
+const CINEMA_TAGS = new Set(['cinema', '📽', '🎥', '🎬', '🎟'])
 const TAG_PREFIX = 'cinema-'
 /** "📽 oz", "📽-moretto", "🎬 eden": a cinema emoji followed by the cinema's name */
-const EMOJI_NAMED = /^(📽|🎬|🎟)[\s\-_:]*(.+)$/u
+const EMOJI_NAMED = /^(📽|🎥|🎬|🎟)[\s\-_:]*(.+)$/u
 
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')
 /** Extra names people use for the built-in cinemas. */
@@ -72,7 +77,7 @@ function cinemaFromTags(tags: string[], theaters: Theater[], unknown?: Set<strin
     if (!name) continue
     const id = resolveCinema(name, theaters)
     if (id) return id
-    unknown?.add(name)
+    if (!festivalFromTag(t)) unknown?.add(name)
   }
   for (const t of tags) {
     const id = plainCinemaTag(t, theaters)
@@ -180,7 +185,7 @@ export async function adoptTranslated(r: ImportReport, existing: Screening[], sa
     taken.add(hand.id)
     updates.push({ id: hand.id, patch: linkPatch(row, hand) })
     duplicates++
-    if (row.theaterId) autoPlaced--
+    if (row.theaterId || row.festival) autoPlaced--
   }
   return { ...r, kept, updates, autoPlaced, duplicates, changed: countChanged(updates), stale: r.stale.filter((id) => !taken.has(id)) }
 }
@@ -216,7 +221,7 @@ export function importDiary(
   const placements: ImportReport['placements'] = []
   const unknown = new Set<string>()
   const kept: Screening[] = []
-  let total = 0, autoPlaced = 0, duplicates = 0, notCinema = 0, notLogged = 0
+  let total = 0, autoPlaced = 0, duplicates = 0, notCinema = 0, notLogged = 0, atFestival = 0, offFestival = 0
   const seen = new Set<string>()
   const tagCounts = new Map<string, number>()
 
@@ -226,14 +231,19 @@ export function importDiary(
     total++
     const tags = (row[iTags] ?? '').split(',').map(normalizeTag).filter(Boolean)
     for (const t of tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1)
-    if (!tags.some(isCinemaTag) && !tags.some((t) => plainCinemaTag(t, theaters))) { notCinema++; continue }
     const date = ((iWatched >= 0 ? row[iWatched] : iDate >= 0 ? row[iDate] : '') || '').trim()
+    const tagged = cinemaFromTags(tags, theaters)
+    const festival = festivalFromTags(tags, date, theaters.find((t) => t.id === tagged))
+    // a festival's tag is enough on its own when the date agrees
+    if (!festival && !tags.some(isCinemaTag) && !tags.some((t) => plainCinemaTag(t, theaters))) { notCinema++; continue }
     // marked as watched but never logged with a date: not a screening
     if (!/^\d{4}-\d{2}-\d{2}/.test(date)) { notLogged++; continue }
     const letterboxdUri = iUri >= 0 && row[iUri] ? row[iUri].trim() : undefined
     const key = screeningKey({ title, date, letterboxdUri })
     seen.add(key)
     const theaterId = cinemaFromTags(tags, theaters, unknown)
+    if (festival) atFestival++
+    else if (tags.some(festivalFromTag)) offFestival++
     const rating = iRating >= 0 ? Number(row[iRating]) : NaN
     const year = iYear >= 0 ? Number(row[iYear]) : NaN
     const entry: Screening = {
@@ -242,6 +252,8 @@ export function importDiary(
       year: Number.isFinite(year) && year > 0 ? year : undefined,
       date,
       theaterId,
+      festival,
+      screen: hallFromTags(tags, festival),
       format: projectionsFromTags(tags)[0] ?? 'Digital',
       projections: projectionsFromTags(tags).length ? projectionsFromTags(tags) : undefined,
       openAir: isOpenAir(tags) || undefined,
@@ -272,14 +284,14 @@ export function importDiary(
       continue
     }
     added.add(key)
-    if (theaterId) autoPlaced++
+    if (theaterId || festival) autoPlaced++
     kept.push({ ...entry, id: makeId() })
   }
   const topTags = [...tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t)
   const stale = full && total > 0
     ? existing.filter((s) => s.source === 'letterboxd' && !matched.has(s.id) && !seen.has(screeningKey(s))).map((s) => s.id)
     : []
-  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, changed: countChanged(updates), unknownCinemas: [...unknown], stale, notLogged }
+  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, changed: countChanged(updates), unknownCinemas: [...unknown], stale, notLogged, atFestival, offFestival }
 }
 
 /** Accepts either diary.csv or the whole Letterboxd export ZIP. */

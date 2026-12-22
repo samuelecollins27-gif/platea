@@ -4,13 +4,14 @@ import type { Screening, Theater } from '../types'
 import { isCounted, yearStats } from '../lib/stats'
 import { useFilmFacts } from '../lib/filmInfo'
 import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
+import { festivalFullName, isPlaced } from '../lib/festivals'
 import { Poster } from './Poster'
 
 /** minutes we assume for a film whose running time we don't know (yet) */
 const GUESS_MIN = 120
 const WALL_KEY = 'platea:stats:wall'
 
-export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Screening[]; theaters: Theater[]; onOpenFilm: (id: string) => void }) {
+export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: { screenings: Screening[]; theaters: Theater[]; onOpenFilm: (id: string) => void; onOpenFestival: (id: string) => void }) {
   const { t } = useI18n()
   const ids = new Set(theaters.map((t) => t.id))
   const counted = screenings.filter((s) => isCounted(s, ids))
@@ -20,7 +21,7 @@ export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Sc
   const toggleWall = () => setWallOpen((o) => { safeSet(WALL_KEY, o ? '0' : '1'); return !o })
   const all = year === 'all'
   const inPeriod = (s: Screening) => all || s.date.startsWith(String(year))
-  const waiting = screenings.filter((s) => !s.theaterId && inPeriod(s)).length
+  const waiting = screenings.filter((s) => !isPlaced(s) && inPeriod(s)).length
   const st = yearStats(year, screenings, theaters)
   const prev = !all && years.includes(year - 1) ? yearStats(year - 1, screenings, theaters).films : null
 
@@ -108,7 +109,19 @@ export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Sc
         )}
       </div>
 
-      <div className="card">
+      {st.festivals.length > 0 && (
+        <div className="card">
+          <span className="label">{t.festival.yours}</span>
+          {st.festivals.map((f) => (
+            <button key={f.id} type="button" className="fest-row" onClick={() => onOpenFestival(f.id)}>
+              <span><b>{festivalFullName(f.id)}</b><small>{f.years.length > 1 ? `${f.years.length} ${t.festival.editions(f.years.length)}: ` : ''}{f.years.join(', ')}</small></span>
+              <span className="mono">{t.stats.nFilms(f.n)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {st.theaters.length > 0 && <div className="card">
         <span className="label">{t.stats.cinemasTitle}</span>
         {st.theaters.map((x, i) => (
           <div key={x.theater.id} className="trow">
@@ -116,7 +129,7 @@ export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Sc
             <div className="track"><i style={{ width: `${Math.round((x.n / maxT) * 100)}%` }} /></div>
           </div>
         ))}
-      </div>
+      </div>}
 
       <div className="card">
         <span className="label">{all ? t.stats.perYear : t.stats.perMonth(year)}</span>
