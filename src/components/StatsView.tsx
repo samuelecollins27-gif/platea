@@ -11,8 +11,18 @@ import { Poster } from './Poster'
 const GUESS_MIN = 120
 const WALL_KEY = 'platea:stats:wall'
 
-export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: { screenings: Screening[]; theaters: Theater[]; onOpenFilm: (id: string) => void; onOpenFestival: (id: string) => void }) {
+interface Props {
+  screenings: Screening[]
+  theaters: Theater[]
+  onOpenFilm: (id: string) => void
+  onOpenFestival: (id: string) => void
+  /** a friend's statistics, inside their page: worded about them, without a title or their films still to place */
+  theirs?: boolean
+}
+
+export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, theirs }: Props) {
   const { t } = useI18n()
+  const ts = theirs ? { ...t.stats, ...t.friends.stats } : t.stats
   const ids = new Set(theaters.map((t) => t.id))
   const counted = screenings.filter((s) => isCounted(s, ids))
   const years = [...new Set(counted.map((s) => Number(s.date.slice(0, 4))))].filter(Boolean).sort((a, b) => b - a)
@@ -21,7 +31,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: 
   const toggleWall = () => setWallOpen((o) => { safeSet(WALL_KEY, o ? '0' : '1'); return !o })
   const all = year === 'all'
   const inPeriod = (s: Screening) => all || s.date.startsWith(String(year))
-  const waiting = screenings.filter((s) => !isPlaced(s) && inPeriod(s)).length
+  const waiting = theirs ? 0 : screenings.filter((s) => !isPlaced(s) && inPeriod(s)).length
   const st = yearStats(year, screenings, theaters)
   const prev = !all && years.includes(year - 1) ? yearStats(year - 1, screenings, theaters).films : null
 
@@ -56,83 +66,83 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: 
   const open = (s: Screening) => () => onOpenFilm(s.id)
 
   const picker = years.length > 0 && (
-    <div className="year-pills" role="tablist" aria-label={t.stats.year}>
+    <div className="year-pills" role="tablist" aria-label={ts.year}>
       {years.map((y) => <button key={y} type="button" role="tab" aria-selected={year === y} className={year === y ? 'on' : ''} onClick={() => setYear(y)}>{y}</button>)}
-      {years.length > 1 && <button type="button" role="tab" aria-selected={all} className={all ? 'on' : ''} onClick={() => setYear('all')}>{t.stats.allTime}</button>}
+      {years.length > 1 && <button type="button" role="tab" aria-selected={all} className={all ? 'on' : ''} onClick={() => setYear('all')}>{ts.allTime}</button>}
     </div>
   )
 
   if (!st.films) {
     return (
       <div className="stack stats">
-        <h1>{all ? t.stats.titleAll : t.stats.title}</h1>
+        {!theirs && <h1>{all ? ts.titleAll : ts.title}</h1>}
         {picker}
-        <div className="card"><p className="muted stats-empty">{years.length && !all ? t.stats.emptyYear(year as number) : t.stats.empty}</p>{waiting > 0 && <span className="tile-note">{t.stats.waiting(waiting)}</span>}</div>
+        <div className="card"><p className="muted stats-empty">{years.length && !all ? ts.emptyYear(year as number) : ts.empty}</p>{waiting > 0 && <span className="tile-note">{ts.waiting(waiting)}</span>}</div>
       </div>
     )
   }
 
   return (
     <div className="stack stats">
-      <h1>{all ? t.stats.titleAll : t.stats.title}</h1>
+      {!theirs && <h1>{all ? ts.titleAll : ts.title}</h1>}
       {picker}
 
       <div className="tiles">
         <div className="tile">
-          <b className="amber big">{st.films}</b><span>{t.stats.films}</span>
-          {prev !== null && <span className="tile-note">{t.stats.vsLast(st.films - prev, (year as number) - 1)}</span>}
-          {waiting > 0 && <span className="tile-note">{t.stats.waiting(waiting)}</span>}
+          <b className="amber big">{st.films}</b><span>{ts.films}</span>
+          {prev !== null && <span className="tile-note">{ts.vsLast(st.films - prev, (year as number) - 1)}</span>}
+          {waiting > 0 && <span className="tile-note">{ts.waiting(waiting)}</span>}
         </div>
-        <div className="tile"><b className="big">{st.cinemas}</b><span>{t.stats.cinemas}</span></div>
+        <div className="tile"><b className="big">{st.cinemas}</b><span>{ts.cinemas}</span></div>
         <div className="tile">
-          <b className="big">{guessed ? '~' : ''}{Math.round(minutes / 60)}</b><span>{t.stats.hoursReal}</span>
-          {guessed > 0 && <span className="tile-note">{t.stats.hoursPartly}</span>}
+          <b className="big">{guessed ? '~' : ''}{Math.round(minutes / 60)}</b><span>{ts.hoursReal}</span>
+          {guessed > 0 && <span className="tile-note">{ts.hoursPartly}</span>}
         </div>
         <div className="tile">
-          <b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : <span className="none">{t.stats.noRating}</span>}</b><span>{t.stats.avg}</span>
-          {st.avgRating !== null && <span className="tile-note">{t.stats.ratedOf(st.rated, st.films)}</span>}
+          <b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : <span className="none">{ts.noRating}</span>}</b><span>{ts.avg}</span>
+          {st.avgRating !== null && <span className="tile-note">{ts.ratedOf(st.rated, st.films)}</span>}
         </div>
       </div>
 
       <div className="card">
-        <span className="label">{t.stats.moments}</span>
+        <span className="label">{ts.moments}</span>
         <div className="moments">
-          {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{t.stats.first}</i><b>{first.title}</b><small>{fmtDate(first.date, t)}</small></span></button>}
-          {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{t.stats.last}</i><b>{last.title}</b><small>{fmtDate(last.date, t)}</small></span></button>}
-          {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{t.stats.best}</i><b>{best.title}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
+          {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{ts.first}</i><b>{first.title}</b><small>{fmtDate(first.date, t)}</small></span></button>}
+          {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{ts.last}</i><b>{last.title}</b><small>{fmtDate(last.date, t)}</small></span></button>}
+          {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{ts.best}</i><b>{best.title}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
         </div>
         {(st.reReleases > 0 || st.rewatches > 0) && (
           <div className="chips">
-            {st.reReleases > 0 && <span className="chip">{t.stats.reReleases(st.reReleases)}</span>}
-            {st.rewatches > 0 && <span className="chip">{t.stats.rewatches(st.rewatches)}</span>}
+            {st.reReleases > 0 && <span className="chip">{ts.reReleases(st.reReleases)}</span>}
+            {st.rewatches > 0 && <span className="chip">{ts.rewatches(st.rewatches)}</span>}
           </div>
         )}
       </div>
 
       {st.festivals.length > 0 && (
         <div className="card">
-          <span className="label">{t.festival.yours}</span>
+          <span className="label">{theirs ? t.friends.festivals : t.festival.yours}</span>
           {st.festivals.map((f) => (
             <button key={f.id} type="button" className="fest-row" onClick={() => onOpenFestival(f.id)}>
               <span><b>{festivalFullName(f.id)}</b><small>{f.years.length > 1 ? `${f.years.length} ${t.festival.editions(f.years.length)}: ` : ''}{f.years.join(', ')}</small></span>
-              <span className="mono">{t.stats.nFilms(f.n)}</span>
+              <span className="mono">{ts.nFilms(f.n)}</span>
             </button>
           ))}
         </div>
       )}
 
       {st.theaters.length > 0 && <div className="card">
-        <span className="label">{t.stats.cinemasTitle}</span>
+        <span className="label">{ts.cinemasTitle}</span>
         {st.theaters.map((x, i) => (
           <div key={x.theater.id} className="trow">
-            <div><span>{x.theater.name}{i === 0 && st.theaters.length > 1 && <em className="badge">{t.stats.homeBadge}</em>}</span><span className="mono">{t.stats.nFilms(x.n)}</span></div>
+            <div><span>{x.theater.name}{i === 0 && st.theaters.length > 1 && <em className="badge">{ts.homeBadge}</em>}</span><span className="mono">{ts.nFilms(x.n)}</span></div>
             <div className="track"><i style={{ width: `${Math.round((x.n / maxT) * 100)}%` }} /></div>
           </div>
         ))}
       </div>}
 
       <div className="card">
-        <span className="label">{all ? t.stats.perYear : t.stats.perMonth(year)}</span>
+        <span className="label">{all ? ts.perYear : ts.perMonth(year)}</span>
         <div className="bars">
           {bars.map((n, i) => (
             <div key={i} className={`bar-col${i > thisMonth ? ' future' : ''}`}>
@@ -142,11 +152,11 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: 
             </div>
           ))}
         </div>
-        {bars.length > 1 && bars[busiestI] > 0 && <span className="sub">{all ? t.stats.busiestYear : t.stats.busiest}: <b>{all ? asc[busiestI] : t.months[busiestI]}</b> · {t.stats.nFilms(bars[busiestI])}</span>}
+        {bars.length > 1 && bars[busiestI] > 0 && <span className="sub">{all ? ts.busiestYear : ts.busiest}: <b>{all ? asc[busiestI] : t.months[busiestI]}</b> · {ts.nFilms(bars[busiestI])}</span>}
       </div>
 
       <div className="card">
-        <span className="label">{t.stats.perWeekday}</span>
+        <span className="label">{ts.perWeekday}</span>
         <div className="bars short">
           {st.weekdays.map((n, i) => (
             <div key={i} className="bar-col">
@@ -160,7 +170,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: 
 
       {st.formats.length > 0 && (
         <div className="card">
-          <span className="label">{t.stats.how}</span>
+          <span className="label">{ts.how}</span>
           {st.formats.map((f) => (
             <div key={f.label} className="hbar wide">
               <span>{t.formats[f.label as keyof typeof t.formats] ?? f.label}</span>
@@ -173,7 +183,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: 
 
       {st.rated > 0 && (
         <div className="card">
-          <span className="label">{t.stats.ratingsTitle}</span>
+          <span className="label">{ts.ratingsTitle}</span>
           <div className="rating-dist" aria-hidden="true">
             {st.ratings.map((n, i) => <div key={i} className="bar-col"><span>{n || ''}</span><div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxR) * 44)) }} /></div>)}
           </div>
@@ -183,15 +193,15 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival }: 
 
       {topDirectors.length > 0 && (
         <div className="card">
-          <span className="label">{t.stats.directors}</span>
+          <span className="label">{ts.directors}</span>
           {topDirectors.map(([d, n]) => <div key={d} className="row-line"><span>{d}</span><span className="mono">{n}</span></div>)}
         </div>
       )}
 
       <div className="card">
         <button type="button" className="wall-head" onClick={toggleWall} aria-expanded={wallOpen}>
-          <span className="label">{all ? t.stats.wallAll : t.stats.wall(year)} <span className="mono">{wall.length}</span></span>
-          <span className="wall-toggle">{wallOpen ? t.stats.hide : t.stats.show}</span>
+          <span className="label">{all ? ts.wallAll : ts.wall(year)} <span className="mono">{wall.length}</span></span>
+          <span className="wall-toggle">{wallOpen ? ts.hide : ts.show}</span>
         </button>
         {wallOpen && (
           <div className="poster-wall">

@@ -1,5 +1,5 @@
 -- Platea: friends. Each person picks a username; a friend request becomes a friendship once accepted,
--- and friends can read (never change) each other's diary to see their cinema map.
+-- and friends can read (never change) each other's diary to see their cinema map and statistics.
 -- Run after setup.sql: Supabase → SQL Editor → New query → paste → Run. Safe to run again.
 
 -- usernames: anyone signed in can look one up (that's how you add a friend), only you can set yours
