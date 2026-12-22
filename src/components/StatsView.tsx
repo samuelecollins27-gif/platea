@@ -1,3 +1,4 @@
+import { safeSet } from '../lib/storage'
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { isCounted, yearStats } from '../lib/stats'
@@ -16,7 +17,7 @@ export function StatsView({ screenings, theaters, onOpenFilm }: { screenings: Sc
   const years = [...new Set(counted.map((s) => Number(s.date.slice(0, 4))))].filter(Boolean).sort((a, b) => b - a)
   const [year, setYear] = useState<number | 'all'>(() => years[0] ?? new Date().getFullYear())
   const [wallOpen, setWallOpen] = useState(() => localStorage.getItem(WALL_KEY) !== '0')
-  const toggleWall = () => setWallOpen((o) => { localStorage.setItem(WALL_KEY, o ? '0' : '1'); return !o })
+  const toggleWall = () => setWallOpen((o) => { safeSet(WALL_KEY, o ? '0' : '1'); return !o })
   const all = year === 'all'
   const inPeriod = (s: Screening) => all || s.date.startsWith(String(year))
   const waiting = screenings.filter((s) => !s.theaterId && inPeriod(s)).length

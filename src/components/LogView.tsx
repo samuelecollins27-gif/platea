@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
 import { PROJECTION_ORDER, formatParts, isReRelease, todayISO } from '../lib/format'
@@ -6,6 +6,7 @@ import { fmtDate, useI18n } from '../i18n'
 import { Stub } from './Stub'
 import { SeatMap } from './SeatMap'
 import { FilmSearch } from './FilmSearch'
+import { clearDraft, readDraft, saveDraft } from '../lib/draft'
 import { layoutFor, layoutKey, planFor, planScreens, type Layout } from '../lib/seats'
 
 interface Props {
@@ -14,8 +15,10 @@ interface Props {
   usedScreens: Map<string, string[]>
   existing?: Screening
   defaultTheaterId?: string
+  /** the cinema this form was opened from: it wins over the one in an unfinished log */
+  openedAt?: string
   /** fields filled in advance, e.g. from the cinema's programme */
-  prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'poster'>>
+  prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster'>>
   onSave: (s: Omit<Screening, 'id' | 'source'>) => void
   onDelete?: () => void
   onCancel?: () => void
@@ -23,11 +26,11 @@ interface Props {
   onLayout: (theaterId: string, screen: string, l: Layout) => void
 }
 
-export function LogView({ theaters, usedScreens, existing, defaultTheaterId, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, defaultTheaterId, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
-  const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital' })
-  const [d, setD] = useState({
+  const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital', vo: prefill?.vo })
+  const [blank] = useState(() => ({
     title: existing?.title ?? prefill?.title ?? '',
     year: existing?.year ? String(existing.year) : '',
     date: existing?.date ?? prefill?.date ?? todayISO(),
@@ -39,11 +42,22 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     seat: existing?.seat ?? '',
     screen: existing?.screen ?? '',
     rating: existing?.rating ?? 0,
-    note: existing?.note ?? '',
-  })
+  }))
+  // a new log left halfway (another tab, the back button, a reload) comes back as it was
+  const from = prefill ? `${prefill.title}|${prefill.date}` : ''
+  type Draft = { d: typeof blank; picked: { title: string; poster?: string } | null }
+  const [draft] = useState(() => (existing ? null : readDraft<Draft>(from)))
+  const [d, setD] = useState({ ...blank, ...draft?.d, ...(draft && openedAt && openedAt !== draft.d.theaterId ? { theaterId: openedAt, screen: '', seat: '' } : {}) })
   const poster = existing?.poster ?? prefill?.poster
   // film chosen from the search: its poster is kept while the title stays the same
-  const [picked, setPicked] = useState<{ title: string; poster?: string } | null>(null)
+  const [picked, setPicked] = useState<{ title: string; poster?: string } | null>(draft?.picked ?? null)
+  const started = !existing && JSON.stringify({ ...d, theaterId: '' }) !== JSON.stringify({ ...blank, theaterId: '' })
+  const saved = useRef(false)
+  useEffect(() => {
+    if (existing || saved.current) return
+    if (started) saveDraft(from, { d, picked: picked ?? (prefill?.poster ? { title: prefill.title ?? '', poster: prefill.poster } : null) })
+    else if (from === '') clearDraft()
+  }, [d, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
   const [mapOpen, setMapOpen] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -71,6 +85,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       return
     }
     const year = Number(d.year)
+    if (!existing) { saved.current = true; clearDraft() }
     onSave({
       title: d.title.trim(),
       year: Number.isFinite(year) && year > 1800 ? year : undefined,
@@ -79,12 +94,11 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
       format: d.projections[0] ?? 'Digital',
       projections: d.projections,
       vo: d.vo,
-      openAir: d.openAir || undefined,
-      reRelease: d.reRelease || undefined,
+      openAir: d.openAir,
+      reRelease: d.reRelease,
       seat: d.seat.trim() || undefined,
       screen: d.screen.trim() || undefined,
       rating: d.rating || undefined,
-      note: d.note.trim() || undefined,
       rewatch: existing?.rewatch,
       letterboxdUri: existing?.letterboxdUri,
       poster: picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined,
@@ -95,7 +109,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
   const today = todayISO()
   const yesterday = todayISO(1)
   // what the extra details hold, shown on the closed "Altri dettagli" button
-  const extras = [d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : '', d.note ? t.log.note : ''].filter(Boolean)
+  const extras = [d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : ''].filter(Boolean)
   const [more, setMore] = useState(extras.length > 0)
   // projections combine (IMAX + 3D); Digitale means none of them
   const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
@@ -105,6 +119,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
     <form className="stack log-form" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
+      {started && <div className="draft-row"><button type="button" className="link" onClick={() => { setD(blank); setPicked(null); setError(''); clearDraft() }}>{t.log.restart}</button></div>}
       <label className="field">{t.log.film}
         <FilmSearch
           value={d.title}
@@ -199,9 +214,6 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, pre
               <button type="button" className={`pill${d.reRelease ? ' on' : ''}`} aria-pressed={d.reRelease} onClick={() => set('reRelease', !d.reRelease)}>{t.log.reRelease}</button>
             </div>
           </fieldset>
-          <label className="field">{t.log.note}
-            <textarea className="fld" rows={2} value={d.note} onChange={(e) => set('note', e.target.value)} placeholder={t.log.notePlaceholder} />
-          </label>
         </div>
       )}
 

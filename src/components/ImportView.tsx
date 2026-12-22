@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import type { Screening, Theater } from '../types'
-import { ImportError, importDiary, readDiaryFile, type ImportReport } from '../lib/letterboxd'
+import { ImportError, adoptTranslated, importDiary, readDiaryFile, type ImportReport } from '../lib/letterboxd'
+import { sameOnTmdb } from '../lib/filmId'
 import { fmtDate, stars, useI18n } from '../i18n'
 import { Poster } from './Poster'
 
 interface Props {
   theaters: Theater[]
+  /** signed in: the films imported also go to the account */
+  synced: boolean
   /** every cinema, hidden ones included, so tags like "📽️ arcadia" still find theirs */
   allTheaters: Theater[]
   screenings: Screening[]
@@ -18,7 +21,7 @@ interface Props {
   onOpenFilm: (id: string) => void
 }
 
-export function ImportView({ theaters, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onOpenFilm }: Props) {
+export function ImportView({ theaters, synced, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onOpenFilm }: Props) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
@@ -43,7 +46,7 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
     setBusy(true); setError('')
     try {
       const { csv, name, full } = await readDiaryFile(file)
-      const r = importDiary(csv, name, allTheaters, screenings, undefined, full)
+      const r = await adoptTranslated(importDiary(csv, name, allTheaters, screenings, undefined, full), screenings, sameOnTmdb)
       onImported(r.kept)
       for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
       for (const u of r.updates) onPatch(u.id, u.patch)
@@ -71,7 +74,7 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
         onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files?.[0]; if (f) readFile(f) }}
       >
         <span className="drop-title">{busy ? t.import.reading : dragging ? t.import.dropNow : t.import.choose}</span>
-        <span className="sub">{t.import.local}</span>
+        <span className="sub">{synced ? t.import.localSynced : t.import.local}</span>
         <input className="vh" type="file" accept=".csv,.zip,text/csv,application/zip" onChange={onFile} />
       </label>
       {error && <div className="banner error">{error}</div>}
@@ -82,7 +85,7 @@ export function ImportView({ theaters, allTheaters, screenings, onImported, onPl
           <div className="amber">{t.import.added(report.kept)}</div>
           <div>{t.import.auto(report.autoPlaced)}</div>
           {report.placements.some((p) => p.theaterId) && <div className="amber">{t.import.nowPlaced(report.placements.filter((p) => p.theaterId).length)}</div>}
-          {report.updates.some((u) => u.patch.vo || u.patch.reRelease) && <div className="amber">{t.import.updated(report.updates.filter((u) => u.patch.vo || u.patch.reRelease).length)}</div>}
+          {report.changed > 0 && <div className="amber">{t.import.updated(report.changed)}</div>}
           {report.updates.some((u) => u.patch.theaterId) && <div className="amber">{t.import.moved(report.updates.filter((u) => u.patch.theaterId).length)}</div>}
           {report.stale.length > 0 && <div className="hi">{t.import.stale(report.stale.length)}</div>}
           {report.notLogged > 0 && <div>{t.import.notLogged(report.notLogged)}</div>}

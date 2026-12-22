@@ -1,0 +1,52 @@
+/* Platea offline: the app and the last programme it saw. Written at build time by vite.config.ts. */
+const CACHE = 'platea-app-__VERSION__'
+const FONTS = 'platea-fonts'
+const FILES = __FILES__
+const ROOT = new URL('./', self.location).href
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, f.startsWith('assets/') ? {} : { cache: 'no-cache' })))).then(() => self.skipWaiting()))
+})
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('platea-app-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()))
+})
+
+/** the newest copy when there is a connection, the saved one otherwise */
+async function fresh(req, key) {
+  const c = await caches.open(CACHE)
+  try {
+    const r = await fetch(req)
+    if (r.ok) await c.put(key, r.clone())
+    return r
+  } catch (err) {
+    const old = await c.match(key)
+    if (old) return old
+    throw err
+  }
+}
+
+async function saved(req, name) {
+  const hit = await caches.match(req, { ignoreVary: true })
+  if (hit) return hit
+  const r = await fetch(req)
+  if (r.ok && name) await (await caches.open(name)).put(req, r.clone())
+  return r
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request
+  if (req.method !== 'GET') return
+  const url = req.url
+  if (/^https:\/\/fonts\.gstatic\.com\//.test(url)) return e.respondWith(saved(req, FONTS))
+  if (/^https:\/\/fonts\.googleapis\.com\//.test(url)) return e.respondWith(saved(new Request(url, { mode: 'cors', credentials: 'omit' }), FONTS))
+  if (!url.startsWith(ROOT)) return
+  const path = url.slice(ROOT.length).split(/[?#]/)[0]
+  if (path === 'version.json' || path === 'sw.js') return
+  if (req.mode === 'navigate') return e.respondWith(fresh(new Request(ROOT, { cache: 'no-cache' }), './'))
+  if (path === 'showtimes.json') return e.respondWith(fresh(req, './showtimes.json'))
+  if (path.startsWith('assets/')) return e.respondWith(saved(req, CACHE))
+  if (FILES.includes(path)) return e.respondWith(fresh(req, './' + path))
+})

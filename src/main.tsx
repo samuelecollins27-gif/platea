@@ -18,6 +18,8 @@ createRoot(document.getElementById('root')!).render(
  */
 async function checkForUpdate() {
   if (__BUILD__.startsWith('dev')) return
+  // not in the middle of writing a log: the next time will do
+  if (document.querySelector('.log-form')) return
   try {
     const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })
     const { build } = await r.json()
@@ -28,4 +30,6 @@ async function checkForUpdate() {
   } catch { /* offline: try again next time */ }
 }
 checkForUpdate()
+// keeps a copy of the app on the device, so it opens without a connection too (sw.js, see vite.config.ts)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => { /* not available: online only */ })
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate() })
