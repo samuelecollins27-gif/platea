@@ -4,6 +4,7 @@ import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBoun
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Theater } from '../types'
+import { keyFestival } from '../lib/festivals'
 import { useI18n } from '../i18n'
 
 
@@ -111,7 +112,7 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
     markers.current.forEach(({ marker }) => marker.remove())
     markers.current = theaters.map((t) => {
       const n = counts.get(t.id) ?? 0
-      const el = pinElement(`pin${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`, n ? String(n) : '', t.name,
+      const el = pinElement(`pin${keyFestival(t.id) ? ' festival' : ''}${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`, n ? String(n) : '', t.name,
         tr.map.pinAria(t.name, n))
       el.addEventListener('click', (e) => {
         e.stopPropagation()
@@ -138,7 +139,7 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
         const films = group.reduce((sum, g) => sum + g.n, 0)
         const bounds = new LngLatBounds()
         group.forEach((g) => bounds.extend([g.theater.lon, g.theater.lat]))
-        const el = pinElement(`pin cluster${films ? ' visited' : ''}`, String(films || group.length), tr.map.groupLabel(group.length),
+        const el = pinElement(`pin cluster${films ? ' visited' : ''}`, String(films || group.length), (group.some((g) => keyFestival(g.theater.id)) ? tr.map.groupMixed : tr.map.groupLabel)(group.length),
           tr.map.groupAria(group.length, group.map((g) => g.theater.name).join(', ')))
         el.addEventListener('click', (e) => {
           e.stopPropagation()

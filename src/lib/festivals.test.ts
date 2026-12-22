@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { festivalLabel, festivalPins, festivalsFromSavedTags, isPlaced, placeKey, resolveFestival } from './festivals'
+import { importDiary } from './letterboxd'
+import { yearStats } from './stats'
+import { ALL_THEATERS } from '../data/theaters'
+import type { Screening } from '../types'
+
+const s = (p: Partial<Screening>): Screening => ({ id: 'x', title: 'X', date: '2026-09-05', theaterId: null, format: 'Digital', source: 'letterboxd', ...p })
+let n = 0
+/** one diary row per [date, tags], with the title "f0", "f1"… */
+const read = (rows: [string, string][], existing: Screening[] = []) => importDiary(
+  'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n' + rows.map(([d, tags], i) => `${d},f${i},2026,https://boxd.it/f${i},4,,"${tags}",${d}`).join('\n'),
+  'diary.csv', ALL_THEATERS, existing, () => `id${n++}`)
+const fest = (r: ReturnType<typeof read>) => r.kept.map((x) => [x.title, x.festival, x.screen, x.theaterId])
+
+describe('festivals from Letterboxd tags', () => {
+  it('reads the festival and its venue, with or without a cinema tag', () => {
+    const r = read([['2026-09-05', '🎥, biennale, venezia83, palabiennale'], ['2025-09-01', 'venezia82, grande'], ['2026-11-25', 'tff44, massimo'], ['2025-09-20', 'desenzano film festival']])
+    expect(fest(r)).toEqual([['f0', 'venezia', 'PalaBiennale', null], ['f1', 'venezia', 'Sala Grande', null], ['f2', 'torino', 'Cinema Massimo', null], ['f3', 'desenzano', undefined, null]])
+    expect(r).toMatchObject({ autoPlaced: 4, atFestival: 4, offFestival: 0 })
+  })
+  it('does not label a film from the festival seen later, in another town or at home', () => {
+    const r = read([['2026-10-20', '🎥, sociale, venezia83'], ['2026-09-05', '🎥, oz, biennale'], ['2026-09-06', 'mubi, venezia83'], ['2026-11-20', '🎥, venezia83']])
+    expect(fest(r)).toEqual([['f0', undefined, undefined, 'sociale'], ['f1', undefined, undefined, 'oz'], ['f3', undefined, undefined, null]])
+    expect(r).toMatchObject({ notCinema: 1, offFestival: 3 })
+  })
+  it('leaves venue names alone without a festival', () => {
+    expect(fest(read([['2026-03-05', '🎥, grande']]))).toEqual([['f0', undefined, undefined, null]])
+  })
+  it('does not report "📽️ venezia" as an unknown cinema', () => {
+    const r = read([['2025-09-01', '📽️ venezia']])
+    expect(r.unknownCinemas).toEqual([])
+    expect(r.kept[0].festival).toBe('venezia')
+  })
+  it('keeps a festival film on re-import instead of dropping it as stale', () => {
+    const first = read([['2026-09-05', 'venezia83']])
+    const again = read([['2026-09-05', 'venezia83']], first.kept)
+    expect([again.kept.length, again.stale.length, again.duplicates]).toEqual([0, 0, 1])
+  })
+})
+
+describe('festivals on films already in the diary', () => {
+  it('labels them from the saved tags, but not where it was set or removed by hand', () => {
+    const tags = ['🎥', 'biennale', 'darsena']
+    expect(festivalsFromSavedTags([s({ id: 'a', tags }), s({ id: 'b', tags, festival: '' }), s({ id: 'c', tags, screen: 'Mia' })], ALL_THEATERS))
+      .toEqual([{ id: 'a', patch: { festival: 'venezia', screen: 'Sala Darsena' } }, { id: 'c', patch: { festival: 'venezia' } }])
+  })
+  it('pins them on the festival unless they were in a cinema the app shows', () => {
+    expect(placeKey(s({ festival: 'venezia' }))).toBe('fest:venezia')
+    expect(placeKey(s({ festival: 'brixia', theaterId: 'moca' }))).toBe('fest:brixia')
+    expect(placeKey(s({ festival: 'brixia', theaterId: 'eden' }))).toBe('eden')
+    expect(festivalPins([s({ festival: 'venezia' }), s({ festival: 'Il mio festival' })]).map((p) => p.id)).toEqual(['fest:venezia'])
+    expect([isPlaced(s({ festival: '' })), isPlaced(s({ festival: 'venezia' }))]).toEqual([false, true])
+  })
+  it('names the edition by year and recognizes a festival typed by hand', () => {
+    expect(festivalLabel(s({ festival: 'venezia' }))).toBe('Venezia 2026')
+    expect(resolveFestival('torino film festival')).toBe('torino')
+    expect(resolveFestival('trieste film festival', ['Trieste Film Festival'])).toBe('Trieste Film Festival')
+  })
+})
+
+describe('festivals in the stats', () => {
+  it('counts the films and editions, not a cinema more', () => {
+    const st = yearStats('all', [s({ festival: 'venezia' }), s({ festival: 'venezia', date: '2025-09-01' }), s({ theaterId: 'eden' }), s({})], ALL_THEATERS)
+    expect([st.films, st.cinemas]).toEqual([3, 1])
+    expect(st.festivals).toEqual([{ id: 'venezia', n: 2, years: ['2025', '2026'] }])
+  })
+})

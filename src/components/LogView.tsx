@@ -3,6 +3,8 @@ import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
 import { PROJECTION_ORDER, formatParts, isReRelease, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
+import { FestivalOptions } from './FestivalOptions'
+import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
 import { Stub } from './Stub'
 import { SeatMap } from './SeatMap'
 import { FilmSearch } from './FilmSearch'
@@ -15,6 +17,10 @@ interface Props {
   usedScreens: Map<string, string[]>
   existing?: Screening
   defaultTheaterId?: string
+  /** the festival this form was opened from */
+  openedFestival?: string
+  /** festivals written by hand before, offered again */
+  customFestivals: string[]
   /** the cinema this form was opened from: it wins over the one in an unfinished log */
   openedAt?: string
   /** fields filled in advance, e.g. from the cinema's programme */
@@ -26,15 +32,17 @@ interface Props {
   onLayout: (theaterId: string, screen: string, l: Layout) => void
 }
 
-export function LogView({ theaters, usedScreens, existing, defaultTheaterId, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital', vo: prefill?.vo })
+  const firstTheater = defaultTheaterId ?? (sorted.find((x) => x.city === 'Brescia') ?? sorted[0])?.id ?? ''
   const [blank] = useState(() => ({
     title: existing?.title ?? prefill?.title ?? '',
     year: existing?.year ? String(existing.year) : '',
     date: existing?.date ?? prefill?.date ?? todayISO(),
-    theaterId: existing?.theaterId ?? defaultTheaterId ?? (sorted.find((x) => x.city === 'Brescia') ?? sorted[0])?.id ?? '',
+    theaterId: existing ? existing.theaterId ?? '' : openedFestival ? '' : firstTheater,
+    festival: existing?.festival || openedFestival || '',
     projections: fp.projections,
     vo: fp.vo,
     openAir: fp.openAir,
@@ -47,7 +55,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   const from = prefill ? `${prefill.title}|${prefill.date}` : ''
   type Draft = { d: typeof blank; picked: { title: string; poster?: string } | null }
   const [draft] = useState(() => (existing ? null : readDraft<Draft>(from)))
-  const [d, setD] = useState({ ...blank, ...draft?.d, ...(draft && openedAt && openedAt !== draft.d.theaterId ? { theaterId: openedAt, screen: '', seat: '' } : {}) })
+  const [d, setD] = useState({ ...blank, ...draft?.d, ...(draft && openedAt && openedAt !== draft.d.theaterId ? { theaterId: openedAt, festival: '', screen: '', seat: '' } : {}), ...(draft && openedFestival && openedFestival !== draft.d.festival ? { festival: openedFestival, theaterId: '', screen: '', seat: '' } : {}) })
+  const [typing, setTyping] = useState(false)
   const poster = existing?.poster ?? prefill?.poster
   // film chosen from the search: its poster is kept while the title stays the same
   const [picked, setPicked] = useState<{ title: string; poster?: string } | null>(draft?.picked ?? null)
@@ -70,11 +79,20 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     ...(theater?.halls?.map((h) => h.name) ?? []),
     ...(realScreens.length || theater?.halls ? [] : Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1))),
     ...(usedScreens.get(d.theaterId) ?? []),
+    ...(d.festival && !d.theaterId ? Object.values(festivalById(d.festival)?.halls ?? {}) : []),
   ])]
 
   function rate(n: number) {
     // tap a star to set it; tap the same star again for a half star; again to clear
     set('rating', d.rating === n ? n - 0.5 : d.rating === n - 0.5 ? 0 : n)
+  }
+
+  /** At a festival the film leaves the preselected cinema, unless that is in the festival's town. */
+  function pickFestival(id: string) {
+    const city = festivalById(id)?.city
+    const stays = !!theater && (!!existing || (!!city && theater.city === city))
+    const theaterId = id ? (stays ? d.theaterId : '') : d.theaterId || (existing ? '' : firstTheater)
+    setD({ ...d, festival: id, theaterId, ...(theaterId === d.theaterId && id ? {} : { screen: '', seat: '' }) })
   }
 
   function submit(e: React.FormEvent) {
@@ -91,6 +109,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
       year: Number.isFinite(year) && year > 1800 ? year : undefined,
       date: d.date,
       theaterId: d.theaterId || null,
+      // '' remembers that it was taken off by hand, so the saved tags don't put it back
+      festival: resolveFestival(d.festival, customFestivals) || (existing?.festival !== undefined ? '' : undefined),
       format: d.projections[0] ?? 'Digital',
       projections: d.projections,
       vo: d.vo,
@@ -109,7 +129,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   const today = todayISO()
   const yesterday = todayISO(1)
   // what the extra details hold, shown on the closed "Altri dettagli" button
-  const extras = [d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : ''].filter(Boolean)
+  const extras = [d.festival ? festivalLabel(d) : '', d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : ''].filter(Boolean)
   const [more, setMore] = useState(extras.length > 0)
   // projections combine (IMAX + 3D); Digitale means none of them
   const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
@@ -130,7 +150,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
       </label>
       <label className="field">{t.log.cinema}
         <select className="fld" value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '' })}>
-          {existing && <option value="">{t.log.notPlaced}</option>}
+          {(existing || d.festival) && <option value="">{d.festival ? t.festival.noCinema : t.log.notPlaced}</option>}
           <CinemaOptions theaters={sorted} />
         </select>
       </label>
@@ -161,6 +181,14 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
       </button>
       {more && (
         <div className="stack more-box">
+          <label className="field">{t.festival.label}
+            <select className="fld" value={typing ? '+' : d.festival} onChange={(e) => { setTyping(e.target.value === '+'); pickFestival(e.target.value === '+' ? '' : e.target.value) }}>
+              <option value="">{t.festival.none}</option>
+              <FestivalOptions custom={[...new Set([...customFestivals, ...(d.festival && !typing && !festivalById(d.festival) ? [d.festival] : [])])]} />
+              <option value="+">{t.festival.other}</option>
+            </select>
+          </label>
+          {typing && <input className="fld" autoFocus value={d.festival} placeholder={t.festival.otherName} aria-label={t.festival.otherName} onChange={(e) => { if (!d.festival && e.target.value) setD({ ...d, festival: e.target.value, theaterId: existing ? d.theaterId : '', ...(existing ? {} : { screen: '', seat: '' }) }); else set('festival', e.target.value) }} />}
           {(screenOptions.length > 0 || theater?.screens !== 1) && (
             <fieldset className="field">
               <legend>{t.log.screen}</legend>
@@ -217,7 +245,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
         </div>
       )}
 
-      <Stub screening={{ ...d, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name.toUpperCase()} lookup={!!existing && d.title === existing.title} />
+      <Stub screening={{ ...d, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name} lookup={!!existing && d.title === existing.title} />
       {error && <div className="banner error">{error}</div>}
       <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
       {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}

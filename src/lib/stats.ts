@@ -11,6 +11,8 @@ export interface YearStats {
   areas: string[]
   /** every cinema you went to, most visited first */
   theaters: { theater: Theater; n: number }[]
+  /** festivals you went to, most films first, with the years (editions) */
+  festivals: { id: string; n: number; years: string[] }[]
   /** Monday first */
   weekdays: number[]
   /** 10 buckets, half a star to five stars */
@@ -22,9 +24,9 @@ export interface YearStats {
   rewatches: number
 }
 
-/** A real cinema screening: logged with a date and placed in a cinema we know. */
+/** A real cinema screening: logged with a date and placed in a cinema we know or at a festival. */
 export function isCounted(s: Screening, theaterIds: Set<string>): boolean {
-  return !!s.theaterId && theaterIds.has(s.theaterId) && /^\d{4}-\d{2}-\d{2}/.test(s.date)
+  return (!!s.festival || (!!s.theaterId && theaterIds.has(s.theaterId))) && /^\d{4}-\d{2}-\d{2}/.test(s.date)
 }
 
 export function yearStats(year: number | 'all', screenings: Screening[], theaters: Theater[]): YearStats {
@@ -34,6 +36,7 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
   const months = new Array(12).fill(0)
   const formats = new Map<string, number>()
   const perTheater = new Map<string, number>()
+  const fests = new Map<string, { n: number; years: Set<string> }>()
   const weekdays = new Array(7).fill(0)
   const ratings = new Array(10).fill(0)
   let rSum = 0, rN = 0, reReleases = 0, rewatches = 0
@@ -46,7 +49,13 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
     const m = Number(s.date.slice(5, 7)) - 1
     if (m >= 0 && m < 12) months[m]++
     for (const f of statFormats(s)) formats.set(f, (formats.get(f) ?? 0) + 1)
-    perTheater.set(s.theaterId!, (perTheater.get(s.theaterId!) ?? 0) + 1)
+    // a festival isn't a cinema: only a known cinema counts as one
+    if (s.theaterId && ids.has(s.theaterId)) perTheater.set(s.theaterId, (perTheater.get(s.theaterId) ?? 0) + 1)
+    if (s.festival) {
+      const f = fests.get(s.festival) ?? { n: 0, years: new Set<string>() }
+      f.n++; f.years.add(s.date.slice(0, 4))
+      fests.set(s.festival, f)
+    }
     if (s.rating) { rSum += s.rating; rN++ }
   }
   const ranked = [...perTheater].map(([id, n]) => ({ theater: byId.get(id)!, n })).filter((x) => x.theater).sort((a, b) => b.n - a.n)
@@ -61,6 +70,7 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
     home,
     areas,
     theaters: ranked,
+    festivals: [...fests].map(([id, f]) => ({ id, n: f.n, years: [...f.years].sort() })).sort((a, b) => b.n - a.n),
     weekdays,
     ratings,
     rated: rN,
