@@ -3,6 +3,7 @@ import type { Screening, Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
 import { CinemaStamp } from './CinemaStamp'
 import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } from '../lib/festivals'
+import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
 
@@ -29,6 +30,7 @@ export function HomePanel(p: Props) {
   const visited = p.theaters.filter((x) => byTheater.has(x.id)).sort((a, b) => byTheater.get(b.id)!.length - byTheater.get(a.id)!.length)
   const festivals = new Map<string, Screening[]>()
   for (const s of p.screenings) if (s.festival) festivals.set(s.festival, [...(festivals.get(s.festival) ?? []), s])
+  const [reimport, setReimport] = useState(tagsAreNew)
   const [query, setQuery] = useState('')
   const q = fold(query.trim())
   // with all of Lombardy loaded, the list shows Brescia until you search for a cinema or a town
@@ -61,6 +63,13 @@ export function HomePanel(p: Props) {
         <button className="banner" onClick={p.onGoPile}>
           {t.home.waiting(unplaced)} <b>{t.home.placeThem(unplaced)}</b>
         </button>
+      )}
+
+      {reimport && p.screenings.some((s) => s.source === 'letterboxd') && (
+        <div className="banner reimport">
+          <button type="button" onClick={p.onGoImport}>{t.home.reimport} <b>{t.home.reimportCta}</b></button>
+          <button type="button" className="reimport-x" aria-label={t.map.close} onClick={() => { tagsAreRead(); setReimport(false) }}>✕</button>
+        </div>
       )}
 
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}

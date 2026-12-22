@@ -3,7 +3,7 @@ import { FestivalOptions } from './FestivalOptions'
 import { customFestivals, festivalKey, isPlaced } from '../lib/festivals'
 import { CinemaOptions } from './CinemaOptions'
 import type { Screening, Theater } from '../types'
-import { ImportError, adoptTranslated, importDiary, readDiaryFile, type ImportReport } from '../lib/letterboxd'
+import { ImportError, adoptTranslated, importDiary, readDiaryFile, tagsAreRead, type ImportReport } from '../lib/letterboxd'
 import { sameOnTmdb } from '../lib/filmId'
 import { fmtDate, stars, useI18n } from '../i18n'
 import { Poster } from './Poster'
@@ -54,6 +54,7 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
       for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
       for (const u of r.updates) onPatch(u.id, u.patch)
       for (const id of r.stale) onIgnore(id)
+      if (full) tagsAreRead()
       setReport({ ...r, kept: r.kept.length })
     } catch (err) {
       setReport(null)

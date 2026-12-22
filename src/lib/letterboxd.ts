@@ -1,6 +1,7 @@
 import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isReRelease, projectionsFromTags } from './format'
 import { festivalFromTag, festivalFromTags, hallFromTags } from './festivals'
 import { sameFilm } from './titleKey'
+import { safeSet } from './storage'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
 import type { Screening, Theater } from '../types'
@@ -37,6 +38,16 @@ export class ImportError extends Error {
   code: ImportErrorCode
   constructor(code: ImportErrorCode) { super(code); this.code = code }
 }
+
+/**
+ * Rows the import skips are not kept, so films under a tag it learned later need the file again.
+ * Raise this when new tags let in films skipped before: the home page then suggests importing again.
+ */
+const TAGS_VERSION = '2026-12-22'
+const TAGS_KEY = 'platea:import:tags'
+export const tagsAreNew = () => localStorage.getItem(TAGS_KEY) !== TAGS_VERSION
+/** After an import, or when the suggestion is closed. */
+export const tagsAreRead = () => { safeSet(TAGS_KEY, TAGS_VERSION) }
 
 /** Tags that mark a diary entry as watched at the cinema. Emoji are compared without variation selectors. */
 const CINEMA_TAGS = new Set(['cinema', '📽', '🎥', '🎬', '🎟'])
