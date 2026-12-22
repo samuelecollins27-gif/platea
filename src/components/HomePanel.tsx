@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
 import { CinemaStamp } from './CinemaStamp'
-import { festivalFullName, festivalKey, festivalPlace, isPlaced } from '../lib/festivals'
+import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } from '../lib/festivals'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
 
@@ -33,10 +33,12 @@ export function HomePanel(p: Props) {
   const q = fold(query.trim())
   // with all of Lombardy loaded, the list shows Brescia until you search for a cinema or a town
   const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id))
+  const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
   const notYet = q
     ? notYetAll.filter((x) => fold(`${x.name} ${x.city} ${x.area}`).includes(q)).slice(0, 60)
-    : notYetAll.filter((x) => x.city === 'Brescia' || x.custom)
-  const elsewhere = notYetAll.length - notYetAll.filter((x) => x.city === 'Brescia' || x.custom).length
+    : notYetAll.filter(near)
+  const elsewhere = notYetAll.length - notYetAll.filter(near).length
+  const otherFestivals = FESTIVALS.filter((f) => !festivals.has(f.id) && (!q || fold(`${f.fullName} ${f.city}`).includes(q)))
   const today = todayISO()
   const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
   const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
@@ -86,7 +88,7 @@ export function HomePanel(p: Props) {
         </button>
       ))}
 
-      <h2 className="label">{q ? t.home.found(notYet.length) : visited.length ? t.home.notYet : t.home.allCinemas}</h2>
+      <h2 className="label">{q ? t.home.found(notYet.length + otherFestivals.length) : visited.length ? t.home.notYet : t.home.allCinemas}</h2>
       <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
         placeholder={elsewhere ? t.home.searchCinemas(elsewhere) : t.home.searchBrescia} aria-label={t.home.searchAria} />
       {notYet.map((x) => (
@@ -99,7 +101,17 @@ export function HomePanel(p: Props) {
           </span>
         </button>
       ))}
-      {q && notYet.length === 0 && (
+      {otherFestivals.length > 0 && <h2 className="label">{festivals.size ? t.festival.notYet : t.festival.label}</h2>}
+      {otherFestivals.map((f) => (
+        <button key={f.id} className="row quiet" onClick={() => p.onOpenFestival(f.id)} onPointerEnter={() => p.onHover(festivalKey(f.id))} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(festivalKey(f.id))} onBlur={() => p.onHover(null)}>
+          <CinemaStamp theater={festivalPlace(f.id)} visited={false} />
+          <span className="row-text">
+            <span className="row-title">{f.fullName}</span>
+            {f.city && <span className="row-sub">{f.city}</span>}
+          </span>
+        </button>
+      ))}
+      {q && notYet.length === 0 && otherFestivals.length === 0 && (
         <p className="empty-search">{t.home.noMatch} <button type="button" className="link" onClick={() => setQuery('')}>{t.home.clearSearch}</button></p>
       )}
     </div>

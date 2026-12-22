@@ -137,11 +137,8 @@ export function festivalPlace(id: string): Theater {
   return { id: festivalKey(id), name: f?.fullName ?? id, city: f?.city ?? '', area: f?.city ?? '', address: '', lat: f?.lat ?? NaN, lon: f?.lon ?? NaN }
 }
 
-/** The festivals that get a pin: those with films placed there and a position we know. */
-export function festivalPins(screenings: Screening[]): Theater[] {
-  const ids = new Set(screenings.map((s) => keyFestival(placeKey(s))).filter((x): x is string => !!x))
-  return [...ids].map(festivalPlace).filter((p) => Number.isFinite(p.lat))
-}
+/** The festivals' pins, for everyone, been there or not: all those whose position we know. */
+export const FESTIVAL_PINS: Theater[] = FESTIVALS.map((f) => festivalPlace(f.id)).filter((p) => Number.isFinite(p.lat))
 
 /** Films grouped by edition (year), newest first. */
 export function byEdition(films: Screening[]): [string, Screening[]][] {

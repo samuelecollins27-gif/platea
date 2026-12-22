@@ -592,3 +592,4 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .fest-row b { display: block; font-size: 15px; }
 .fest-row small, .fest-row .mono { color: var(--muted); font-size: 12.5px; }
 .fest-row .mono { flex-shrink: 0; }
+.zoomed-out .pin.festival:not(.visited):not(.cluster) .pin-dot { border-radius: 5px; }
