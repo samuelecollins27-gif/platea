@@ -18,12 +18,15 @@ import { useSeen } from './lib/filmId'
 import { fromEmailLink, useSync } from './lib/sync'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
+import { customFestivals, festivalFullName, festivalKey, festivalPins, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
+import { FestivalPage } from './components/FestivalPage'
 import { isListed } from './data/theaters'
 
 type View =
   | { name: 'map' }
   | { name: 'theater'; id: string }
-  | { name: 'log'; theaterId?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster'>> }
+  | { name: 'festival'; id: string }
+  | { name: 'log'; theaterId?: string; festival?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster'>> }
   | { name: 'edit'; id: string }
   /** friendId: a film from a friend's diary (read-only) */
   | { name: 'film'; id: string; from?: View; friendId?: string }
@@ -95,6 +98,7 @@ export default function App() {
   // films waiting for a cinema whose tag now matches one (e.g. a cinema added later)
   useEffect(() => {
     for (const p of placeFromTags(data.screenings, data.theaters)) dispatch({ type: 'updateScreening', id: p.id, patch: { theaterId: p.theaterId } })
+    for (const p of festivalsFromSavedTags(data.screenings, data.theaters)) dispatch({ type: 'updateScreening', id: p.id, patch: p.patch })
   }, [data.screenings, data.theaters, dispatch])
 
   // the phone's (or browser's) back and forward buttons
@@ -173,10 +177,15 @@ export default function App() {
   }, [data.theaters, data.screenings])
   const counts = useMemo(() => {
     const m = new Map<string, number>()
-    for (const s of data.screenings) if (s.theaterId) m.set(s.theaterId, (m.get(s.theaterId) ?? 0) + 1)
+    for (const s of data.screenings) { const k = placeKey(s); if (k) m.set(k, (m.get(k) ?? 0) + 1) }
     return m
   }, [data.screenings])
-  const theaterName = (id: string) => data.theaters.find((x) => x.id === id)?.name ?? ''
+  // the map also shows the festivals you went to
+  const mapPlaces = useMemo(() => [...listed, ...festivalPins(data.screenings)], [listed, data.screenings])
+  const festivalNames = useMemo(() => customFestivals(data.screenings), [data.screenings])
+  /** a cinema's or a festival's name, from its key on the map or in a picker */
+  const theaterName = (id: string) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinemaName(id) }
+  const cinemaName = (id: string) => data.theaters.find((x) => x.id === id)?.name ?? ''
   const lastTheaterId = [...data.screenings].filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
   // on a friend's map the pins, counts and selection are theirs
   const friendView = friendId && friendDiary.id === friendId ? friendDiary : null
@@ -187,10 +196,15 @@ export default function App() {
     const mine = new Set(data.theaters.map((x) => x.id))
     const all = [...data.theaters, ...d.theaters.filter((x) => !mine.has(x.id) && used.has(x.id))]
     const counts = new Map<string, number>()
-    for (const s of d.screenings) if (s.theaterId) counts.set(s.theaterId, (counts.get(s.theaterId) ?? 0) + 1)
-    return { all, theaters: all.filter((x) => isListed(x, used.has(x.id))), counts }
+    for (const s of d.screenings) { const k = placeKey(s); if (k) counts.set(k, (counts.get(k) ?? 0) + 1) }
+    return { all, theaters: [...all.filter((x) => isListed(x, used.has(x.id))), ...festivalPins(d.screenings)], counts }
   }, [friendView?.data, data.theaters])
-  const activeTab = view.name === 'friend' ? 'friends' : view.name === 'theater' || view.name === 'progFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'data' ? view.from.name : 'map') : view.name
+  const activeTab = view.name === 'friend' ? 'friends' : view.name === 'theater' || view.name === 'festival' || view.name === 'progFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'data' ? view.from.name : 'map') : view.name
+
+  /** where a film lives in the app: its cinema's page, its festival's, or the films still to place */
+  const homeOf = (s: Pick<Screening, 'theaterId' | 'festival'>): View => (s.festival ? { name: 'festival', id: s.festival } : s.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' })
+  const viewed = view.name === 'film' ? data.screenings.find((x) => x.id === view.id) : undefined
+  const viewedPlace = viewed ? placeKey(viewed) : null
 
   // cinema card under the pointer in the list, echoed on its map pin
   const [hoverId, setHoverId] = useState<string | null>(null)
@@ -210,6 +224,7 @@ export default function App() {
           screenings={data.screenings}
           showtimes={showtimes}
           onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
+          onOpenFestival={(id) => { setHoverId(null); go({ name: 'festival', id }) }}
           onHover={setHoverId}
           onGoImport={() => go({ name: 'data' })}
           onGoPile={() => go({ name: 'data', focus: 'pile' })}
@@ -235,10 +250,25 @@ export default function App() {
       ) : null
       break
     }
+    case 'festival': {
+      const v = view
+      screen = (
+        <FestivalPage
+          key={v.id}
+          id={v.id}
+          films={data.screenings.filter((s) => s.festival === v.id)}
+          theaters={data.theaters}
+          onBack={() => (entry()?.prev ? history.back() : go({ name: 'map' }))}
+          onOpenFilm={(id) => go({ name: 'film', id, from: v })}
+          onLogHere={() => go({ name: 'log', festival: v.id })}
+        />
+      )
+      break
+    }
     case 'log':
       screen = (
         <LogView
-          key={`${view.theaterId ?? 'log'}-${view.prefill?.title ?? ''}`}
+          key={`${view.theaterId ?? view.festival ?? 'log'}-${view.prefill?.title ?? ''}`}
           prefill={view.prefill}
           theaters={listed}
           usedScreens={usedScreens}
@@ -248,18 +278,20 @@ export default function App() {
           }}
           defaultTheaterId={view.theaterId ?? lastTheaterId}
           openedAt={view.theaterId}
+          openedFestival={view.festival}
+          customFestivals={festivalNames}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
             // in place of the form, so that back doesn't return to it
-            go(s.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' }, true)
-            setToast(t.toast.saved(s.title, s.theaterId ? theaterName(s.theaterId) : null))
+            go(homeOf(s), true)
+            setToast(t.toast.saved(s.title, isPlaced(s) ? theaterName(placeKey(s)!) : null))
           }}
         />
       )
       break
     case 'edit': {
       const s = data.screenings.find((x) => x.id === view.id)
-      const home: View = s?.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' }
+      const home: View = s ? homeOf(s) : { name: 'map' }
       // opened from the film's page: ‹ returns there
       const back = () => (entry()?.prev ? history.back() : go(home))
       screen = s ? (
@@ -273,10 +305,11 @@ export default function App() {
             dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
           }}
           existing={s}
+          customFestivals={festivalNames}
           onCancel={back}
           onSave={(patch) => {
             dispatch({ type: 'updateScreening', id: s.id, patch })
-            go(patch.theaterId ? { name: 'theater', id: patch.theaterId } : { name: 'data', focus: 'pile' }, true)
+            go(homeOf(patch), true)
             setToast(t.toast.edited)
           }}
           onDelete={() => {
@@ -301,6 +334,7 @@ export default function App() {
           theirs={!!view.friendId}
           onBack={() => goBack(from ?? { name: 'map' })}
           onEdit={view.friendId ? undefined : () => go({ name: 'edit', id: s.id })}
+          onOpenFestival={(id) => (view.friendId ? from?.name === 'friend' && go({ ...from, theaterId: festivalKey(id) }) : go({ name: 'festival', id }))}
           onOpenTheater={(id) => (view.friendId && from?.name === 'friend' ? go({ ...from, theaterId: id }) : go({ name: 'theater', id }))}
         />
       ) : view.friendId && !friendView ? <p className="sub">{t.friends.loading}</p> : null
@@ -319,13 +353,14 @@ export default function App() {
           theaters={data.theaters}
           onBack={() => goBack({ name: 'theater', id: v.theaterId })}
           onOpenTheater={(id) => go({ name: 'theater', id })}
+          onOpenFestival={(id) => go({ name: 'festival', id })}
           onOpenVisit={(id) => go({ name: 'film', id, from: v })}
         />
       )
       break
     }
     case 'stats':
-      screen = <StatsView screenings={data.screenings} theaters={data.theaters} onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'stats' } })} />
+      screen = <StatsView screenings={data.screenings} theaters={data.theaters} onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'stats' } })} onOpenFestival={(id) => go({ name: 'festival', id })} />
       break
     case 'friends':
       screen = (
@@ -373,11 +408,11 @@ export default function App() {
               onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
               onPatch={(id, patch) => dispatch({ type: 'updateScreening', id, patch })}
               onPlace={(id, theaterId) => {
-                dispatch({ type: 'updateScreening', id, patch: { theaterId } })
+                dispatch({ type: 'updateScreening', id, patch: placePatch(theaterId) })
                 setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
               }}
               onPlaceMany={(ids, theaterId) => {
-                for (const id of ids) dispatch({ type: 'updateScreening', id, patch: { theaterId } })
+                for (const id of ids) dispatch({ type: 'updateScreening', id, patch: placePatch(theaterId) })
                 setToast(t.toast.placedMany(ids.length, theaterName(theaterId)))
               }}
               onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
@@ -389,7 +424,7 @@ export default function App() {
   }
 
   const mapOnPhone = view.name === 'map' || view.name === 'friend'
-  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'progFilm' ? `prog-${view.theaterId}-${view.title}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name
+  const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'festival' ? `festival-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'progFilm' ? `prog-${view.theaterId}-${view.title}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name
 
   return (
     <div className={`app${mapOnPhone ? ' with-map' : ''}${mapBig ? ' map-big' : ''}`}>
@@ -407,9 +442,9 @@ export default function App() {
       <div className="body">
         <section className="map-pane" aria-label={t.aria.map}>
           <CinemaMap
-            theaters={view.name === 'friend' ? friendMap?.theaters ?? listed : listed}
+            theaters={view.name === 'friend' ? friendMap?.theaters ?? mapPlaces : mapPlaces}
             counts={view.name === 'friend' ? friendMap?.counts ?? EMPTY_COUNTS : counts}
-            selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'progFilm' ? view.theaterId : view.name === 'film' && !view.friendId ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null)}
+            selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'festival' ? festivalKey(view.id) : view.name === 'progFilm' ? view.theaterId : view.name === 'film' && !view.friendId ? viewedPlace : null)}
             hoverId={view.name === 'map' ? hoverId : null}
             onOpen={(id) => {
               // on a phone the small map has no room for the card: it opens full screen
@@ -418,17 +453,19 @@ export default function App() {
           />
           {mapPick && (() => {
             const fv = view.name === 'friend' ? view : null
-            const th = (fv ? friendMap?.all : data.theaters)?.find((x) => x.id === mapPick)
+            const fest = keyFestival(mapPick)
+            const th = fest ? festivalPlace(fest) : (fv ? friendMap?.all : data.theaters)?.find((x) => x.id === mapPick)
             if (!th) return null
-            const films = (fv ? friendView?.data?.screenings ?? [] : data.screenings).filter((x) => x.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
+            const films = (fv ? friendView?.data?.screenings ?? [] : data.screenings).filter((x) => placeKey(x) === th.id).sort((a, b) => b.date.localeCompare(a.date))
             return (
               <MapSheet
                 key={th.id}
                 theater={th}
                 films={films}
+                festival={!!fest}
                 onClose={closePick}
-                onOpenFilm={(id) => go(fv ? { name: 'film', id, friendId: fv.id, from: { ...fv, theaterId: th.id } } : { name: 'film', id, from: { name: 'theater', id: th.id } })}
-                onOpenTheater={fv ? undefined : () => go({ name: 'theater', id: th.id })}
+                onOpenFilm={(id) => go(fv ? { name: 'film', id, friendId: fv.id, from: { ...fv, theaterId: th.id } } : { name: 'film', id, from: fest ? { name: 'festival', id: fest } : { name: 'theater', id: th.id } })}
+                onOpenTheater={fv ? undefined : () => go(fest ? { name: 'festival', id: fest } : { name: 'theater', id: th.id })}
               />
             )
           })()}

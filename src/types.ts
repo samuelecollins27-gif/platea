@@ -53,6 +53,8 @@ export interface Screening {
   seat?: string
   /** the screen / room, e.g. "Sala 2" */
   screen?: string
+  /** the festival it was seen at: an id from lib/festivals or a name written by hand; '' = removed by hand */
+  festival?: string
   /** 0.5 to 5, in half stars */
   rating?: number
   rewatch?: boolean

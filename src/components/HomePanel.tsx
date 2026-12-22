@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
 import { CinemaStamp } from './CinemaStamp'
+import { festivalFullName, festivalKey, festivalPlace, isPlaced } from '../lib/festivals'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
 
@@ -12,6 +13,7 @@ interface Props {
   onOpenTheater: (id: string) => void
   /** pointer over a cinema card (null when it leaves): highlights its pin */
   onHover: (id: string | null) => void
+  onOpenFestival: (id: string) => void
   onGoImport: () => void
   onGoPile: () => void
   onGoLog: () => void
@@ -22,9 +24,11 @@ export function HomePanel(p: Props) {
   const byTheater = new Map<string, Screening[]>()
   for (const s of p.screenings) if (s.theaterId) byTheater.set(s.theaterId, [...(byTheater.get(s.theaterId) ?? []), s])
   for (const list of byTheater.values()) list.sort((a, b) => b.date.localeCompare(a.date))
-  const unplaced = p.screenings.filter((s) => !s.theaterId).length
+  const unplaced = p.screenings.filter((s) => !isPlaced(s)).length
   const placed = p.screenings.length - unplaced
   const visited = p.theaters.filter((x) => byTheater.has(x.id)).sort((a, b) => byTheater.get(b.id)!.length - byTheater.get(a.id)!.length)
+  const festivals = new Map<string, Screening[]>()
+  for (const s of p.screenings) if (s.festival) festivals.set(s.festival, [...(festivals.get(s.festival) ?? []), s])
   const [query, setQuery] = useState('')
   const q = fold(query.trim())
   // with all of Lombardy loaded, the list shows Brescia until you search for a cinema or a town
@@ -48,7 +52,7 @@ export function HomePanel(p: Props) {
           <button className="btn ghost" onClick={p.onGoLog}>{t.home.logCta}</button>
         </div>
       ) : (
-        <p className="summary"><b>{films}</b> {filmsWord} <b>{cinemas}</b> {cinemasWord}</p>
+        <p className="summary"><b>{films}</b> {filmsWord} <b>{cinemas}</b> {cinemasWord}{festivals.size > 0 && <> {t.festival.and} <b>{festivals.size}</b> {t.festival.count(festivals.size)}</>}</p>
       )}
 
       {unplaced > 0 && (
@@ -67,6 +71,18 @@ export function HomePanel(p: Props) {
             {nowOn(x.id)}
           </span>
           <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>
+        </button>
+      ))}
+
+      {festivals.size > 0 && <h2 className="label">{t.festival.yours}</h2>}
+      {[...festivals].sort((a, b) => b[1].length - a[1].length).map(([id, films]) => (
+        <button key={id} className="row" onClick={() => p.onOpenFestival(id)} onPointerEnter={() => p.onHover(festivalKey(id))} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(festivalKey(id))} onBlur={() => p.onHover(null)}>
+          <CinemaStamp theater={festivalPlace(id)} visited />
+          <span className="row-text">
+            <span className="row-title">{festivalFullName(id)}</span>
+            <span className="row-sub">{[...new Set(films.map((s) => s.date.slice(0, 4)))].sort().join(', ')}</span>
+          </span>
+          <span className="row-count" aria-label={t.theater.filmsHere}>{films.length}</span>
         </button>
       ))}
 

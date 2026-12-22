@@ -124,7 +124,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .stub::before, .stub::after { content: ''; position: absolute; right: 77px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); }
 .stub::before { top: -8px; } .stub::after { bottom: -8px; }
 .stub-main { flex: 1; min-width: 0; padding: 14px 14px 14px 16px; }
-.stub-venue { font-family: var(--mono); font-size: 11.5px; letter-spacing: 1.5px; color: var(--redink); margin-bottom: 4px; }
+.stub-venue { text-transform: uppercase; font-family: var(--mono); font-size: 11.5px; letter-spacing: 1.5px; color: var(--redink); margin-bottom: 4px; }
 .stub-title { font-size: 19px; font-weight: 800; line-height: 1.1; }
 .stub-meta { font-size: 13px; color: var(--ink2); margin-top: 2px; }
 .stub-stars { color: var(--redink); }
@@ -584,3 +584,11 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .map-sheet-film small { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
 .map-sheet-film:active { transform: scale(0.97); }
 .map-sheet-open { width: 100%; margin-top: 12px; }
+.map-sheet-year { flex: 0 0 auto; align-self: flex-start; writing-mode: vertical-rl; transform: rotate(180deg); height: 114px; text-align: center; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--amber); }
+
+/* ---------- festivals: a rounded square where cinemas have a circle ---------- */
+.pin.festival .pin-dot { border-radius: 9px; }
+.fest-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fest-row b { display: block; font-size: 15px; }
+.fest-row small, .fest-row .mono { color: var(--muted); font-size: 12.5px; }
+.fest-row .mono { flex-shrink: 0; }

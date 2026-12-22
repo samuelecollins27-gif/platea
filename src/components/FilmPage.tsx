@@ -2,6 +2,7 @@ import type { Screening, Theater } from '../types'
 import { fmtDate, stars, useI18n } from '../i18n'
 import { formatLabels, isReRelease } from '../lib/format'
 import { useFilmInfo } from '../lib/filmInfo'
+import { festivalFullName, festivalLabel } from '../lib/festivals'
 import { Poster } from './Poster'
 import { SeatView } from './SeatView'
 import { SeatMap } from './SeatMap'
@@ -21,6 +22,7 @@ interface Props {
   /** absent for a friend's film (read-only) */
   onEdit?: () => void
   onOpenTheater: (id: string) => void
+  onOpenFestival: (id: string) => void
   /** tapping one of your screenings opens it */
   onOpenVisit?: (id: string) => void
   /** extra blocks under the plot (showtimes, log button) */
@@ -28,7 +30,7 @@ interface Props {
 }
 
 /** A film's page: poster, plot and credits from Wikipedia, and your screenings of it. */
-export function FilmPage({ screening, film, others, theaters, theirs, onBack, onEdit, onOpenTheater, onOpenVisit, children }: Props) {
+export function FilmPage({ screening, film, others, theaters, theirs, onBack, onEdit, onOpenTheater, onOpenFestival, onOpenVisit, children }: Props) {
   const { t } = useI18n()
   const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
     screening ?? { title: film?.title ?? '', year: film?.year ?? others[0]?.year, poster: film?.poster ?? others[0]?.poster, theaterId: null, letterboxdUri: others[0]?.letterboxdUri }
@@ -80,7 +82,9 @@ export function FilmPage({ screening, film, others, theaters, theirs, onBack, on
               <span className="stub-stars amber">{stars(o.rating, t)}</span>
             </div>
             <div className="sub">
-              {th ? <button className="link inline" onClick={() => onOpenTheater(th.id)}>{th.name}</button> : t.log.notPlaced}
+              {o.festival && <button className="link inline" title={festivalFullName(o.festival)} onClick={() => onOpenFestival(o.festival!)}>{festivalLabel(o)}</button>}
+              {o.festival && th ? ' · ' : null}
+              {th ? <button className="link inline" onClick={() => onOpenTheater(th.id)}>{th.name}</button> : o.festival ? null : t.log.notPlaced}
               {[o.screen, o.seat ? `${t.log.seat} ${o.seat}` : null, ...formatLabels(o).map((f) => t.formats[f]), isReRelease(o) ? t.log.reRelease : null].filter(Boolean).map((x) => ` · ${x}`).join('')}
             </div>
           </div>
