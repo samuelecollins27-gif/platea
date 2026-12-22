@@ -18,7 +18,7 @@ import { useSeen } from './lib/filmId'
 import { fromEmailLink, useSync } from './lib/sync'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
-import { customFestivals, festivalFullName, festivalKey, festivalPins, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
+import { customFestivals, festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
 import { FestivalPage } from './components/FestivalPage'
 import { isListed } from './data/theaters'
 
@@ -180,8 +180,8 @@ export default function App() {
     for (const s of data.screenings) { const k = placeKey(s); if (k) m.set(k, (m.get(k) ?? 0) + 1) }
     return m
   }, [data.screenings])
-  // the map also shows the festivals you went to
-  const mapPlaces = useMemo(() => [...listed, ...festivalPins(data.screenings)], [listed, data.screenings])
+  // the map also shows the festivals
+  const mapPlaces = useMemo(() => [...listed, ...FESTIVAL_PINS], [listed])
   const festivalNames = useMemo(() => customFestivals(data.screenings), [data.screenings])
   /** a cinema's or a festival's name, from its key on the map or in a picker */
   const theaterName = (id: string) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinemaName(id) }
@@ -197,7 +197,7 @@ export default function App() {
     const all = [...data.theaters, ...d.theaters.filter((x) => !mine.has(x.id) && used.has(x.id))]
     const counts = new Map<string, number>()
     for (const s of d.screenings) { const k = placeKey(s); if (k) counts.set(k, (counts.get(k) ?? 0) + 1) }
-    return { all, theaters: [...all.filter((x) => isListed(x, used.has(x.id))), ...festivalPins(d.screenings)], counts }
+    return { all, theaters: [...all.filter((x) => isListed(x, used.has(x.id))), ...FESTIVAL_PINS], counts }
   }, [friendView?.data, data.theaters])
   const activeTab = view.name === 'friend' ? 'friends' : view.name === 'theater' || view.name === 'festival' || view.name === 'progFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'data' ? view.from.name : 'map') : view.name
 
