@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { sameFilm } from '../lib/titleKey'
 import { useI18n } from '../i18n'
+import { genreLabel, versionLabel } from '../lib/programmeText'
 import { niceTitle, type ProgrammeFilm } from '../lib/showtimes'
 import { todayISO } from '../lib/format'
 import { Poster } from './Poster'
@@ -10,8 +10,8 @@ export interface SeenPick { title: string; date: string; poster?: string; versio
 interface Props {
   films: ProgrammeFilm[]
   url: string
-  /** titles of every film you've logged, anywhere */
-  seenTitles: string[]
+  /** whether you've logged this film, anywhere */
+  isSeen: (title: string) => boolean
   onSeen: (p: SeenPick) => void
   /** tapping the poster opens the film's page */
   onOpenFilm: (title: string, day: string) => void
@@ -20,8 +20,8 @@ interface Props {
 }
 
 /** What's on at this cinema, day by day, with a button to log a film you've just seen. */
-export function Programme({ films, url, seenTitles, onSeen, onOpenFilm, onOpenLog }: Props) {
-  const { t } = useI18n()
+export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }: Props) {
+  const { t, lang } = useI18n()
   const today = todayISO()
   const now = new Date().toTimeString().slice(0, 5)
   const past = (s: { d: string; t: string }) => s.d === today && s.t < now
@@ -51,7 +51,7 @@ export function Programme({ films, url, seenTitles, onSeen, onOpenFilm, onOpenLo
         {list.map(({ f, shows }) => {
           const title = niceTitle(f.title)
           const isOpen = open === f.title
-          const seen = seenTitles.some((s) => sameFilm(s, f.title))
+          const seen = isSeen(f.title)
           const versions = [...new Set(shows.map((s) => s.v ?? ''))]
           return (
             <article key={f.title} className={`prog-film${isOpen ? ' open' : ''}`}>
@@ -62,7 +62,7 @@ export function Programme({ films, url, seenTitles, onSeen, onOpenFilm, onOpenLo
               <button className="prog-main" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.title)}>
                 <span className="prog-info">
                   <span className="prog-title">{title}{seen && <span className="seen-dot" title={t.prog.seen}>✓</span>}</span>
-                  <span className="prog-meta">{[f.genre?.split(',')[0], f.runtime ? `${f.runtime}′` : null, f.director].filter(Boolean).join(' · ')}</span>
+                  <span className="prog-meta">{[genreLabel(f.genre, lang), f.runtime ? `${f.runtime}′` : null, f.director].filter(Boolean).join(' · ')}</span>
                   <span className="prog-times">
                     {shows.slice(0, 6).map((s, i) => <span key={i} className={`time${s.v ? ' alt' : ''}${past(s) ? ' past' : ''}`}>{s.t}</span>)}
                     {shows.length > 6 && <span className="time more">+{shows.length - 6}</span>}
@@ -74,7 +74,7 @@ export function Programme({ films, url, seenTitles, onSeen, onOpenFilm, onOpenLo
                 <div className="prog-more">
                   {(versions.length > 1 || versions[0]) && versions.map((v) => (
                     <div key={v} className="prog-version">
-                      <span className="sub small">{v ? niceTitle(v) : t.prog.standard}</span>
+                      <span className="sub small">{v ? versionLabel(v, lang) : t.prog.standard}</span>
                       <span className="prog-times">{shows.filter((s) => (s.v ?? '') === v).map((s, i) => <span key={i} className={`time${past(s) ? ' past' : ''}`}>{s.t}</span>)}</span>
                     </div>
                   ))}

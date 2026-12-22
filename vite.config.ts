@@ -1,13 +1,33 @@
-import { defineConfig } from 'vite'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const BUILD = `${(process.env.GITHUB_SHA ?? 'dev').slice(0, 7)} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`
 
+/** version.json lets an open app notice a newer deploy and reload itself (main.tsx) */
+const versionFile: Plugin = {
+  name: 'version-file',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD }) }) },
+}
+
+/** sw.js keeps every file of this build on the device, so the app opens offline (scripts/sw-template.js) */
+const offline: Plugin = {
+  name: 'offline',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const built = Object.keys(bundle).filter((f) => /^assets\//.test(f) && !f.endsWith('.map'))
+    const files = ['./', ...built, ...readdirSync('public')].sort()
+    const version = createHash('sha256').update(BUILD + files.join()).digest('hex').slice(0, 10)
+    const source = readFileSync('scripts/sw-template.js', 'utf8').replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files))
+    this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+  },
+}
+
 export default defineConfig({
   // base './' so the built app works from any folder or sub-path (GitHub Pages, Netlify, a USB stick…)
   base: './',
-  // version.json lets an open app notice a newer deploy and reload itself (main.tsx)
-  plugins: [react(), { name: 'version-file', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD }) }) } }],
+  plugins: [react(), versionFile, offline],
   // shown in Dati, to tell which version a phone is running
   define: { __BUILD__: JSON.stringify(BUILD) },
   worker: { format: 'es' },

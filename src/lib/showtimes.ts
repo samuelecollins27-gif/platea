@@ -29,12 +29,9 @@ export function niceTitle(s: string): string {
   return parts.map((w, i) => (i > 0 && small.has(w) && !/[.!?:]\s*$/.test(prev(i)) ? w : w.replace(/^(\p{L})/u, (c) => c.toUpperCase()).replace(/(['’])(\p{L})/u, (_, a, c) => a + c.toUpperCase()))).join('')
 }
 
-/** Guess the format from the cinema's version label ("FILM IN INGLESE", "INFINITY VISION"…). */
-export function formatFromVersion(v?: string): 'VO' | 'IMAX' | '70mm' | '3D' | 'Digital' {
-  if (!v) return 'Digital'
-  if (/\b70\s?mm\b/i.test(v)) return '70mm'
-  if (/ingles|originale|v\.?o\b|o\.v\.|sottotit/i.test(v)) return 'VO'
-  if (/imax/i.test(v)) return 'IMAX'
-  if (/\b3\s?d\b/i.test(v)) return '3D'
-  return 'Digital'
+/** Guess projection and language from the cinema's version label ("FILM IN INGLESE", "70mm Energia O.V. sub ita"…). */
+export function formatFromVersion(v = ''): { format: 'IMAX' | '70mm' | '3D' | 'Digital'; vo: boolean } {
+  const vo = /ingles|originale|v\.?o\b|o\.v\.|sottotit/i.test(v)
+  const format = /\b70\s?mm\b/i.test(v) ? '70mm' : /imax/i.test(v) ? 'IMAX' : /\b3\s?d\b/i.test(v) ? '3D' : 'Digital'
+  return { format, vo }
 }
