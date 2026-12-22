@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useI18n, type Lang } from '../i18n'
+import { tmdbRuntime } from './tmdb'
 
 /**
  * Film facts for the film page, from Wikipedia and Wikidata: plot summary (in the app's language when
@@ -117,7 +118,13 @@ export function useFilmInfo(title: string, year?: number): { info: FilmInfo | nu
 
 /* ---------- facts for many films at once (stats: real running times, directors) ---------- */
 
-const queue: { k: string; title: string; year?: number; lang: Lang }[] = []
+const RT_KEY = 'platea:runtime:v1'
+const rtAll = (): Record<string, number | null> => { try { return JSON.parse(localStorage.getItem(RT_KEY) ?? '{}') } catch { return {} } }
+const rtSet = (k: string, v: number | null) => { try { const all = rtAll(); all[k] = v; localStorage.setItem(RT_KEY, JSON.stringify(all)) } catch { /* storage full */ } }
+const filmKey = (f: { title: string; year?: number }) => `${f.title.toLowerCase()}|${f.year ?? ''}`
+
+type Job = { kind: 'info'; k: string; title: string; year?: number; lang: Lang } | { kind: 'runtime'; k: string; title: string; year?: number }
+const queue: Job[] = []
 const queued = new Set<string>()
 const listeners = new Set<() => void>()
 let running = false
@@ -127,14 +134,24 @@ async function drain() {
   running = true
   while (queue.length) {
     const job = queue.shift()!
-    try { cacheSet(job.k, await lookup(job.title, job.year, job.lang)) } catch { /* offline: try again next visit */ }
+    try {
+      if (job.kind === 'info') {
+        const info = await lookup(job.title, job.year, job.lang)
+        cacheSet(job.k, info)
+        // Wikidata has no running time: ask TMDb right away
+        if (!info?.runtime && rtAll()[filmKey(job)] === undefined) rtSet(filmKey(job), await tmdbRuntime(job.title, job.year))
+      } else rtSet(job.k, await tmdbRuntime(job.title, job.year))
+    } catch { /* offline: try again next visit */ }
     listeners.forEach((f) => f())
     await new Promise((r) => setTimeout(r, 250))
   }
   running = false
 }
 
-/** Cached film facts for a list of films; looks up the missing ones in the background, one at a time. */
+/**
+ * Cached film facts for a list of films; looks up the missing ones in the background, one at a time.
+ * Running times come from Wikidata, else TMDb; a film neither knows has no runtime (never a guess).
+ */
 export function useFilmFacts(films: { title: string; year?: number }[]): Map<string, FilmInfo | null> {
   const { lang } = useI18n()
   const [, bump] = useState(0)
@@ -143,19 +160,31 @@ export function useFilmFacts(films: { title: string; year?: number }[]): Map<str
     listeners.add(f)
     return () => { listeners.delete(f) }
   }, [])
-  const keyOf = (f: { title: string; year?: number }) => `${lang}|${f.title.toLowerCase()}|${f.year ?? ''}`
+  const keyOf = (f: { title: string; year?: number }) => `${lang}|${filmKey(f)}`
   const sig = films.map(keyOf).join('\n')
   useEffect(() => {
+    const rts = rtAll()
     for (const f of films) {
-      const k = keyOf(f)
-      if (cacheGet(k) === undefined && !queued.has(k)) { queued.add(k); queue.push({ k, title: f.title, year: f.year, lang }) }
+      const k = keyOf(f), info = cacheGet(k)
+      if (info === undefined) { if (!queued.has(k)) { queued.add(k); queue.push({ kind: 'info', k, title: f.title, year: f.year, lang }) } }
+      else if (!info?.runtime && rts[filmKey(f)] === undefined && !queued.has(`rt|${filmKey(f)}`)) {
+        queued.add(`rt|${filmKey(f)}`)
+        queue.push({ kind: 'runtime', k: filmKey(f), title: f.title, year: f.year })
+      }
     }
     drain()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig])
   let all: Record<string, FilmInfo | null> = {}
   try { all = JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { /* ignore */ }
+  const rts = rtAll()
   const out = new Map<string, FilmInfo | null>()
-  for (const f of films) { const k = keyOf(f); if (k in all) out.set(`${f.title.toLowerCase()}|${f.year ?? ''}`, all[k]) }
+  for (const f of films) {
+    const k = keyOf(f), fk = filmKey(f)
+    const info = k in all ? all[k] : undefined
+    const rt = rts[fk]
+    if (!info?.runtime && rt) out.set(fk, { ...(info ?? { title: f.title, directors: [], countries: [] }), runtime: rt })
+    else if (info !== undefined) out.set(fk, info)
+  }
   return out
 }
