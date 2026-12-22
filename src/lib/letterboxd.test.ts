@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { parseCSV } from './csv'
-import { importDiary, ImportError, pickDiary, resolveCinema } from './letterboxd'
+import { adoptTranslated, importDiary, ImportError, pickDiary, resolveCinema } from './letterboxd'
 import { ALL_THEATERS } from '../data/theaters'
 import { BRESCIA_THEATERS } from '../data/theaters'
+import type { Screening } from '../types'
 
 const CSV = `\ufeffDate,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date
 2026-11-02,Bugonia,2025,https://boxd.it/a1,4,,"cinema, sala-grande",2026-11-01
@@ -105,7 +106,8 @@ describe('correct cinema and only logged screenings', () => {
   })
   it('moves a film to the cinema its tag names and drops imports no longer in the diary', () => {
     const first = importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/m1,,,📽️ oz,2026-12-01\n2026-12-02,B,2025,https://boxd.it/m2,,,📽️,2026-12-02\n', 'diary.csv', BRESCIA_THEATERS, [], id)
-    const wrong = first.kept.map((s) => (s.title === 'A' ? { ...s, theaterId: 'moretto' } : s))
+    // tagged moretto at the first import, retagged oz since
+    const wrong = first.kept.map((s) => (s.title === 'A' ? { ...s, theaterId: 'moretto', tags: ['📽 moretto'] } : s))
     const again = importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/m1,,,📽️ oz,2026-12-01\n', 'diary.csv', BRESCIA_THEATERS, wrong, id)
     expect(again.updates.find((u) => u.id === wrong[0].id)?.patch.theaterId).toBe('oz')
     expect(again.stale).toEqual([wrong[1].id])
@@ -136,5 +138,63 @@ describe('tags added on Letterboxd after the import', () => {
     const edited = [{ ...first[0], projections: ['IMAX' as const] }]
     const third = importDiary('Name,Year,Tags,Watched Date\nY,2025,"📽️ oz, imax, 3d",2026-01-02', 'd.csv', BRESCIA_THEATERS, edited, id)
     expect(third.updates[0].patch).toMatchObject({ projections: ['IMAX', '3D'], format: 'IMAX' })
+  })
+})
+
+describe('importing over films already in the diary', () => {
+  const HEAD = 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n'
+  const row = (o: { title?: string; rating?: string; tags?: string; date?: string } = {}) =>
+    `${HEAD}2026-12-01,${o.title ?? 'Dune: Part Three'},2026,https://boxd.it/r1,${o.rating ?? '4'},,"${o.tags ?? '📽️ oz, o.v.'}",${o.date ?? '2026-12-18'}\n`
+  const run = (csv: string, have: Screening[]) => importDiary(csv, 'diary.csv', BRESCIA_THEATERS, have, id)
+  const imported = run(row(), []).kept[0]
+  const patchOf = (csv: string, s: Screening) => run(csv, [s]).updates.find((u) => u.id === s.id)?.patch ?? {}
+  const manual: Screening = { id: 'hand', title: 'Dune - Parte Tre', date: '2026-12-18', theaterId: 'moretto', rating: 5, format: 'Digital', projections: [], vo: false, source: 'manual' }
+
+  it('links a film logged by hand instead of adding a second one', () => {
+    const r = run(row(), [manual])
+    expect(r.kept).toHaveLength(0)
+    expect(r.stale).toEqual([])
+    const after = { ...manual, ...r.updates[0].patch }
+    expect(after).toMatchObject({ letterboxdUri: 'https://boxd.it/r1', theaterId: 'moretto', rating: 5, vo: false, source: 'manual' })
+    const again = run(row(), [after])
+    expect([again.kept.length, again.updates.length, again.stale.length]).toEqual([0, 0, 0])
+  })
+  it('fills in what the hand-logged film was missing', () => {
+    const patch = run(row(), [{ ...manual, theaterId: null, rating: undefined }]).updates[0].patch
+    expect(patch).toMatchObject({ theaterId: 'oz', rating: 4, year: 2026 })
+  })
+  it('keeps two different films seen on the same day', () => {
+    expect(run(row(), [{ ...manual, title: 'Bugonia' }]).kept).toHaveLength(1)
+  })
+  it('links a film logged by hand with its Italian title once the two are known to be the same', async () => {
+    const mine = { ...manual, title: 'Storie Parallele' }
+    const r = run(row({ title: 'Parallel Tales' }), [mine])
+    const linked = await adoptTranslated(r, [mine], async () => true)
+    expect(linked.kept).toHaveLength(0)
+    expect(linked.updates[0]).toMatchObject({ id: 'hand', patch: { letterboxdUri: 'https://boxd.it/r1' } })
+    expect((await adoptTranslated(r, [mine], async () => false)).kept).toHaveLength(1)
+  })
+  it('does not undo a cinema or a VO changed by hand', () => {
+    const patch = patchOf(row(), { ...imported, theaterId: 'eden', vo: false, projections: [] })
+    expect(patch).not.toHaveProperty('theaterId')
+    expect(patch).not.toHaveProperty('vo')
+  })
+  it('follows a rating or date changed on Letterboxd', () => {
+    expect(patchOf(row({ rating: '4.5', date: '2026-12-19' }), imported)).toMatchObject({ rating: 4.5, date: '2026-12-19' })
+  })
+  it('keeps a rating changed by hand while Letterboxd stays the same', () => {
+    expect(patchOf(row(), { ...imported, rating: 2 })).toEqual({})
+  })
+  it('for films imported before ratings were remembered, follows the file unless edited by hand', () => {
+    const old = { ...imported, lb: undefined }
+    expect(patchOf(row({ rating: '3' }), old).rating).toBe(3)
+    expect(patchOf(row({ rating: '3' }), { ...old, projections: [] })).not.toHaveProperty('rating')
+  })
+  it('follows a VO tag removed on Letterboxd', () => {
+    expect(patchOf(row({ tags: '📽️ oz' }), imported).vo).toBe(false)
+  })
+  it('counts only films that really changed', () => {
+    expect(run(row(), [{ ...imported, lb: undefined }]).changed).toBe(0)
+    expect(run(row({ rating: '3' }), [imported]).changed).toBe(1)
   })
 })

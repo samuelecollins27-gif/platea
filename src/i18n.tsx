@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Format } from './types'
+import { safeSet } from './lib/storage'
 
 export type Lang = 'it' | 'en'
 const LANG_KEY = 'platea:lang'
@@ -7,6 +8,8 @@ const LANG_KEY = 'platea:lang'
 
 const it = {
   locale: 'it-IT',
+  aria: { sections: 'Sezioni', map: 'Mappa dei tuoi cinema' },
+  storageFull: 'Spazio pieno su questo dispositivo: le ultime modifiche non sono salvate qui. Scarica una copia in «Dati» o togli qualche foto dei cinema.',
   seats: {
     screen: 'SCHERMO',
     pick: 'Scegli sulla pianta',
@@ -31,6 +34,8 @@ const it = {
     noInfo: 'Nessuna informazione trovata per questo titolo.',
     seenTimes: (n: number) => `L’hai visto ${n} volte al cinema`,
     yourScreening: 'La tua visione',
+    theirScreening: 'La sua visione',
+    theyTimes: (n: number) => `L’ha visto ${n} volte al cinema`,
     edit: 'Modifica la visione',
   },
   months: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
@@ -90,10 +95,24 @@ const it = {
     signIn: 'Accedi',
     confirm: (email: string) => `Ti abbiamo scritto a ${email}: tocca il link di conferma nell’email, poi torna qui e premi Accedi.`,
     wrongPassword: 'Password sbagliata per questa email.',
+    forgot: 'Password dimenticata?',
+    forgotNeedsEmail: 'Scrivi qui sopra la tua email, poi tocca di nuovo «Password dimenticata?».',
+    resetSent: (email: string) => `Se ${email} ha un account, tra poco riceve un’email: apri il link e scegli una nuova password.`,
+    newPasswordIntro: 'Scegli la nuova password.',
+    newPassword: 'Nuova password (almeno 6 caratteri)',
+    savePassword: 'Salva la nuova password',
+    passwordSaved: 'Nuova password salvata.',
+    samePassword: 'È la password che avevi già: scegline un’altra.',
+    tooManyEmails: 'Troppe email in poco tempo: riprova tra un’ora.',
+    badLink: 'Il link dell’email è scaduto o già usato: chiedine uno nuovo con «Password dimenticata?».',
+    signOutHint: 'Se esci, il diario si toglie da questo dispositivo e resta nel tuo account.',
+    signedOut: 'Sei uscito: il diario è al sicuro nel tuo account.',
+    signedOutKept: 'Sei uscito, ma non sono riuscito a salvare tutto nell’account: il diario resta qui finché non rientri.',
     noTable: 'Nel progetto Supabase manca la tabella del diario: esegui lo script SQL.',
     signedIn: (email: string) => `Collegato come ${email}`,
     syncing: 'Sincronizzo…',
     failed: 'Sincronizzazione non riuscita. Riprovo appena possibile.',
+    storageFull: 'Su questo dispositivo c’è il diario di un altro account e non c’è spazio per metterlo da parte',
     last: (when: string) => `Ultima sincronizzazione: ${when}`,
     now: 'Sincronizza ora',
     signOut: 'Esci',
@@ -111,6 +130,7 @@ const it = {
     openFilm: (title: string) => `Scheda di ${title}`,
     nowOn: (n: number) => `${n} in programmazione`,
     onSite: 'Programma sul sito',
+    credit: 'Dati e locandine da TMDB',
   },
   decimal: ',',
   tabs: { map: 'Cinema', log: 'Registra', stats: 'Statistiche', friends: 'Amici', data: 'Dati' },
@@ -179,11 +199,12 @@ const it = {
     dropNow: 'Rilascia qui il file',
     reading: 'Lettura in corso…',
     local: 'Il file viene letto su questo dispositivo, non viene caricato da nessuna parte',
+    localSynced: 'Il file viene letto su questo dispositivo; nel tuo account vanno solo i film visti al cinema',
     read: (n: number) => `${n} voci del diario lette`,
     added: (n: number) => `${n} viste al cinema, aggiunte`,
     auto: (n: number) => `${n} collocate in automatico dai tag`,
     nowPlaced: (n: number) => `${n} già importate, ora collocate grazie ai tag`,
-    updated: (n: number) => `${n} già importate, aggiornate dai tag (VO, riedizione)`,
+    updated: (n: number) => `${n} già presenti, aggiornate da Letterboxd`,
     moved: (n: number) => `${n} spostate nel cinema indicato dal tag`,
     stale: (n: number) => `${n} tolte: non sono più nel diario come visioni al cinema`,
     notLogged: (n: number) => `${n} segnate come viste ma senza data nel diario, saltate`,
@@ -223,8 +244,6 @@ const it = {
     rating: 'Voto',
     ratingHint: '(tocca di nuovo per mezza stella)',
     starAria: (n: number) => (n === 1 ? '1 stella' : `${n} stelle`),
-    note: 'Nota',
-    notePlaceholder: 'Con chi eri, il pubblico, la proiezione…',
     needTitle: 'Prima scrivi il titolo del film.',
     save: 'Strappa il biglietto e salva',
     saveEdit: 'Salva le modifiche',
@@ -233,8 +252,9 @@ const it = {
     yesterday: 'Ieri',
     otherDay: 'Altro giorno…',
     more: 'Altri dettagli',
-    moreHint: 'sala, posto, proiezione, nota',
+    moreHint: 'sala, posto, proiezione',
     vo: 'Versione originale',
+    restart: 'Ricomincia da capo',
   },
   stats: {
     title: 'Il tuo anno al buio',
@@ -296,6 +316,10 @@ const it = {
     notBackup: 'Questo non è un file di copia di Platea.',
     erase: 'Cancella tutto da questo dispositivo',
     eraseConfirm: 'Cancellare tutte le visioni da questo dispositivo?',
+    eraseConfirmSynced: 'Cancellare il diario da questo dispositivo e uscire? Resta nel tuo account e sugli altri dispositivi.',
+    eraseAccount: 'Cancella tutto anche dall’account',
+    eraseAccountConfirm: 'Cancellare tutte le visioni ovunque, dal tuo account e da tutti i tuoi dispositivi? Non si può annullare.',
+    introSynced: 'Il diario è su questo dispositivo e nel tuo account, e lo vedono gli amici che accetti. Ogni tanto scarica comunque una copia di sicurezza.',
     language: 'Lingua',
   },
   toast: {
@@ -311,6 +335,8 @@ export type Dict = typeof it
 
 const en: Dict = {
   locale: 'en-GB',
+  aria: { sections: 'Sections', map: 'Map of your cinemas' },
+  storageFull: 'This device is out of space: your latest changes are not saved here. Download a backup in «Data» or remove some cinema photos.',
   seats: {
     screen: 'SCREEN',
     pick: 'Pick on the seat map',
@@ -335,6 +361,8 @@ const en: Dict = {
     noInfo: 'No information found for this title.',
     seenTimes: (n) => `You saw it ${n} times at the cinema`,
     yourScreening: 'Your screening',
+    theirScreening: 'Their screening',
+    theyTimes: (n) => `They saw it ${n} times at the cinema`,
     edit: 'Edit screening',
   },
   months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -394,10 +422,24 @@ const en: Dict = {
     signIn: 'Sign in',
     confirm: (email) => `We wrote to ${email}: tap the confirmation link, then come back and press Sign in.`,
     wrongPassword: 'Wrong password for this email.',
+    forgot: 'Forgot your password?',
+    forgotNeedsEmail: 'Type your email above, then tap «Forgot your password?» again.',
+    resetSent: (email) => `If ${email} has an account, an email is on its way: open the link and choose a new password.`,
+    newPasswordIntro: 'Choose your new password.',
+    newPassword: 'New password (6+ characters)',
+    savePassword: 'Save new password',
+    passwordSaved: 'New password saved.',
+    samePassword: 'That’s the password you already had: choose another one.',
+    tooManyEmails: 'Too many emails in a short time: try again in an hour.',
+    badLink: 'The link in the email has expired or was already used: ask for a new one with «Forgot your password?».',
+    signOutHint: 'If you sign out, the diary leaves this device and stays in your account.',
+    signedOut: 'Signed out: your diary is safe in your account.',
+    signedOutKept: 'Signed out, but I couldn’t save everything to your account: the diary stays here until you sign back in.',
     noTable: 'The Supabase project has no diary table yet: run the SQL script.',
     signedIn: (email) => `Signed in as ${email}`,
     syncing: 'Syncing…',
     failed: 'Sync failed. I’ll try again soon.',
+    storageFull: 'This device holds another account’s diary and there is no space to set it aside',
     last: (when) => `Last sync: ${when}`,
     now: 'Sync now',
     signOut: 'Sign out',
@@ -415,6 +457,7 @@ const en: Dict = {
     openFilm: (title) => `About ${title}`,
     nowOn: (n) => `${n} showing now`,
     onSite: 'Programme on their website',
+    credit: 'Data and posters from TMDB',
   },
   decimal: '.',
   tabs: { map: 'Cinemas', log: 'Log', stats: 'Stats', friends: 'Friends', data: 'Data' },
@@ -483,11 +526,12 @@ const en: Dict = {
     dropNow: 'Drop the file here',
     reading: 'Reading…',
     local: 'Read on this device, nothing is uploaded',
+    localSynced: 'Read on this device; only films seen at the cinema go to your account',
     read: (n) => `${n} diary entries read`,
     added: (n) => `${n} seen at the cinema, added`,
     auto: (n) => `${n} placed automatically from tags`,
     nowPlaced: (n) => `${n} already imported, now placed from their tags`,
-    updated: (n) => `${n} already imported, updated from their tags (VO, re-release)`,
+    updated: (n) => `${n} already here, updated from Letterboxd`,
     moved: (n) => `${n} moved to the cinema their tag names`,
     stale: (n) => `${n} removed: no longer cinema entries in your diary`,
     notLogged: (n) => `${n} marked as watched with no diary date, skipped`,
@@ -527,8 +571,6 @@ const en: Dict = {
     rating: 'Rating',
     ratingHint: '(tap again for a half star)',
     starAria: (n) => (n === 1 ? '1 star' : `${n} stars`),
-    note: 'Note',
-    notePlaceholder: 'Who you went with, the crowd, the projection…',
     needTitle: 'Give the film a title first.',
     save: 'Tear the stub, save it',
     saveEdit: 'Save changes',
@@ -537,8 +579,9 @@ const en: Dict = {
     yesterday: 'Yesterday',
     otherDay: 'Other day…',
     more: 'More details',
-    moreHint: 'screen, seat, projection, note',
+    moreHint: 'screen, seat, projection',
     vo: 'Original version',
+    restart: 'Start over',
   },
   stats: {
     title: 'Your year in the dark',
@@ -600,6 +643,10 @@ const en: Dict = {
     notBackup: 'That is not a Platea backup file.',
     erase: 'Erase everything on this device',
     eraseConfirm: 'Erase all screenings on this device?',
+    eraseConfirmSynced: 'Erase the diary from this device and sign out? It stays in your account and on your other devices.',
+    eraseAccount: 'Erase everything from the account too',
+    eraseAccountConfirm: 'Erase all screenings everywhere, from your account and all your devices? This can’t be undone.',
+    introSynced: 'Your diary is on this device and in your account, and the friends you accept can see it. Still, download a backup now and then.',
     language: 'Language',
   },
   toast: {
@@ -623,7 +670,7 @@ const Ctx = createContext<{ lang: Lang; t: Dict; setLang: (l: Lang) => void }>({
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(initialLang)
   useEffect(() => {
-    localStorage.setItem(LANG_KEY, lang)
+    safeSet(LANG_KEY, lang)
     document.documentElement.lang = lang
     document.title = 'Platea'
   }, [lang])

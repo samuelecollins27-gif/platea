@@ -1,0 +1,66 @@
+import type { AppData } from '../types'
+import { emptyData, mergeData } from './store'
+
+export const DATA_KEY = 'platea:data:v1'
+const OWNER = 'platea:owner'
+const STASH = 'platea:stash:'
+const NOTES = 'platea:notes-archive'
+/** looked up again when missing: the first thing to go when the device is full */
+const CACHES = ['platea:posters:v2', 'platea:posters:v1', 'platea:filminfo:v2', 'platea:filmids:v1']
+
+/** Saves a value; when the browser's storage is full, drops the caches and tries again. false = not saved. */
+export function safeSet(key: string, value: string): boolean {
+  try { localStorage.setItem(key, value); return true } catch { /* full: make room below */ }
+  try {
+    for (const c of CACHES) localStorage.removeItem(c)
+    localStorage.setItem(key, value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Notes were removed from the app in 2026-12. Their text is taken out of the diary (and so out of
+ * the cloud); a copy stays in this browser only, never shown or synced.
+ */
+export function archiveNotes(d: AppData) {
+  const found: Record<string, { title: string; date?: string; note: string }> = {}
+  for (const s of d.screenings as (AppData['screenings'][number] & { note?: string })[]) if (s.note) found[s.id] = { title: s.title, date: s.date, note: s.note }
+  for (const th of d.theaters as (AppData['theaters'][number] & { note?: string })[]) if (th.note) found[th.id] = { title: th.name, note: th.note }
+  if (!Object.keys(found).length) return
+  let kept = {}
+  try { kept = JSON.parse(localStorage.getItem(NOTES) ?? '{}') } catch { /* unreadable: start again */ }
+  safeSet(NOTES, JSON.stringify({ ...kept, ...found }))
+}
+
+/**
+ * Called when an account syncs on this device. If the diary here belongs to another account, sets it
+ * aside and returns the one to use instead; null = carry on with the diary that is here.
+ */
+export function takeOver(userId: string, current: AppData): AppData | null {
+  const owner = localStorage.getItem(OWNER)
+  if (owner === userId) return null
+  if (owner && !safeSet(STASH + owner, JSON.stringify(current))) throw new Error('storageFull')
+  // films of this account set aside here earlier, not yet in the cloud
+  const raw = localStorage.getItem(STASH + userId)
+  let mine: AppData | null = null
+  try { if (raw) mine = JSON.parse(raw) } catch { /* unreadable: the cloud has the rest */ }
+  safeSet(OWNER, userId)
+  localStorage.removeItem(STASH + userId)
+  // a diary started without an account joins the first one that signs in
+  if (!owner) return mine && mergeData(mine, current)
+  return mine ?? emptyData()
+}
+
+/** After signing out with everything saved in the account: the next diary here starts from nobody's. */
+export function forgetOwner() {
+  localStorage.removeItem(OWNER)
+  localStorage.removeItem('platea:lastSync')
+}
+
+/** Everything about a diary goes, on this device only; the language and other settings stay. */
+export function eraseDeviceKeys() {
+  const all = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
+  for (const k of all) if (k.startsWith(STASH) || [OWNER, NOTES, 'platea:lastSync', 'platea:lastBackup'].includes(k)) localStorage.removeItem(k)
+}

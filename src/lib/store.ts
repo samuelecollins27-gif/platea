@@ -1,8 +1,8 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import type { AppData, Screening, Theater } from '../types'
 import { ALL_THEATERS } from '../data/theaters'
-
-const KEY = 'platea:data:v1'
+import { DATA_KEY as KEY, archiveNotes, safeSet } from './storage'
+import { titleKey } from './titleKey'
 
 export type Action =
   | { type: 'addScreenings'; screenings: Screening[] }
@@ -18,19 +18,26 @@ export function emptyData(): AppData {
   return { version: 1, theaters: ALL_THEATERS.map((t) => ({ ...t })), screenings: [] }
 }
 
+/** Notes no longer exist in the app: whatever an older version or copy still carries is dropped. */
+const noNote = <T extends object>(x: T): T => {
+  if (!('note' in x)) return x
+  const { note: _, ...rest } = x as T & { note?: string }
+  return rest as T
+}
+
 /**
  * Brings saved data up to date with the built-in cinema list: adds cinemas shipped later and
  * refreshes built-in names, addresses and positions, keeping the user's own photo and moved pins.
  */
 export function withDefaults(data: AppData): AppData {
   const builtIn = new Map(ALL_THEATERS.map((t) => [t.id, t]))
-  const theaters = data.theaters.map((t) => {
+  const theaters = data.theaters.map(noNote).map((t) => {
     const d = builtIn.get(t.id)
     if (!d || t.custom) return t
     return { ...t, name: d.name, area: d.area, address: d.address, city: d.city, seasonal: d.seasonal, event: d.event, hidden: d.hidden, listed: d.listed, halls: d.halls, photo: d.photo, screens: d.screens, programmeUrl: d.programmeUrl, ...(t.moved ? {} : { lat: d.lat, lon: d.lon }) }
   })
   const have = new Set(theaters.map((t) => t.id))
-  return { ...data, theaters: [...theaters, ...ALL_THEATERS.filter((t) => !have.has(t.id))] }
+  return { ...data, theaters: [...theaters, ...ALL_THEATERS.filter((t) => !have.has(t.id))], screenings: data.screenings.map(noNote) }
 }
 
 export function validate(raw: unknown): AppData {
@@ -48,7 +55,7 @@ export function validate(raw: unknown): AppData {
 function migrate(d: AppData): AppData {
   const flag = 'platea:migr:moca'
   if (localStorage.getItem(flag)) return d
-  localStorage.setItem(flag, '1')
+  safeSet(flag, '1')
   const now = Date.now()
   return { ...d, screenings: d.screenings.map((s) => (s.theaterId === 'moretto-stelle' && s.source === 'letterboxd' ? { ...s, theaterId: 'moca', updatedAt: now } : s)) }
 }
@@ -56,7 +63,10 @@ function migrate(d: AppData): AppData {
 export function load(): AppData {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? migrate(withDefaults(validate(JSON.parse(raw)))) : emptyData()
+    if (!raw) return emptyData()
+    const saved = validate(JSON.parse(raw))
+    archiveNotes(saved)
+    return migrate(withDefaults(saved))
   } catch {
     return emptyData()
   }
@@ -104,8 +114,8 @@ export function mergeData(a: AppData, b: AppData): AppData {
     return [...m.values()].sort((p, q) => p.id.localeCompare(q.id))
   }
   const live = newest(a.screenings, b.screenings).filter((s) => !(deleted[s.id] && deleted[s.id] >= (s.updatedAt ?? 0)))
-  const screenings = dedupe(live, deleted)
-  return { version: 1, theaters: newest(a.theaters, b.theaters), screenings, deleted }
+  const screenings = joinHandLogged(dedupe(live, deleted), deleted)
+  return { version: 1, theaters: newest(a.theaters, b.theaters).map(noNote), screenings: screenings.map(noNote), deleted }
 }
 
 /**
@@ -129,10 +139,37 @@ function dedupe(list: Screening[], deleted: Record<string, number>): Screening[]
   return out.sort((p, q) => p.id.localeCompare(q.id))
 }
 
+/**
+ * A film logged by hand and the same one imported from Letterboxd (same title and day) become one:
+ * the imported entry, with everything written by hand. Same result on every device.
+ */
+function joinHandLogged(list: Screening[], deleted: Record<string, number>): Screening[] {
+  const key = (s: Screening) => `${titleKey(s.title)}|${s.date}`
+  const byHand = new Map(list.filter((s) => !s.letterboxdUri).map((s) => [key(s), s]))
+  const gone = new Set<string>()
+  const joined = list.map((s) => {
+    const m = s.letterboxdUri ? byHand.get(key(s)) : undefined
+    if (!m || gone.has(m.id) || (m.year && s.year && Math.abs(m.year - s.year) > 1)) return s
+    gone.add(m.id)
+    deleted[m.id] = Math.max(deleted[m.id] ?? 0, m.updatedAt ?? 1)
+    const { id: _, source: __, ...hand } = m
+    const written = Object.fromEntries(Object.entries(hand).filter(([, v]) => v !== undefined && v !== null))
+    return { ...s, ...written, title: s.title, year: s.year ?? m.year, updatedAt: Math.max(s.updatedAt ?? 0, m.updatedAt ?? 0) + 1 }
+  })
+  return joined.filter((s) => !gone.has(s.id))
+}
+
+/** A diary as text that depends only on its content, not on the order of films or fields (the cloud reorders fields). */
+export function stable(d: AppData): string {
+  const byId = <T extends { id: string }>(xs: T[]) => [...xs].sort((p, q) => p.id.localeCompare(q.id))
+  return JSON.stringify({ theaters: byId(d.theaters), screenings: byId(d.screenings), deleted: d.deleted ?? {} }, (_, v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v)
+}
+
 export function useStore() {
   const [data, dispatch] = useReducer(reducer, undefined, load)
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data))
-  }, [data])
-  return { data, dispatch }
+  // false when the browser has no room left: the app keeps working and says so
+  const [saved, setSaved] = useState(true)
+  useEffect(() => { setSaved(safeSet(KEY, JSON.stringify(data))) }, [data])
+  return { data, dispatch, saved }
 }

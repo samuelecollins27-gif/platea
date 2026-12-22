@@ -16,6 +16,8 @@ interface Props {
   others: Screening[]
   theaters: Theater[]
   onBack: () => void
+  /** a film from a friend's diary: the screenings are theirs */
+  theirs?: boolean
   /** absent for a friend's film (read-only) */
   onEdit?: () => void
   onOpenTheater: (id: string) => void
@@ -26,7 +28,7 @@ interface Props {
 }
 
 /** A film's page: poster, plot and credits from Wikipedia, and your screenings of it. */
-export function FilmPage({ screening, film, others, theaters, onBack, onEdit, onOpenTheater, onOpenVisit, children }: Props) {
+export function FilmPage({ screening, film, others, theaters, theirs, onBack, onEdit, onOpenTheater, onOpenVisit, children }: Props) {
   const { t } = useI18n()
   const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
     screening ?? { title: film?.title ?? '', year: film?.year ?? others[0]?.year, poster: film?.poster ?? others[0]?.poster, theaterId: null, letterboxdUri: others[0]?.letterboxdUri }
@@ -66,7 +68,7 @@ export function FilmPage({ screening, film, others, theaters, onBack, onEdit, on
           </section>
         )
       })()}
-      {others.length > 0 && <h2 className="label">{others.length > 1 ? t.film.seenTimes(others.length) : t.film.yourScreening}</h2>}
+      {others.length > 0 && <h2 className="label">{others.length > 1 ? (theirs ? t.film.theyTimes : t.film.seenTimes)(others.length) : theirs ? t.film.theirScreening : t.film.yourScreening}</h2>}
       {others.map((o) => {
         const th = theater(o.theaterId)
         return (
@@ -81,7 +83,6 @@ export function FilmPage({ screening, film, others, theaters, onBack, onEdit, on
               {th ? <button className="link inline" onClick={() => onOpenTheater(th.id)}>{th.name}</button> : t.log.notPlaced}
               {[o.screen, o.seat ? `${t.log.seat} ${o.seat}` : null, ...formatLabels(o).map((f) => t.formats[f]), isReRelease(o) ? t.log.reRelease : null].filter(Boolean).map((x) => ` · ${x}`).join('')}
             </div>
-            {o.note && <p className="film-note">“{o.note}”</p>}
           </div>
         )
       })}
