@@ -1,6 +1,7 @@
 import { useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
 import { festivalFullName, isPlaced, keyFestival, placeKey } from '../lib/festivals'
+import { StatsView } from './StatsView'
 import { Stub } from './Stub'
 
 interface Props {
@@ -11,14 +12,17 @@ interface Props {
   state: 'loading' | 'ready' | 'empty' | 'error'
   /** a cinema tapped on the map: only the films seen there */
   theaterId: string | null
+  tab: 'map' | 'stats'
+  onTab: (tab: 'map' | 'stats') => void
+  onOpenFestival: (id: string) => void
   onPickTheater: (id: string | null) => void
   onOpenFilm: (id: string) => void
   onBack: () => void
   onRemove: () => void
 }
 
-/** A friend's cinema map: their pins are on the map, the panel shows their numbers, cinemas and films (read-only). */
-export function FriendPage({ username, screenings, theaters, state, theaterId, onPickTheater, onOpenFilm, onBack, onRemove }: Props) {
+/** A friend's cinema map: their pins are on the map, the panel shows their numbers, cinemas and films, or their statistics (read-only). */
+export function FriendPage({ username, screenings, theaters, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
   const name = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
@@ -33,11 +37,17 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, o
   return (
     <div className="stack flow">
       <button className="back" onClick={onBack}>{tf.back}</button>
-      <h1>{tf.mapOf(username)}</h1>
+      <h1>{tab === 'stats' ? tf.statsOf(username) : tf.mapOf(username)}</h1>
+      {state === 'ready' && (
+        <div className="friend-tabs" role="tablist" aria-label={`@${username}`}>
+          {(['map', 'stats'] as const).map((x) => <button key={x} type="button" role="tab" aria-selected={tab === x} className={tab === x ? 'on' : ''} onClick={() => onTab(x)}>{x === 'map' ? tf.tabMap : tf.tabStats}</button>)}
+        </div>
+      )}
       {state === 'loading' && <p className="sub">{tf.loading}</p>}
       {state === 'empty' && <p className="sub">{tf.noDiary}</p>}
       {state === 'error' && <div className="banner error">{tf.loadError}</div>}
-      {state === 'ready' && (
+      {state === 'ready' && tab === 'stats' && <StatsView theirs screenings={screenings ?? []} theaters={theaters} onOpenFilm={onOpenFilm} onOpenFestival={onOpenFestival} />}
+      {state === 'ready' && tab === 'map' && (
         <>
           <div className="tiles three">
             <div className="tile"><b className="amber">{placed.length}</b><span>{tf.films}</span></div>
