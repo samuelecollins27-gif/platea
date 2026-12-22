@@ -597,3 +597,7 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .fest-row small, .fest-row .mono { color: var(--muted); font-size: 12.5px; }
 .fest-row .mono { flex-shrink: 0; }
 .zoomed-out .pin.festival:not(.visited):not(.cluster) .pin-dot { border-radius: 5px; }
+
+.banner.reimport { display: flex; align-items: flex-start; gap: 8px; border-color: var(--line2); background: var(--surface); }
+.reimport button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.reimport .reimport-x { flex-shrink: 0; width: 32px; height: 32px; margin: -6px -8px 0 auto; text-align: center; color: var(--muted); }
