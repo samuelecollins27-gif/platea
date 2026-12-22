@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { festivalLabel, festivalPins, festivalsFromSavedTags, isPlaced, placeKey, resolveFestival } from './festivals'
+import { festivalLabel, FESTIVAL_PINS, festivalsFromSavedTags, isPlaced, placeKey, resolveFestival } from './festivals'
 import { importDiary } from './letterboxd'
 import { yearStats } from './stats'
-import { ALL_THEATERS } from '../data/theaters'
+import { ALL_THEATERS, isListed } from '../data/theaters'
 import type { Screening } from '../types'
 
 const s = (p: Partial<Screening>): Screening => ({ id: 'x', title: 'X', date: '2026-09-05', theaterId: null, format: 'Digital', source: 'letterboxd', ...p })
@@ -22,7 +22,6 @@ describe('festivals from Letterboxd tags', () => {
   it('reads the edition before the name, and the other festivals in the diary', () => {
     const r = read([['2024-11-25', '🎥, 42tff, massimo'], ['2026-11-05', '67fdp'], ['2024-06-20', 'mubifest, adi design museum'], ['2025-08-01', 'film festival del garda'], ['2024-09-02', 'venezia81, corinto']])
     expect(fest(r)).toEqual([['f0', 'torino', 'Cinema Massimo', null], ['f1', 'popoli', undefined, null], ['f2', 'mubifest', 'ADI Design Museum', null], ['f3', 'garda', undefined, null], ['f4', 'venezia', 'Sala Corinto', null]])
-    expect(festivalPins(r.kept).map((p) => p.id)).not.toContain('fest:mubifest')
   })
   it('takes no edition number or format for a festival', () => {
     expect(fest(read([['2026-11-25', '🎥, 70mm, 3d, 1985, 30s']]))).toEqual([['f0', undefined, undefined, null]])
@@ -61,13 +60,22 @@ describe('festivals on films already in the diary', () => {
     expect(placeKey(s({ festival: 'venezia' }))).toBe('fest:venezia')
     expect(placeKey(s({ festival: 'brixia', theaterId: 'moca' }))).toBe('fest:brixia')
     expect(placeKey(s({ festival: 'brixia', theaterId: 'eden' }))).toBe('eden')
-    expect(festivalPins([s({ festival: 'venezia' }), s({ festival: 'Il mio festival' })]).map((p) => p.id)).toEqual(['fest:venezia'])
+    const pins = FESTIVAL_PINS.map((p) => p.id)
+    expect(pins).toContain('fest:venezia')
+    // it changes town
+    expect(pins).not.toContain('fest:mubifest')
     expect([isPlaced(s({ festival: '' })), isPlaced(s({ festival: 'venezia' }))]).toEqual([false, true])
   })
   it('names the edition by year and recognizes a festival typed by hand', () => {
     expect(festivalLabel(s({ festival: 'venezia' }))).toBe('Venezia 2026')
     expect(resolveFestival('torino film festival')).toBe('torino')
     expect(resolveFestival('trieste film festival', ['Trieste Film Festival'])).toBe('Trieste Film Festival')
+  })
+})
+
+describe('cinemas shown to everyone', () => {
+  it('lists Brescia, Arcadia and the three Milan cinemas, not the rest of Lombardy', () => {
+    expect(ALL_THEATERS.filter((t) => isListed(t) && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'CityLife Anteo'])
   })
 })
 

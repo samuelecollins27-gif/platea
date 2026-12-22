@@ -59,7 +59,10 @@ const LOMBARDY_PHOTOS: Record<string, Theater['photo']> = {
 /** Listed as cinemas but not showing films for now: hidden everywhere (Colonna is mainly a theatre, Sam 2026-12-18). */
 const HIDDEN_LOMBARDY = new Set(['lo-cinema-teatro-colonna-brescia'])
 
-export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id], ...(HIDDEN_LOMBARDY.has(t.id) ? { hidden: true } : {}) }))
+/** Milan cinemas shown to everyone, been there or not (Sam 2026-12-22), like Arcadia. */
+const LISTED_LOMBARDY = new Set(['lo-anteo-palazzo-del-cinema-milano', 'lo-citylife-anteo-milano', 'lo-cinema-beltrade-milano'])
+
+export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id], ...(HIDDEN_LOMBARDY.has(t.id) ? { hidden: true } : {}), ...(LISTED_LOMBARDY.has(t.id) ? { listed: true } : {}) }))
 
 /** For now the app shows only cinemas in the comune of Brescia; set to false to bring back the rest of Lombardy. */
 export const ONLY_BRESCIA = true

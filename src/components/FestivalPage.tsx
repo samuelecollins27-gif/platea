@@ -35,6 +35,7 @@ export function FestivalPage({ id, films, theaters, onBack, onOpenFilm, onLogHer
         <div className="tile"><b>{avg}</b><span>{t.theater.avg}</span></div>
       </div>
       <div className="actions single"><button className="btn" onClick={onLogHere}>{t.theater.logHere}</button></div>
+      {films.length === 0 && <p className="sub">{t.theater.empty}</p>}
       {editions.map(([year, list]) => (
         <section key={year} className="stack">
           <h2 className="label">{year} · {t.stats.nFilms(list.length)}</h2>
