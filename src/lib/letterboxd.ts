@@ -1,4 +1,5 @@
-import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, projectionsFromTags } from './format'
+import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isReRelease, projectionsFromTags } from './format'
+import { sameFilm } from './titleKey'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
 import type { Screening, Theater } from '../types'
@@ -14,8 +15,10 @@ export interface ImportReport {
   topTags: string[]
   /** films imported earlier and still unplaced that a cinema tag now places */
   placements: { id: string; theaterId: string | null; tags: string[] }[]
-  /** films already in the diary whose tags, VO or re-release flag the file now fills in */
+  /** films already in the diary that the file changes or fills in */
   updates: { id: string; patch: Partial<Screening> }[]
+  /** how many of them changed in something you can see (rating, date, format…), new cinemas aside */
+  changed: number
   /** cinema names from tags like "📽️ arcadia" that match no known cinema */
   unknownCinemas: string[]
   /** films imported earlier from Letterboxd that are no longer cinema entries of this diary (deleted, or tag removed) */
@@ -118,7 +121,69 @@ export function isCinemaTag(tag: string): boolean {
   return CINEMA_TAGS.has(tag) || tag.startsWith(TAG_PREFIX) || EMOJI_NAMED.test(tag)
 }
 
+const isVO = (tags: string[]) => tags.some((t) => VO_TAGS.test(t))
+const isOpenAir = (tags: string[]) => tags.includes('open-air') || tags.includes('arena')
+const countChanged = (updates: ImportReport['updates']) => updates.filter((u) => Object.keys(u.patch).some((k) => !['tags', 'lb', 'theaterId'].includes(k))).length
 
+/**
+ * What a film already imported takes from its row in a newer export: only what changed on Letterboxd
+ * since the last import, so a cinema, rating or VO corrected here by hand stays as it is.
+ */
+function changesFrom(row: Screening, old: Screening, theaters: Theater[]): Partial<Screening> {
+  const patch: Partial<Screening> = {}
+  const tags = row.tags ?? [], before = old.tags ?? []
+  if (tags.join() !== before.join()) patch.tags = tags
+  // the cinema tag is new or different, not just at odds with a cinema picked by hand
+  if (old.theaterId && row.theaterId && row.theaterId !== old.theaterId && row.theaterId !== cinemaFromTags(before, theaters)) patch.theaterId = row.theaterId
+  const is = formatParts(old)
+  if (isVO(tags) !== isVO(before) && isVO(tags) !== is.vo) patch.vo = isVO(tags)
+  if (isOpenAir(tags) !== isOpenAir(before) && isOpenAir(tags) !== is.openAir) patch.openAir = isOpenAir(tags)
+  const again = tags.some((t) => RE_RELEASE_TAGS.test(t))
+  if (again !== before.some((t) => RE_RELEASE_TAGS.test(t)) && again !== isReRelease(old)) patch.reRelease = again
+  const extra = projectionsFromTags(tags).filter((f) => !projectionsFromTags(before).includes(f) && !is.projections.includes(f))
+  if (extra.length && old.projections) { patch.projections = PROJECTION_ORDER.filter((f) => is.projections.includes(f) || extra.includes(f)); patch.format = patch.projections[0] }
+  // films from before `lb` existed: the edit form always leaves a projections list, so one that the tags don't explain means edited here
+  const edited = !!old.projections && old.projections.join() !== projectionsFromTags(before).join() || old.projections?.length === 0
+  const last = old.lb ?? (edited ? row.lb! : { rating: old.rating, date: old.date })
+  if (row.rating !== last.rating && row.rating !== old.rating) patch.rating = row.rating
+  if (row.date !== last.date && row.date !== old.date) patch.date = row.date
+  if (!old.lb || old.lb.rating !== row.rating || old.lb.date !== row.date) patch.lb = row.lb
+  return patch
+}
+
+/** A film logged here with no Letterboxd link that could be this row: same day, year not in conflict. */
+const canLink = (row: Screening, s: Screening) => !!row.letterboxdUri && !s.letterboxdUri && s.date === row.date && !(s.year && row.year && Math.abs(s.year - row.year) > 1)
+
+/** Ties a film logged here to its Letterboxd entry: what was written here stays, the gaps are filled in. */
+const linkPatch = (row: Screening, s: Screening): Partial<Screening> => ({
+  letterboxdUri: row.letterboxdUri,
+  tags: row.tags,
+  lb: row.lb,
+  ...(s.year ? {} : { year: row.year }),
+  ...(s.rating ? {} : { rating: row.rating }),
+  ...(s.theaterId ? {} : { theaterId: row.theaterId }),
+})
+
+/**
+ * Second look at the films an import would add: one logged here on the same day under a translated
+ * title ("Storie Parallele" / "Parallel Tales") is linked instead of added again.
+ */
+export async function adoptTranslated(r: ImportReport, existing: Screening[], same: (a: Screening, b: Screening) => Promise<boolean>): Promise<ImportReport> {
+  const taken = new Set(r.updates.map((u) => u.id))
+  const kept: Screening[] = []
+  const updates = [...r.updates]
+  let { autoPlaced, duplicates } = r
+  for (const row of r.kept) {
+    let hand: Screening | undefined
+    for (const s of existing) if (!hand && !taken.has(s.id) && canLink(row, s) && (await same(row, s))) hand = s
+    if (!hand) { kept.push(row); continue }
+    taken.add(hand.id)
+    updates.push({ id: hand.id, patch: linkPatch(row, hand) })
+    duplicates++
+    if (row.theaterId) autoPlaced--
+  }
+  return { ...r, kept, updates, autoPlaced, duplicates, changed: countChanged(updates), stale: r.stale.filter((id) => !taken.has(id)) }
+}
 
 /**
  * Reads Letterboxd's diary.csv and returns only entries tagged "cinema" (or "cinema-<id>").
@@ -142,9 +207,11 @@ export function importDiary(
   if (iName < 0 || iTags < 0) {
     throw new ImportError('noColumns')
   }
-  const known = new Set(existing.map(screeningKey))
-  const unplacedByKey = new Map(existing.filter((s) => !s.theaterId).map((s) => [screeningKey(s), s.id]))
   const byKey = new Map(existing.map((s) => [screeningKey(s), s]))
+  const added = new Set<string>()
+  // entries with no Letterboxd link yet, which a row of the file may turn out to be
+  const unlinked = existing.filter((s) => !s.letterboxdUri)
+  const matched = new Set<string>()
   const updates: ImportReport['updates'] = []
   const placements: ImportReport['placements'] = []
   const unknown = new Set<string>()
@@ -167,57 +234,52 @@ export function importDiary(
     const key = screeningKey({ title, date, letterboxdUri })
     seen.add(key)
     const theaterId = cinemaFromTags(tags, theaters, unknown)
-    if (known.has(key)) {
-      duplicates++
-      const prev = unplacedByKey.get(key)
-      if (prev) { placements.push({ id: prev, theaterId, tags }); unplacedByKey.delete(key) }
-      // films imported before tags, VO or re-release were read: fill them in, never take a flag away
-      const old = byKey.get(key)
-      if (old) {
-        const patch: Partial<Screening> = {}
-        if (!prev && !old.tags?.length) patch.tags = tags
-        // the tag names a cinema and the film sits somewhere else: the tag is right
-        if (!prev && theaterId && old.source === 'letterboxd' && old.theaterId !== theaterId) { patch.theaterId = theaterId; patch.tags = tags }
-        if (tags.some((t) => VO_TAGS.test(t)) && !formatParts(old).vo) patch.vo = true
-        if (tags.some((t) => RE_RELEASE_TAGS.test(t)) && !old.reRelease) patch.reRelease = true
-        // tags added on Letterboxd since the last import (e.g. "3d"): keep them, and add any new projection
-        const added = tags.filter((t) => !(patch.tags ?? old.tags ?? []).includes(t))
-        if (added.length && old.tags?.length && !patch.tags) patch.tags = [...old.tags, ...added]
-        const had = formatParts(old).projections
-        const extra = projectionsFromTags(tags).filter((f) => !had.includes(f))
-        if (extra.length && old.projections) { patch.projections = PROJECTION_ORDER.filter((f) => had.includes(f) || extra.includes(f)); patch.format = patch.projections[0] }
-        if ((tags.includes('open-air') || tags.includes('arena')) && !formatParts(old).openAir) patch.openAir = true
-        if (Object.keys(patch).length) updates.push({ id: old.id, patch })
-      }
-      continue
-    }
-    known.add(key)
-    if (theaterId) autoPlaced++
     const rating = iRating >= 0 ? Number(row[iRating]) : NaN
     const year = iYear >= 0 ? Number(row[iYear]) : NaN
-    kept.push({
-      id: makeId(),
+    const entry: Screening = {
+      id: '',
       title,
       year: Number.isFinite(year) && year > 0 ? year : undefined,
       date,
       theaterId,
       format: projectionsFromTags(tags)[0] ?? 'Digital',
       projections: projectionsFromTags(tags).length ? projectionsFromTags(tags) : undefined,
-      openAir: tags.includes('open-air') || tags.includes('arena') || undefined,
-      vo: tags.some((t) => VO_TAGS.test(t)) || undefined,
+      openAir: isOpenAir(tags) || undefined,
+      vo: isVO(tags) || undefined,
       reRelease: tags.some((t) => RE_RELEASE_TAGS.test(t)) || undefined,
       rating: Number.isFinite(rating) && rating > 0 ? rating : undefined,
       rewatch: iRewatch >= 0 ? row[iRewatch]?.trim().toLowerCase() === 'yes' : undefined,
       letterboxdUri,
       tags,
       source: 'letterboxd',
-    })
+    }
+    entry.lb = { rating: entry.rating, date }
+    if (added.has(key)) { duplicates++; continue }
+    const old = byKey.get(key)
+    if (old && !matched.has(old.id)) {
+      duplicates++
+      matched.add(old.id)
+      if (!old.theaterId) placements.push({ id: old.id, theaterId, tags })
+      const patch = changesFrom(entry, old, theaters)
+      if (Object.keys(patch).length) updates.push({ id: old.id, patch })
+      continue
+    }
+    const hand = unlinked.find((s) => !matched.has(s.id) && canLink(entry, s) && sameFilm(s.title, title))
+    if (hand) {
+      duplicates++
+      matched.add(hand.id)
+      updates.push({ id: hand.id, patch: linkPatch(entry, hand) })
+      continue
+    }
+    added.add(key)
+    if (theaterId) autoPlaced++
+    kept.push({ ...entry, id: makeId() })
   }
   const topTags = [...tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t)
   const stale = full && total > 0
-    ? existing.filter((s) => s.source === 'letterboxd' && !seen.has(screeningKey(s))).map((s) => s.id)
+    ? existing.filter((s) => s.source === 'letterboxd' && !matched.has(s.id) && !seen.has(screeningKey(s))).map((s) => s.id)
     : []
-  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, unknownCinemas: [...unknown], stale, notLogged }
+  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, changed: countChanged(updates), unknownCinemas: [...unknown], stale, notLogged }
 }
 
 /** Accepts either diary.csv or the whole Letterboxd export ZIP. */

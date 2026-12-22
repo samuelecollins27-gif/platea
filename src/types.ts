@@ -35,8 +35,6 @@ export interface Theater {
   layouts?: Record<string, { rows: number; seats: number }>
   /** the cinema's own programme page, when we can't show its times in the app */
   programmeUrl?: string
-  /** the user's own notes about the venue */
-  note?: string
   /** last change, ms since epoch (for syncing between devices) */
   updatedAt?: number
 }
@@ -57,7 +55,6 @@ export interface Screening {
   screen?: string
   /** 0.5 to 5, in half stars */
   rating?: number
-  note?: string
   rewatch?: boolean
   letterboxdUri?: string
   /** original-language screening (combines with the projection format) */
@@ -68,6 +65,8 @@ export interface Screening {
   reRelease?: boolean
   /** Letterboxd tags, kept so films can be placed later when a new cinema matches */
   tags?: string[]
+  /** rating and date as Letterboxd last had them, to tell a change made there from one made here */
+  lb?: { rating?: number; date: string }
   /** poster image URL, when we know it (from the cinema's programme) */
   poster?: string
   source: 'letterboxd' | 'manual'

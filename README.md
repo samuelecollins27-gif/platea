@@ -5,15 +5,23 @@ Starts with the cinemas of Brescia; you can add any other cinema from the map.
 
 ## What it does
 
-- **Map** of your cinemas (OpenStreetMap tiles), with a pin per cinema showing how many films you've seen there.
-- **Cinema pages** with your ticket stubs, average rating, first visit and your own venue notes. "Move pin" fixes a cinema's position.
+- **Map** of your cinemas (MapLibre, OpenFreeMap tiles), with a pin per cinema showing how many films you've seen there.
+- **Cinema pages** with your ticket stubs, average rating, first visit, your own photo and this week's programme.
 - **Letterboxd import**: pick the export ZIP (or `diary.csv` from inside it). Only diary entries tagged `📽️` (also 🎬, 🎟️), `cinema`
   or `cinema-<id>` are imported. `cinema-<id>` (e.g. `cinema-eden`) places the film at that cinema automatically;
   `imax`, `70mm`, `35mm`, `vo`, `open-air` set the format. Everything else lands in an "unplaced" pile.
-  Re-importing a newer export only adds new entries.
-- **Log a screening**: film, date, cinema, seat, format, half-star rating, note.
+  Re-importing a newer export adds new entries, links films you had logged by hand, and follows what changed on Letterboxd
+  (rating, date, tags) without undoing what you changed here.
+- **Log a screening**: film, date, cinema, seat, format, half-star rating.
 - **Stats** per year: films, cinemas, months, formats, home screen, neighbourhoods.
-- **Data**: everything is saved in the browser on your device (localStorage). Download a JSON backup and restore it on another device.
+- **Friends**: add friends by username and see each other's cinema map (`supabase/friends.sql`).
+- **Data**: everything is saved in the browser on your device (localStorage). Sign in to keep phone and computer in sync
+  through Supabase (`supabase/setup.sql`, keys in `src/config.ts`), or download a JSON backup.
+- **Offline**: a service worker (`scripts/sw-template.js`, written by `vite.config.ts`) keeps the app and the last programme
+  on the device. Map tiles, posters and plots need a connection.
+
+"Forgot password" emails are sent by Supabase: the app's address must be in Authentication → URL Configuration, and the
+built-in mailer is heavily limited, so real use needs a custom SMTP server there.
 
 ### Cinema tags
 
@@ -28,15 +36,13 @@ Starts with the cinemas of Brescia; you can add any other cinema from the map.
 | `cinema-arena` | Arena Castello (summer) |
 | `cinema-moretto-stelle` | Moretto sotto le stelle (summer) |
 
-Pin positions are approximate; use "Move pin" on a cinema's page to correct them.
-
 ## Develop
 
 ```sh
 npm install
 npm run dev     # local dev server
-npm test        # unit tests (CSV parsing, Letterboxd import)
+npm test        # unit tests (import, merge, storage, labels)
 npm run build   # static site in dist/
 ```
 
-Stack: Vite, React, TypeScript, Leaflet (react-leaflet), JSZip. No backend.
+Stack: Vite, React, TypeScript, MapLibre GL, JSZip, Supabase (sync and friends).

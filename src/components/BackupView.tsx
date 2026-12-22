@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppData } from '../types'
 import { validate } from '../lib/store'
+import { safeSet } from '../lib/storage'
 import { todayISO } from '../lib/format'
 import { fmtDate, useI18n, type Lang } from '../i18n'
 import { SyncCard } from './SyncCard'
 import type { Sync } from '../lib/sync'
 
 /** the single "Dati" tab: summary, Letterboxd import + films to place (children), backup and preferences, danger zone */
-export function BackupView({ data, sync, onRestore, onErase, children, focus }: { data: AppData; sync: Sync; onRestore: (d: AppData) => void; onErase: () => void; children?: ReactNode; focus?: 'pile' }) {
+export function BackupView({ data, sync, onRestore, onErase, onEraseAccount, onSignOut, children, focus }: { data: AppData; sync: Sync; onRestore: (d: AppData) => void; onErase: () => void; onEraseAccount: () => void; onSignOut: () => Promise<unknown>; children?: ReactNode; focus?: 'pile' }) {
   const { t, lang, setLang } = useI18n()
   const [msg, setMsg] = useState('')
   const [lastBackup, setLastBackup] = useState(() => localStorage.getItem('platea:lastBackup'))
@@ -27,7 +28,7 @@ export function BackupView({ data, sync, onRestore, onErase, children, focus }: 
     a.click()
     // iOS Safari still reads the file after click(): free it a moment later
     setTimeout(() => URL.revokeObjectURL(url), 1000)
-    localStorage.setItem('platea:lastBackup', todayISO())
+    safeSet('platea:lastBackup', todayISO())
     setLastBackup(todayISO())
   }
 
@@ -59,8 +60,8 @@ export function BackupView({ data, sync, onRestore, onErase, children, focus }: 
       {children}
       <section className="stack">
         <h2 className="section-title">{t.data.backupTitle}</h2>
-        <p className="sub">{t.data.intro}</p>
-        <SyncCard sync={sync} />
+        <p className="sub">{sync.userId ? t.data.introSynced : t.data.intro}</p>
+        <SyncCard sync={sync} onSignOut={onSignOut} />
         <div className="stack tight">
           <button className="btn" onClick={download}>{t.data.download}</button>
           <span className="sub small center">{t.data.lastBackup(lastBackup ? fmtDate(lastBackup, t) : null)}</span>
@@ -78,7 +79,8 @@ export function BackupView({ data, sync, onRestore, onErase, children, focus }: 
       </section>
       <section className="stack danger-zone">
         <h2 className="section-title">{t.data.dangerTitle}</h2>
-        <button className="link danger" onClick={() => confirm(t.data.eraseConfirm) && onErase()}>{t.data.erase}</button>
+        <button className="link danger" onClick={() => confirm(sync.userId ? t.data.eraseConfirmSynced : t.data.eraseConfirm) && onErase()}>{t.data.erase}</button>
+        {sync.userId && <button className="link danger" onClick={() => confirm(t.data.eraseAccountConfirm) && onEraseAccount()}>{t.data.eraseAccount}</button>}
         <p className="sub build">{t.data.version} {__BUILD__}</p>
       </section>
     </div>

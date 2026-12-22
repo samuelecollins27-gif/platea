@@ -35,7 +35,7 @@ export const RE_RELEASE_TAGS = /^(re[\s._-]?release|riedizione|restaurato|restor
 
 /** True for a re-release, from the flag or, for films imported before the flag existed, from the saved tags. */
 export function isReRelease(s: Pick<Screening, 'reRelease' | 'tags'>): boolean {
-  return !!s.reRelease || !!s.tags?.some((t) => RE_RELEASE_TAGS.test(t))
+  return s.reRelease ?? !!s.tags?.some((t) => RE_RELEASE_TAGS.test(t))
 }
 
 /** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Digital is the standard and is never shown. */

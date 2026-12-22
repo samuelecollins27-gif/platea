@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { withDefaults, emptyData, mergeData, reducer } from './store'
+import { withDefaults, emptyData, mergeData, reducer, stable } from './store'
 import { ALL_THEATERS } from '../data/theaters'
 
 describe('withDefaults', () => {
   const oz = ALL_THEATERS.find((t) => t.id === 'oz')!
-  it('updates old built-in positions but keeps notes', () => {
-    const d = withDefaults({ version: 1, screenings: [], theaters: [{ ...oz, lat: 45.57, lon: 10.2135, note: 'good seats' }] })
+  it('updates old built-in positions but keeps the user\'s photo', () => {
+    const d = withDefaults({ version: 1, screenings: [], theaters: [{ ...oz, lat: 45.57, lon: 10.2135, userPhoto: 'data:x' }] })
     const t = d.theaters.find((x) => x.id === 'oz')!
-    expect([t.lat, t.lon, t.note]).toEqual([oz.lat, oz.lon, 'good seats'])
+    expect([t.lat, t.lon, t.userPhoto]).toEqual([oz.lat, oz.lon, 'data:x'])
     expect(d.theaters).toHaveLength(ALL_THEATERS.length)
   })
   it('keeps pins the user moved, and custom cinemas', () => {
@@ -44,5 +44,45 @@ describe('mergeData', () => {
     expect(m.deleted?.p1).toBe(9)
     expect(mergeData(pc, phone)).toEqual(m)
     expect(mergeData(m, phone)).toEqual(m)
+  })
+})
+
+describe('notes are gone', () => {
+  const s = (id: string, extra: object) => ({ id, title: id, date: '2026-01-01', theaterId: null, format: 'Digital' as const, source: 'manual' as const, updatedAt: 1, ...extra })
+  const old = { version: 1 as const, theaters: [{ ...ALL_THEATERS[0], note: 'x' }], screenings: [s('a', { note: 'private' })] }
+  it('drops them from saved data', () => {
+    expect(JSON.stringify(withDefaults(old))).not.toContain('"note"')
+  })
+  it('drops them when merging with the cloud, and the cloud copy then counts as changed', () => {
+    const merged = mergeData(emptyData(), old)
+    expect(JSON.stringify(merged)).not.toContain('"note"')
+    expect(stable(merged)).not.toBe(stable({ ...merged, screenings: old.screenings }))
+  })
+})
+
+describe('stable', () => {
+  it('ignores the order of films and of their fields', () => {
+    const a = { ...emptyData(), screenings: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] as never }
+    const b = { ...emptyData(), screenings: [{ title: 'B', id: 'b' }, { title: 'A', id: 'a' }] as never }
+    expect(stable(a)).toBe(stable(b))
+  })
+})
+
+describe('a film logged by hand and imported from Letterboxd', () => {
+  const manual = { id: 'm', title: 'Dune - Parte Tre', date: '2026-12-18', theaterId: 'oz', seat: 'F7', rating: 4, format: 'Digital' as const, projections: ['IMAX' as const], vo: true, source: 'manual' as const, updatedAt: 5 }
+  const lb = { id: 'l', title: 'Dune: Part 3', year: 2026, date: '2026-12-18', theaterId: null, rating: 3.5, format: 'Digital' as const, letterboxdUri: 'https://boxd.it/x', source: 'letterboxd' as const, updatedAt: 9 }
+  const d = (...x: object[]) => ({ ...emptyData(), screenings: x as never })
+  it('becomes one, keeping the details written by hand', () => {
+    const m = mergeData(d(manual), d(lb))
+    expect(m.screenings).toHaveLength(1)
+    expect(m.screenings[0]).toMatchObject({ id: 'l', theaterId: 'oz', seat: 'F7', rating: 4, vo: true, projections: ['IMAX'], letterboxdUri: 'https://boxd.it/x' })
+  })
+  it('gives the same result on every device and does not change again', () => {
+    const m = mergeData(d(manual), d(lb))
+    expect(stable(mergeData(d(lb), d(manual)))).toBe(stable(m))
+    expect(stable(mergeData(m, d(manual, lb)))).toBe(stable(m))
+  })
+  it('leaves films of different years alone', () => {
+    expect(mergeData(d({ ...manual, title: 'Dune: Part 3', year: 1984 }), d(lb)).screenings).toHaveLength(2)
   })
 })

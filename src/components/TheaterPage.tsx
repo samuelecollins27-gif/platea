@@ -5,7 +5,7 @@ import { compressPhoto } from '../lib/photo'
 import { Stub } from './Stub'
 import { Hero } from './Hero'
 import { Programme, type SeenPick } from './Programme'
-import { sameFilm } from '../lib/titleKey'
+import { useSeen } from '../lib/filmId'
 import type { Showtimes } from '../lib/showtimes'
 
 interface Props {
@@ -40,8 +40,8 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit,
   }
 
   const prog = showtimes?.cinemas[th.id]
-  // seen anywhere, not only here; titles are matched loosely ("DUNE PARTE TRE" = "Dune: Part Three")
-  const seenTitles = [...new Set(screenings.map((s) => s.title))]
+  // seen anywhere, not only here
+  const seen = useSeen(screenings, prog?.films.map((f) => f.title) ?? [])
   const halls = th.halls && th.halls.length > 1 ? th.halls.map((h) => (h.seats ? `${h.name} (${t.theater.seats(h.seats)})` : h.name)).join(', ') : null
   const facts = [th.area, halls ?? (th.screens ? t.theater.screens(th.screens) : null), th.seasonal ? t.summerOnly : null].filter(Boolean).join(' · ')
 
@@ -69,8 +69,8 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit,
       <div className="actions single">
         <button className="btn" onClick={onLogHere}>{t.theater.logHere}</button>
       </div>
-      {prog && prog.films.length > 0 && <Programme films={prog.films} url={prog.url} seenTitles={seenTitles} onSeen={onSeen} onOpenFilm={onOpenProgFilm}
-        onOpenLog={(title) => { const mine = [...screenings].filter((s) => sameFilm(s.title, title)).sort((a, b) => b.date.localeCompare(a.date)); const here = mine.find((s) => s.theaterId === th.id) ?? mine[0]; if (here) onEdit(here.id) }} />}
+      {prog && prog.films.length > 0 && <Programme films={prog.films} url={prog.url} isSeen={(title) => seen(title).length > 0} onSeen={onSeen} onOpenFilm={onOpenProgFilm}
+        onOpenLog={(title) => { const mine = seen(title); const here = mine.find((s) => s.theaterId === th.id) ?? mine[0]; if (here) onEdit(here.id) }} />}
       {!(prog && prog.films.length > 0) && th.programmeUrl && (
         <a className="btn ghost" href={th.programmeUrl} target="_blank" rel="noreferrer">{t.prog.onSite} ↗</a>
       )}

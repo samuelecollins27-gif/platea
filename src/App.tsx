@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore, emptyData } from './lib/store'
 import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
@@ -14,8 +14,8 @@ import { FriendPage } from './components/FriendPage'
 import { MapSheet } from './components/MapSheet'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
-import { sameFilm } from './lib/titleKey'
-import { useSync } from './lib/sync'
+import { useSeen } from './lib/filmId'
+import { fromEmailLink, useSync } from './lib/sync'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
 import { isListed } from './data/theaters'
@@ -23,7 +23,7 @@ import { isListed } from './data/theaters'
 type View =
   | { name: 'map' }
   | { name: 'theater'; id: string }
-  | { name: 'log'; theaterId?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'poster'>> }
+  | { name: 'log'; theaterId?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster'>> }
   | { name: 'edit'; id: string }
   /** friendId: a film from a friend's diary (read-only) */
   | { name: 'film'; id: string; from?: View; friendId?: string }
@@ -42,12 +42,22 @@ const TABS = [
   { name: 'data', icon: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
 ] as const
 
+/**
+ * What each entry of the browser's history remembers, so the phone's back button walks the app:
+ * the screen, what was open over the map, how far down it was scrolled, and the screen before it.
+ */
+interface Entry { v: View; big: boolean; pick: string | null; /** history steps the open map card and full-screen map take */ over: number; y: number; prev: string }
+const entry = () => history.state as Entry | null
+const scroller = () => document.querySelector('.panel')
+const scrolled = () => scroller()?.scrollTop || window.scrollY
+const scrollTo = (y: number) => { scroller()?.scrollTo(0, y); window.scrollTo(0, y) }
+
 const EMPTY_COUNTS = new Map<string, number>()
 
 export default function App() {
-  const { data, dispatch } = useStore()
+  const { data, dispatch, saved } = useStore()
   const { t } = useI18n()
-  const [view, setView] = useState<View>({ name: 'map' })
+  const [view, setView] = useState<View>(() => (fromEmailLink() ? { name: 'data' } : entry()?.v ?? { name: 'map' }))
   const [toast, setToast] = useState('')
   // a cinema tapped on the map: a card over the map with the films seen there
   const [mapPick, setMapPick] = useState<string | null>(null)
@@ -55,7 +65,7 @@ export default function App() {
   const [mapBig, setMapBig] = useState(false)
   useEffect(() => {
     if (!mapBig) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMapBig(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeMap() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [mapBig])
@@ -87,8 +97,70 @@ export default function App() {
     for (const p of placeFromTags(data.screenings, data.theaters)) dispatch({ type: 'updateScreening', id: p.id, patch: { theaterId: p.theaterId } })
   }, [data.screenings, data.theaters, dispatch])
 
+  // the phone's (or browser's) back and forward buttons
+  const scrollBack = useRef<number | null>(null)
+  const viewRef = useRef(view)
+  viewRef.current = view
+  useEffect(() => {
+    history.scrollRestoration = 'manual'
+    const start = () => history.replaceState({ v: viewRef.current, big: false, pick: null, over: 0, y: 0, prev: entry()?.prev ?? '' } satisfies Entry, '')
+    start()
+    const onPop = () => {
+      const e = entry()
+      if (!e?.v) { start(); return }
+      scrollBack.current = e.y
+      setView(e.v)
+      setMapBig(e.big)
+      setMapPick(e.pick)
+      setToast('')
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  useLayoutEffect(() => {
+    const y = scrollBack.current
+    if (y === null) return
+    scrollBack.current = null
+    scrollTo(y)
+    // again once posters and lists have their height
+    const id = requestAnimationFrame(() => scrollTo(y))
+    return () => cancelAnimationFrame(id)
+  }, [view, mapBig, mapPick])
+
+  const push = (e: Omit<Entry, 'y' | 'prev'>, replace = false) => {
+    const now = entry()
+    if (replace) { history.replaceState({ ...e, y: 0, prev: now?.prev ?? '' } satisfies Entry, ''); return }
+    history.replaceState({ ...now, y: scrolled() }, '')
+    history.pushState({ ...e, y: 0, prev: JSON.stringify(now?.v ?? '') } satisfies Entry, '')
+  }
+  /** opens the full-screen map or a cinema's card over it; back closes them */
+  const openOver = (big: boolean, pick: string | null, v: View = view) => {
+    const now = entry()
+    // tapping another pin swaps the card instead of stacking one more step
+    const swap = !!mapPick && !!pick && big === mapBig
+    push({ v, big, pick, over: (now?.over ?? 0) + (swap ? 0 : 1) }, swap)
+    setView(v); setMapBig(big); setMapPick(pick)
+  }
+  const closeOver = (steps: number) => {
+    const over = entry()?.over ?? 0
+    if (over >= steps && steps > 0) history.go(-steps)
+    else { setMapBig(false); setMapPick(null) }
+  }
+  const closeMap = () => closeOver(entry()?.over ?? 0)
+  const closePick = () => {
+    if (mapBig && (entry()?.over ?? 0) < 2) { push({ v: view, big: true, pick: null, over: 1 }, true); setMapPick(null) } else closeOver(1)
+  }
+
   // the old "Importa" tab now lives inside "Dati": any leftover reference lands on its "Da collocare" section
-  const go = (to: View | { name: 'import' }) => { const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to; setView(v); setToast(''); setMapBig(false); setMapPick(null); document.querySelector('.panel')?.scrollTo(0, 0); window.scrollTo(0, 0) }
+  const go = (to: View | { name: 'import' }, replace = false) => {
+    const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to
+    // tapping the tab you are already on just goes back to the top
+    push({ v, big: false, pick: null, over: 0 }, replace || (JSON.stringify(v) === JSON.stringify(view) && !mapBig && !mapPick))
+    setView(v); setToast(''); setMapBig(false); setMapPick(null)
+    scrollTo(0)
+  }
+  /** the ‹ button of a page: a real step back when that is where you came from, so the scroll position returns too */
+  const goBack = (to: View) => { if (entry()?.prev === JSON.stringify(to)) history.back(); else go(to) }
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -123,6 +195,12 @@ export default function App() {
   // cinema card under the pointer in the list, echoed on its map pin
   const [hoverId, setHoverId] = useState<string | null>(null)
 
+  const seen = useSeen(data.screenings, view.name === 'progFilm' ? [view.title] : [])
+
+  // back to a film that was deleted meanwhile (or signed out of): nothing to show, so home
+  const missing = (view.name === 'edit' || (view.name === 'film' && !view.friendId)) && !data.screenings.some((x) => x.id === view.id)
+  useEffect(() => { if (missing) go({ name: 'map' }, true) }, [missing]) // eslint-disable-line react-hooks/exhaustive-deps
+
   let screen: React.ReactNode
   switch (view.name) {
     case 'map':
@@ -146,12 +224,12 @@ export default function App() {
           key={th.id}
           theater={th}
           screenings={data.screenings}
-          onBack={() => go({ name: 'map' })}
+          onBack={() => goBack({ name: 'map' })}
           onUpdate={(patch) => dispatch({ type: 'updateTheater', id: th.id, patch })}
           onEdit={(id) => go({ name: 'film', id, from: { name: 'theater', id: th.id } })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
           showtimes={showtimes}
-          onSeen={(p) => go({ name: 'log', theaterId: th.id, prefill: { title: p.title, date: p.date, poster: p.poster, format: formatFromVersion(p.version) } })}
+          onSeen={(p) => go({ name: 'log', theaterId: th.id, prefill: { title: p.title, date: p.date, poster: p.poster, ...formatFromVersion(p.version) } })}
           onOpenProgFilm={(title, day) => go({ name: 'progFilm', theaterId: th.id, title, day })}
         />
       ) : null
@@ -169,9 +247,11 @@ export default function App() {
             dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
           }}
           defaultTheaterId={view.theaterId ?? lastTheaterId}
+          openedAt={view.theaterId}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
-            if (s.theaterId) go({ name: 'theater', id: s.theaterId })
+            // in place of the form, so that back doesn't return to it
+            go(s.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' }, true)
             setToast(t.toast.saved(s.title, s.theaterId ? theaterName(s.theaterId) : null))
           }}
         />
@@ -179,7 +259,9 @@ export default function App() {
       break
     case 'edit': {
       const s = data.screenings.find((x) => x.id === view.id)
-      const back = () => go(s?.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' })
+      const home: View = s?.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' }
+      // opened from the film's page: ‹ returns there
+      const back = () => (entry()?.prev ? history.back() : go(home))
       screen = s ? (
         <LogView
           key={s.id}
@@ -194,13 +276,13 @@ export default function App() {
           onCancel={back}
           onSave={(patch) => {
             dispatch({ type: 'updateScreening', id: s.id, patch })
-            go(patch.theaterId ? { name: 'theater', id: patch.theaterId } : { name: 'data', focus: 'pile' })
+            go(patch.theaterId ? { name: 'theater', id: patch.theaterId } : { name: 'data', focus: 'pile' }, true)
             setToast(t.toast.edited)
           }}
           onDelete={() => {
             if (!confirm(t.toast.deleteConfirm(s.title))) return
             dispatch({ type: 'deleteScreening', id: s.id })
-            back()
+            go(home, true)
           }}
         />
       ) : null
@@ -216,7 +298,8 @@ export default function App() {
           screening={s}
           others={pool.filter((x) => x.title.toLowerCase() === s.title.toLowerCase() && x.year === s.year).sort((a, b) => b.date.localeCompare(a.date))}
           theaters={view.friendId ? friendMap?.all ?? data.theaters : data.theaters}
-          onBack={() => go(from ?? { name: 'map' })}
+          theirs={!!view.friendId}
+          onBack={() => goBack(from ?? { name: 'map' })}
           onEdit={view.friendId ? undefined : () => go({ name: 'edit', id: s.id })}
           onOpenTheater={(id) => (view.friendId && from?.name === 'friend' ? go({ ...from, theaterId: id }) : go({ name: 'theater', id }))}
         />
@@ -227,14 +310,14 @@ export default function App() {
       const v = view
       const f = showtimes?.cinemas[v.theaterId]?.films.find((x) => x.title === v.title)
       const title = niceTitle(v.title)
-      const mine = data.screenings.filter((x) => sameFilm(x.title, v.title)).sort((a, b) => b.date.localeCompare(a.date))
+      const mine = seen(v.title)
       screen = (
         <FilmPage
           key={`${v.theaterId}-${v.title}`}
           film={{ title: mine[0]?.title ?? title, year: mine[0]?.year, poster: mine[0]?.poster ?? f?.poster }}
           others={mine}
           theaters={data.theaters}
-          onBack={() => go({ name: 'theater', id: v.theaterId })}
+          onBack={() => goBack({ name: 'theater', id: v.theaterId })}
           onOpenTheater={(id) => go({ name: 'theater', id })}
           onOpenVisit={(id) => go({ name: 'film', id, from: v })}
         />
@@ -263,10 +346,10 @@ export default function App() {
           theaters={friendMap?.all ?? data.theaters}
           state={friendView?.state ?? 'loading'}
           theaterId={v.theaterId ?? null}
-          onPickTheater={(id) => setView({ ...v, theaterId: id ?? undefined })}
+          onPickTheater={(id) => go({ ...v, theaterId: id ?? undefined })}
           onOpenFilm={(id) => go({ name: 'film', id, friendId: v.id, from: v })}
-          onBack={() => go({ name: 'friends' })}
-          onRemove={() => { friends.remove(v.id); go({ name: 'friends' }) }}
+          onBack={() => goBack({ name: 'friends' })}
+          onRemove={() => { friends.remove(v.id); go({ name: 'friends' }, true) }}
         />
       )
       break
@@ -277,11 +360,14 @@ export default function App() {
           data={data}
           sync={sync}
           onRestore={(d) => dispatch({ type: 'replaceAll', data: d })}
-          onErase={() => dispatch({ type: 'replaceAll', data: emptyData() })}
+          onErase={() => sync.eraseDevice()}
+          onEraseAccount={() => dispatch({ type: 'replaceAll', data: emptyData() })}
+          onSignOut={async () => setToast((await sync.signOut()) ? t.sync.signedOut : t.sync.signedOutKept)}
           focus={view.focus}
         >
             <ImportView
               theaters={listed}
+              synced={!!sync.userId}
               allTheaters={data.theaters}
               screenings={data.screenings}
               onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
@@ -309,7 +395,7 @@ export default function App() {
     <div className={`app${mapOnPhone ? ' with-map' : ''}${mapBig ? ' map-big' : ''}`}>
       <header className="top">
         <div className="brand"><span className="logo">Platea</span></div>
-        <nav className="tabs" aria-label="Sections">
+        <nav className="tabs" aria-label={t.aria.sections}>
           {TABS.map((tab) => (
             <button key={tab.name} className={activeTab === tab.name ? 'on' : ''} aria-current={activeTab === tab.name ? 'page' : undefined} onClick={() => go({ name: tab.name })}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={tab.icon} /></svg>
@@ -319,17 +405,15 @@ export default function App() {
         </nav>
       </header>
       <div className="body">
-        <section className="map-pane" aria-label="Map of your cinemas">
+        <section className="map-pane" aria-label={t.aria.map}>
           <CinemaMap
             theaters={view.name === 'friend' ? friendMap?.theaters ?? listed : listed}
             counts={view.name === 'friend' ? friendMap?.counts ?? EMPTY_COUNTS : counts}
             selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'progFilm' ? view.theaterId : view.name === 'film' && !view.friendId ? data.screenings.find((x) => x.id === view.id)?.theaterId ?? null : null)}
             hoverId={view.name === 'map' ? hoverId : null}
             onOpen={(id) => {
-              if (view.name === 'friend') setView({ ...view, theaterId: id })
               // on a phone the small map has no room for the card: it opens full screen
-              if (matchMedia('(max-width: 860px)').matches) setMapBig(true)
-              setMapPick(id)
+              openOver(mapBig || matchMedia('(max-width: 860px)').matches, id, view.name === 'friend' ? { ...view, theaterId: id } : view)
             }}
           />
           {mapPick && (() => {
@@ -342,13 +426,13 @@ export default function App() {
                 key={th.id}
                 theater={th}
                 films={films}
-                onClose={() => setMapPick(null)}
+                onClose={closePick}
                 onOpenFilm={(id) => go(fv ? { name: 'film', id, friendId: fv.id, from: { ...fv, theaterId: th.id } } : { name: 'film', id, from: { name: 'theater', id: th.id } })}
                 onOpenTheater={fv ? undefined : () => go({ name: 'theater', id: th.id })}
               />
             )
           })()}
-          <button type="button" className="map-toggle" onClick={() => { setMapBig(!mapBig); setMapPick(null) }} aria-expanded={mapBig}>
+          <button type="button" className="map-toggle" onClick={() => (mapBig ? closeMap() : openOver(true, null))} aria-expanded={mapBig}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={mapBig ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
             </svg>
@@ -356,6 +440,7 @@ export default function App() {
           </button>
         </section>
         <main className="panel">
+          {!saved && <div className="banner error full" role="alert">{t.storageFull}</div>}
           {toast && <button type="button" className="toast" role="status" onClick={() => setToast('')}>{toast}</button>}
           <div key={viewKey} className="screen-enter">{screen}</div>
         </main>

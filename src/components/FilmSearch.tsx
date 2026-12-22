@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '../i18n'
 import { searchFilms, tmdbEnabled, type FilmHit } from '../lib/tmdb'
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 
 /** The «Film» field: free text, with TMDb suggestions (poster, title, year) when configured. */
 export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
+  const { t, lang } = useI18n()
   const [hits, setHits] = useState<FilmHit[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -22,12 +24,12 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
     if (!tmdbEnabled() || q.length < 2) return
     const ctrl = new AbortController()
     const timer = setTimeout(() => {
-      searchFilms(q, ctrl.signal)
+      searchFilms(q, lang, ctrl.signal)
         .then((r) => { setHits(r); setActive(-1); setOpen(r.length > 0) })
         .catch(() => { /* offline or not found: the field stays plain text */ })
     }, 280)
     return () => { clearTimeout(timer); ctrl.abort() }
-  }, [query])
+  }, [query, lang])
 
   // close on a tap outside
   useEffect(() => {
@@ -88,7 +90,7 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
               {f.year && <span className="film-hit-year">{f.year}</span>}
             </li>
           ))}
-          <li className="film-hits-credit" aria-hidden="true">Dati e locandine da TMDB</li>
+          <li className="film-hits-credit" aria-hidden="true">{t.prog.credit}</li>
         </ul>
       )}
     </div>
