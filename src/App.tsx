@@ -35,7 +35,8 @@ type View =
   | { name: 'stats' }
   | { name: 'data'; focus?: 'pile' }
   | { name: 'friends' }
-  | { name: 'friend'; id: string; username: string; theaterId?: string }
+  /** tab: their map and films, or their statistics */
+  | { name: 'friend'; id: string; username: string; theaterId?: string; tab?: 'stats' }
 
 const TABS = [
   { name: 'map', icon: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
@@ -334,8 +335,8 @@ export default function App() {
           theirs={!!view.friendId}
           onBack={() => goBack(from ?? { name: 'map' })}
           onEdit={view.friendId ? undefined : () => go({ name: 'edit', id: s.id })}
-          onOpenFestival={(id) => (view.friendId ? from?.name === 'friend' && go({ ...from, theaterId: festivalKey(id) }) : go({ name: 'festival', id }))}
-          onOpenTheater={(id) => (view.friendId && from?.name === 'friend' ? go({ ...from, theaterId: id }) : go({ name: 'theater', id }))}
+          onOpenFestival={(id) => (view.friendId ? from?.name === 'friend' && go({ ...from, tab: undefined, theaterId: festivalKey(id) }) : go({ name: 'festival', id }))}
+          onOpenTheater={(id) => (view.friendId && from?.name === 'friend' ? go({ ...from, tab: undefined, theaterId: id }) : go({ name: 'theater', id }))}
         />
       ) : view.friendId && !friendView ? <p className="sub">{t.friends.loading}</p> : null
       break
@@ -381,6 +382,10 @@ export default function App() {
           theaters={friendMap?.all ?? data.theaters}
           state={friendView?.state ?? 'loading'}
           theaterId={v.theaterId ?? null}
+          tab={v.tab ?? 'map'}
+          // in place of the other tab, so that back leaves the friend's page
+          onTab={(tab) => go({ ...v, theaterId: undefined, tab: tab === 'stats' ? tab : undefined }, true)}
+          onOpenFestival={(id) => go({ ...v, tab: undefined, theaterId: festivalKey(id) })}
           onPickTheater={(id) => go({ ...v, theaterId: id ?? undefined })}
           onOpenFilm={(id) => go({ name: 'film', id, friendId: v.id, from: v })}
           onBack={() => goBack({ name: 'friends' })}
@@ -423,7 +428,7 @@ export default function App() {
       break
   }
 
-  const mapOnPhone = view.name === 'map' || view.name === 'friend'
+  const mapOnPhone = view.name === 'map' || (view.name === 'friend' && view.tab !== 'stats')
   const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'festival' ? `festival-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'progFilm' ? `prog-${view.theaterId}-${view.title}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name
 
   return (
