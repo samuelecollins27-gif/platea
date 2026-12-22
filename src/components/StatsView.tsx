@@ -7,8 +7,6 @@ import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
 import { festivalFullName, isPlaced } from '../lib/festivals'
 import { Poster } from './Poster'
 
-/** minutes we assume for a film whose running time we don't know (yet) */
-const GUESS_MIN = 120
 const WALL_KEY = 'platea:stats:wall'
 
 interface Props {
@@ -19,6 +17,9 @@ interface Props {
   /** a friend's statistics, inside their page: worded about them, without a title or their films still to place */
   theirs?: boolean
 }
+
+/** exact time in the seat: whole hours, plus minutes when there are any (e.g. 41h 23m) */
+const fmtHours = (min: number) => `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}`
 
 export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, theirs }: Props) {
   const { t } = useI18n()
@@ -35,15 +36,15 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
   const st = yearStats(year, screenings, theaters)
   const prev = !all && years.includes(year - 1) ? yearStats(year - 1, screenings, theaters).films : null
 
-  // real running times and directors, from Wikidata (cached on the device, filled in the background)
+  // real running times (Wikidata, else TMDb) and directors (cached on the device, filled in the background)
   const facts = useFilmFacts(st.list)
   const info = (s: Screening) => facts.get(`${s.title.toLowerCase()}|${s.year ?? ''}`)
-  let minutes = 0, guessed = 0
+  let minutes = 0, unknown = 0
   const directors = new Map<string, number>()
   for (const s of st.list) {
     const f = info(s)
     if (f?.runtime) minutes += f.runtime
-    else { minutes += GUESS_MIN; guessed++ }
+    else unknown++
     for (const d of f?.directors ?? []) directors.set(d, (directors.get(d) ?? 0) + 1)
   }
   const topDirectors = [...directors].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5)
@@ -95,8 +96,8 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
         </div>
         <div className="tile"><b className="big">{st.cinemas}</b><span>{ts.cinemas}</span></div>
         <div className="tile">
-          <b className="big">{guessed ? '~' : ''}{Math.round(minutes / 60)}</b><span>{ts.hoursReal}</span>
-          {guessed > 0 && <span className="tile-note">{ts.hoursPartly}</span>}
+          <b className="big">{fmtHours(minutes)}</b><span>{ts.hoursReal}</span>
+          {unknown > 0 && <span className="tile-note">{ts.noRuntime(unknown)}</span>}
         </div>
         <div className="tile">
           <b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : <span className="none">{ts.noRating}</span>}</b><span>{ts.avg}</span>

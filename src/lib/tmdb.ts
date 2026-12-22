@@ -26,3 +26,27 @@ export async function searchFilms(q: string, lang: Lang, signal?: AbortSignal): 
     small: r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : undefined,
   }))
 }
+
+async function tmdbGet<T>(path: string, params: Record<string, string>): Promise<T> {
+  const key = TMDB_KEY.trim()
+  const bearer = key.startsWith('eyJ')
+  const url = new URL(`https://api.themoviedb.org/3/${path}`)
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+  if (!bearer) url.searchParams.set('api_key', key)
+  const res = await fetch(url, { headers: bearer ? { Authorization: `Bearer ${key}` } : undefined })
+  if (!res.ok) throw new Error(`TMDb ${res.status}`)
+  return res.json() as Promise<T>
+}
+
+/** The film's real running time in minutes from TMDb, or null when TMDb doesn't know the film or its length. */
+export async function tmdbRuntime(title: string, year?: number): Promise<number | null> {
+  if (!tmdbEnabled()) return null
+  type Search = { results?: { id: number; release_date?: string }[] }
+  let hits = (await tmdbGet<Search>('search/movie', { query: title, include_adult: 'false', ...(year ? { year: String(year) } : {}) })).results ?? []
+  // Letterboxd years can be off by one from TMDb's release date: try again without the year
+  if (!hits.length && year) hits = ((await tmdbGet<Search>('search/movie', { query: title, include_adult: 'false' })).results ?? [])
+    .filter((h) => !h.release_date || Math.abs(Number(h.release_date.slice(0, 4)) - year) <= 1)
+  if (!hits.length) return null
+  const film = await tmdbGet<{ runtime?: number | null }>(`movie/${hits[0].id}`, {})
+  return film.runtime && film.runtime > 0 ? film.runtime : null
+}
