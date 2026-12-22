@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useKept } from '../lib/kept'
 import { FestivalOptions } from './FestivalOptions'
 import { customFestivals, festivalKey, isPlaced } from '../lib/festivals'
 import { CinemaOptions } from './CinemaOptions'
@@ -28,7 +29,7 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useKept('query', () => '')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [dragging, setDragging] = useState(false)
   const allUnplaced = screenings.filter((s) => !isPlaced(s)).sort((a, b) => b.date.localeCompare(a.date))

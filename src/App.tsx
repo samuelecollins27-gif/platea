@@ -50,7 +50,7 @@ const TABS = [
  * What each entry of the browser's history remembers, so the phone's back button walks the app:
  * the screen, what was open over the map, how far down it was scrolled, and the screen before it.
  */
-interface Entry { v: View; big: boolean; pick: string | null; /** history steps the open map card and full-screen map take */ over: number; y: number; prev: string }
+interface Entry { v: View; big: boolean; pick: string | null; /** history steps the open map card and full-screen map take */ over: number; y: number; prev: string; /** what was picked on that screen (see useKept) */ kept?: Record<string, unknown> }
 const entry = () => history.state as Entry | null
 const scroller = () => document.querySelector('.panel')
 const scrolled = () => scroller()?.scrollTop || window.scrollY
@@ -104,20 +104,24 @@ export default function App() {
 
   // the phone's (or browser's) back and forward buttons
   const scrollBack = useRef<number | null>(null)
+  /** set while stepping back out of a finished edit: the message to show on arrival */
+  const leaving = useRef<string | null>(null)
   const viewRef = useRef(view)
   viewRef.current = view
   useEffect(() => {
     history.scrollRestoration = 'manual'
-    const start = () => history.replaceState({ v: viewRef.current, big: false, pick: null, over: 0, y: 0, prev: entry()?.prev ?? '' } satisfies Entry, '')
+    const start = () => history.replaceState({ v: viewRef.current, big: false, pick: null, over: 0, y: 0, prev: entry()?.prev ?? '', kept: entry()?.kept } satisfies Entry, '')
     start()
     const onPop = () => {
       const e = entry()
+      const message = leaving.current ?? ''
+      leaving.current = null
       if (!e?.v) { start(); return }
       scrollBack.current = e.y
       setView(e.v)
       setMapBig(e.big)
       setMapPick(e.pick)
-      setToast('')
+      setToast(message)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -132,11 +136,13 @@ export default function App() {
     return () => cancelAnimationFrame(id)
   }, [view, mapBig, mapPick])
 
-  const push = (e: Omit<Entry, 'y' | 'prev'>, replace = false) => {
+  const push = (e: Omit<Entry, 'y' | 'prev' | 'kept'>, replace = false) => {
     const now = entry()
-    if (replace) { history.replaceState({ ...e, y: 0, prev: now?.prev ?? '' } satisfies Entry, ''); return }
+    // the same screen (e.g. with the map card open over it) keeps what was picked on it
+    const kept = JSON.stringify(e.v) === JSON.stringify(now?.v) ? now?.kept : undefined
+    if (replace) { history.replaceState({ ...e, y: 0, prev: now?.prev ?? '', kept } satisfies Entry, ''); return }
     history.replaceState({ ...now, y: scrolled() }, '')
-    history.pushState({ ...e, y: 0, prev: JSON.stringify(now?.v ?? '') } satisfies Entry, '')
+    history.pushState({ ...e, y: 0, prev: JSON.stringify(now?.v ?? ''), kept } satisfies Entry, '')
   }
   /** opens the full-screen map or a cinema's card over it; back closes them */
   const openOver = (big: boolean, pick: string | null, v: View = view) => {
@@ -166,6 +172,15 @@ export default function App() {
   }
   /** the ‹ button of a page: a real step back when that is where you came from, so the scroll position returns too */
   const goBack = (to: View) => { if (entry()?.prev === JSON.stringify(to)) history.back(); else go(to) }
+  /** done editing: back to the screen the film was opened from, past its page; `home` when there is no such screen */
+  const leaveEdit = (home: View, message = '') => {
+    if (leaving.current !== null) return
+    const prev = entry()?.prev
+    if (prev && JSON.parse(prev).name === 'film') {
+      leaving.current = message
+      history.go(-2)
+    } else { go(home, true); setToast(message) }
+  }
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -214,7 +229,7 @@ export default function App() {
 
   // back to a film that was deleted meanwhile (or signed out of): nothing to show, so home
   const missing = (view.name === 'edit' || (view.name === 'film' && !view.friendId)) && !data.screenings.some((x) => x.id === view.id)
-  useEffect(() => { if (missing) go({ name: 'map' }, true) }, [missing]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (missing && leaving.current === null) go({ name: 'map' }, true) }, [missing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   let screen: React.ReactNode
   switch (view.name) {
@@ -310,13 +325,12 @@ export default function App() {
           onCancel={back}
           onSave={(patch) => {
             dispatch({ type: 'updateScreening', id: s.id, patch })
-            go(homeOf(patch), true)
-            setToast(t.toast.edited)
+            leaveEdit(homeOf(patch), t.toast.edited)
           }}
           onDelete={() => {
             if (!confirm(t.toast.deleteConfirm(s.title))) return
+            leaveEdit(home)
             dispatch({ type: 'deleteScreening', id: s.id })
-            go(home, true)
           }}
         />
       ) : null
