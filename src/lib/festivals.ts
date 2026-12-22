@@ -7,6 +7,7 @@ export interface Festival {
   /** as on the ticket, before the year: "Venezia 2025" */
   name: string
   fullName: string
+  /** '' and no position for one that changes town (MUBI Fest): it gets no pin */
   city: string
   lat: number
   lon: number
@@ -28,8 +29,11 @@ export const FESTIVALS: Festival[] = [
     tags: ['tff', 'torinofilmfestival', 'torinofilmfest', 'festivalditorino'], cityTags: ['torino', 'turin'],
     halls: { massimo: 'Cinema Massimo', cinemamassimo: 'Cinema Massimo' } },
   { id: 'desenzano', name: 'Desenzano', fullName: 'Desenzano Film Festival', city: 'Desenzano del Garda', lat: 45.4700, lon: 10.5375, days: ['09-10', '10-20'], tags: ['desenzanofilmfestival', 'desenzanofilmfest'] },
+  { id: 'garda', name: 'Filmfestival del Garda', fullName: 'Filmfestival del Garda', city: 'San Felice del Benaco', lat: 45.585, lon: 10.548, tags: ['filmfestivaldelgarda', 'gardafilmfestival'] },
   { id: 'brixia', name: 'Brixia', fullName: 'Brixia Film Festival', city: 'Brescia', lat: 45.53519, lon: 10.22295, tags: ['brixiafilmfestival', 'brixiafilmfest'] },
   { id: 'bergamo', name: 'Bergamo Film Meeting', fullName: 'Bergamo Film Meeting', city: 'Bergamo', lat: 45.695, lon: 9.67, tags: ['bergamofilmmeeting'] },
+  { id: 'popoli', name: 'Festival dei Popoli', fullName: 'Festival dei Popoli', city: 'Firenze', lat: 43.7757, lon: 11.258, days: ['10-20', '12-05'], tags: ['fdp', 'festivaldeipopoli'] },
+  { id: 'mubifest', name: 'MUBI Fest', fullName: 'MUBI Fest', city: '', lat: NaN, lon: NaN, tags: ['mubifest'], halls: { adidesignmuseum: 'ADI Design Museum' } },
   { id: 'roma', name: 'Roma', fullName: 'Festa del Cinema di Roma', city: 'Roma', lat: 41.929, lon: 12.475, days: ['10-08', '11-20'], tags: ['festadelcinemadiroma', 'romafilmfest', 'romafilmfestival', 'romefilmfestival'], cityTags: ['roma', 'rome'] },
   { id: 'bologna', name: 'Il Cinema Ritrovato', fullName: 'Il Cinema Ritrovato', city: 'Bologna', lat: 44.4938, lon: 11.3431, tags: ['cinemaritrovato', 'ilcinemaritrovato'] },
   { id: 'udine', name: 'Far East', fullName: 'Far East Film Festival', city: 'Udine', lat: 46.06, lon: 13.227, tags: ['fareastfilmfestival', 'fareastfilm', 'feff'] },
@@ -59,13 +63,14 @@ export function resolveFestival(name: string, used: string[] = []): string {
 }
 
 /** Tags of films watched at home: a festival tag beside them only says where the film premiered. */
-const HOME_TAGS = new Set(['💻', '📺', '🏠', 'home', 'casa', 'home theatre', 'home theater', 'netflix', 'mubi', 'prime video', 'disney+', 'appletv', 'sky', 'youtube', 'raiplay', 'timvision', 'chili', 'plex', 'vimeo', 'artetv', 'bluray', 'dvd', '4k'])
+const HOME_TAGS = new Set(['💻', '📺', '🏠', 'home', 'casa', 'home theatre', 'home theater', 'netflix', 'mubi', 'prime video', 'disney+', 'appletv', 'sky', 'youtube', 'raiplay', 'timvision', 'chili', 'plex', 'vimeo', 'artetv', 'sky arte', 'italia 1', 'paramount+', 'mymovies one', 'bluray', 'dvd', '4k'])
 const CINEMA_EMOJI = /^(📽|🎥|🎬|🎟)[\s\-_:]*/u
 
-/** The festival one tag names, dates aside: "biennale", "venezia83", "tff 43", "📽️ venezia". Expects a normalized tag. */
+/** The festival one tag names, dates aside: "biennale", "venezia83", "44tff", "📽️ venezia". Expects a normalized tag. */
 export function festivalFromTag(tag: string): Festival | null {
   const k = slug(tag.replace(CINEMA_EMOJI, '').replace(/^cinema-/, ''))
-  const base = k.replace(/\d{1,4}$/, '')
+  // the edition comes after the name (venezia83) or before it (44tff)
+  const base = k.replace(/^\d{1,4}|\d{1,4}$/g, '')
   if (!base) return null
   return FESTIVALS.find((f) => f.tags.includes(k) || f.tags.includes(base) || (f.cityTags?.includes(base) ?? false)) ?? null
 }
@@ -81,7 +86,7 @@ export function festivalFromTags(tags: string[], date: string, theater?: Pick<Th
   for (const t of tags) {
     const f = festivalFromTag(t)
     if (!f || (f.days && (day < f.days[0] || day > f.days[1]))) continue
-    if (theater && theater.city !== f.city) continue
+    if (theater && f.city && theater.city !== f.city) continue
     return f.id
   }
   return undefined
@@ -135,7 +140,7 @@ export function festivalPlace(id: string): Theater {
 /** The festivals that get a pin: those with films placed there and a position we know. */
 export function festivalPins(screenings: Screening[]): Theater[] {
   const ids = new Set(screenings.map((s) => keyFestival(placeKey(s))).filter((x): x is string => !!x))
-  return [...ids].filter((id) => BY_ID.has(id)).map(festivalPlace)
+  return [...ids].map(festivalPlace).filter((p) => Number.isFinite(p.lat))
 }
 
 /** Films grouped by edition (year), newest first. */

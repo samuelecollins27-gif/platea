@@ -19,6 +19,18 @@ describe('festivals from Letterboxd tags', () => {
     expect(fest(r)).toEqual([['f0', 'venezia', 'PalaBiennale', null], ['f1', 'venezia', 'Sala Grande', null], ['f2', 'torino', 'Cinema Massimo', null], ['f3', 'desenzano', undefined, null]])
     expect(r).toMatchObject({ autoPlaced: 4, atFestival: 4, offFestival: 0 })
   })
+  it('reads the edition before the name, and the other festivals in the diary', () => {
+    const r = read([['2024-11-25', '🎥, 42tff, massimo'], ['2026-11-05', '67fdp'], ['2024-06-20', 'mubifest, adi design museum'], ['2025-08-01', 'film festival del garda'], ['2024-09-02', 'venezia81, corinto']])
+    expect(fest(r)).toEqual([['f0', 'torino', 'Cinema Massimo', null], ['f1', 'popoli', undefined, null], ['f2', 'mubifest', 'ADI Design Museum', null], ['f3', 'garda', undefined, null], ['f4', 'venezia', 'Sala Corinto', null]])
+    expect(festivalPins(r.kept).map((p) => p.id)).not.toContain('fest:mubifest')
+  })
+  it('takes no edition number or format for a festival', () => {
+    expect(fest(read([['2026-11-25', '🎥, 70mm, 3d, 1985, 30s']]))).toEqual([['f0', undefined, undefined, null]])
+  })
+  it('places the Milan cinemas and Arcadia from their bare names', () => {
+    const r = read([['2026-03-01', '🎥, arcadia di melzo'], ['2026-03-02', '🎥, anteo'], ['2026-03-03', '🎥, anteo citylife'], ['2026-03-04', '🎥, beltrade'], ['2026-03-05', '🎥, mo.ca']])
+    expect(r.kept.map((x) => x.theaterId)).toEqual(['arcadia', 'lo-anteo-palazzo-del-cinema-milano', 'lo-citylife-anteo-milano', 'lo-cinema-beltrade-milano', 'moca'])
+  })
   it('does not label a film from the festival seen later, in another town or at home', () => {
     const r = read([['2026-10-20', '🎥, sociale, venezia83'], ['2026-09-05', '🎥, oz, biennale'], ['2026-09-06', 'mubi, venezia83'], ['2026-11-20', '🎥, venezia83']])
     expect(fest(r)).toEqual([['f0', undefined, undefined, 'sociale'], ['f1', undefined, undefined, 'oz'], ['f3', undefined, undefined, null]])
