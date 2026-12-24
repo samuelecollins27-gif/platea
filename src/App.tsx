@@ -13,6 +13,8 @@ import { FilmPage } from './components/FilmPage'
 import { DataView } from './components/DataView'
 import { Welcome } from './components/Welcome'
 import { FriendsView } from './components/FriendsView'
+import { BellView } from './components/BellView'
+import { useBell } from './lib/bell'
 import { FriendPage } from './components/FriendPage'
 import { TabBar } from './components/TabBar'
 import { MapSheet } from './components/MapSheet'
@@ -46,6 +48,8 @@ type View =
   /** create an account or sign in, opened from inside the app (on first launch it shows by itself) */
   | { name: 'account' }
   | { name: 'friends' }
+  /** the bell: friends who tagged you */
+  | { name: 'bell' }
   /** tab: their map and films, or their statistics */
   | { name: 'friend'; id: string; username: string; theaterId?: string; tab?: 'stats' }
 
@@ -106,6 +110,7 @@ export default function App() {
   const showtimes = useShowtimes()
   const sync = useSync(data, dispatch)
   const friends = useFriends(sync.userId)
+  const bell = useBell(sync.userId)
   const [noAccount, setNoAccount] = useState(() => skipHolds(data.screenings.length))
   // shown on the welcome screen after signing out
   const [goodbye, setGoodbye] = useState('')
@@ -135,7 +140,7 @@ export default function App() {
   // they go with the account, whose friends they are
   useEffect(() => () => diaries.current.clear(), [sync.userId])
   // when you open the Friends tab, pick up new requests
-  useEffect(() => { if (view.name === 'friends') friends.refresh() }, [view.name]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view.name === 'friends') friends.refresh(); if (view.name === 'bell') bell.refresh() }, [view.name]) // eslint-disable-line react-hooks/exhaustive-deps
   // films waiting for a cinema whose tag now matches one (e.g. a cinema added later)
   useEffect(() => {
     for (const p of placeFromTags(data.screenings, data.theaters)) dispatch({ type: 'updateScreening', id: p.id, patch: { theaterId: p.theaterId } })
@@ -282,7 +287,7 @@ export default function App() {
     for (const s of d.screenings) { const k = placeKey(s); if (k) counts.set(k, (counts.get(k) ?? 0) + 1) }
     return { all, theaters: [...all.filter((x) => isListed(x, used.has(x.id))), ...FESTIVAL_PINS], counts }
   }, [friendView?.data, data.theaters])
-  const activeTab = view.name === 'friend' ? 'friends' : view.name === 'statFilms' ? (view.friend ? 'friends' : 'stats') : view.name === 'theater' || view.name === 'festival' || view.name === 'progFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'statFilms' ? 'stats' : view.from?.name === 'data' ? 'data' : 'map') : view.name
+  const activeTab = view.name === 'friend' || view.name === 'bell' ? 'friends' : view.name === 'statFilms' ? (view.friend ? 'friends' : 'stats') : view.name === 'theater' || view.name === 'festival' || view.name === 'progFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'statFilms' ? 'stats' : view.from?.name === 'data' ? 'data' : 'map') : view.name
 
   /** where a film lives in the app: its cinema's page, its festival's, or the films still to place */
   const homeOf = (s: Pick<Screening, 'theaterId' | 'festival'>): View => (s.festival ? { name: 'festival', id: s.festival } : s.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' })
@@ -426,7 +431,7 @@ export default function App() {
       const s = pool.find((x) => x.id === view.id)
       const from = view.from
       // a friend's film opened from their page or from their statistics: their map is one tap away
-      const theirPage = from?.name === 'friend' ? from : from?.name === 'statFilms' && from.friend ? { name: 'friend' as const, ...from.friend } : null
+      const theirPage = from?.name === 'friend' ? from : from?.name === 'statFilms' && from.friend ? { name: 'friend' as const, ...from.friend } : from?.name === 'bell' && view.friendId ? { name: 'friend' as const, id: view.friendId, username: friends.friends.find((f) => f.id === view.friendId)?.username ?? '?' } : null
       screen = s ? (
         <FilmPage
           key={s.id}
@@ -435,6 +440,7 @@ export default function App() {
           theaters={view.friendId ? friendMap?.all ?? data.theaters : data.theaters}
           theirs={!!view.friendId}
           friends={view.friendId ? undefined : friends.friends}
+          me={view.friendId ? sync.userId : undefined}
           onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
           // to the screen it was opened from as it was, e.g. the map with the cinema's card open
           onBack={() => (entry()?.prev ? stepBack() : go(from ?? { name: 'map' }))}
@@ -443,7 +449,7 @@ export default function App() {
           onOpenFestival={(id) => (view.friendId ? theirPage && go({ ...theirPage, tab: undefined, theaterId: festivalKey(id) }) : go({ name: 'festival', id }))}
           onOpenTheater={(id) => (view.friendId && theirPage ? go({ ...theirPage, tab: undefined, theaterId: id }) : go({ name: 'theater', id }))}
         />
-      ) : view.friendId && !friendView ? <p className="sub">{t.friends.loading}</p> : null
+      ) : view.friendId ? <p className="sub">{!friendView || friendView.state === 'loading' ? t.friends.loading : friendView.state === 'error' ? t.friends.loadError : t.bell.gone}</p> : null
       break
     }
     case 'progFilm': {
@@ -493,6 +499,21 @@ export default function App() {
           onSay={setToast}
           onGoSignIn={() => go({ name: 'account' })}
           onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
+        />
+      )
+      break
+    case 'bell':
+      screen = (
+        <BellView
+          bell={bell}
+          friends={friends.friends}
+          theaters={data.theaters}
+          onBack={() => (entry()?.prev ? stepBack() : go({ name: 'map' }))}
+          onOpen={(x) => {
+            // a copy of their diary from before the tag would not have this film
+            if (!diaries.current.get(x.friendId)?.screenings.some((s) => s.id === x.film.id)) diaries.current.delete(x.friendId)
+            go({ name: 'film', id: x.film.id, friendId: x.friendId, from: { name: 'bell' } })
+          }}
         />
       )
       break
@@ -598,6 +619,12 @@ export default function App() {
       <header className="top">
         <div className="brand"><span className="logo">Platea</span></div>
         <TabBar tabs={TABS.map((tab) => ({ ...tab, label: t.tabs[tab.name] }))} active={activeTab} label={t.aria.sections} onPick={(name) => go({ name })} />
+        {sync.userId && (
+          <button type="button" className={`bell${view.name === 'bell' ? ' on' : ''}`} aria-label={t.bell.open(bell.unseen)} onClick={() => go({ name: 'bell' })}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0" /></svg>
+            {bell.unseen > 0 && <span key={bell.unseen} className="bell-count" aria-hidden="true">{bell.unseen > 9 ? '9+' : bell.unseen}</span>}
+          </button>
+        )}
       </header>
       <div className="body">
         <section className="map-pane" aria-label={t.aria.map}>
