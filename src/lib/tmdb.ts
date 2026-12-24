@@ -1,7 +1,7 @@
 import { TMDB_KEY } from '../config'
 import type { Lang } from '../i18n'
 
-export interface FilmHit { id: number; title: string; year?: number; poster?: string; small?: string }
+export interface FilmHit { id: number; title: string; year?: number; released?: string; poster?: string; small?: string }
 
 export const tmdbEnabled = () => TMDB_KEY.trim().length > 0
 
@@ -22,6 +22,7 @@ export async function searchFilms(q: string, lang: Lang, signal?: AbortSignal): 
     id: r.id,
     title: r.title,
     year: /^\d{4}/.test(r.release_date ?? '') ? Number(r.release_date!.slice(0, 4)) : undefined,
+    released: r.release_date || undefined,
     poster: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : undefined,
     small: r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : undefined,
   }))

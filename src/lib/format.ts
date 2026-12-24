@@ -41,6 +41,18 @@ export function isReRelease(s: Pick<Screening, 'reRelease' | 'tags'>): boolean {
   return s.reRelease ?? !!s.tags?.some((t) => RE_RELEASE_TAGS.test(t))
 }
 
+/**
+ * Guess for a film logged by hand: seen at least two years after it came out.
+ * `released` is the full release day, when known; without it the years are compared.
+ */
+export function looksReRelease(date: string, year?: number, released?: string): boolean {
+  if (!date || !year || year < 1880) return false
+  if (!isYearOnly(date) && released && /^\d{4}-\d{2}-\d{2}$/.test(released) && released.startsWith(`${year}-`)) {
+    return date >= `${year + 2}${released.slice(4)}`
+  }
+  return Number(date.slice(0, 4)) - year >= 2
+}
+
 /** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Digital is the standard and is never shown. */
 export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { projections?: Format[]; tags?: string[] }): Format[] {
   const p = formatParts(s)
