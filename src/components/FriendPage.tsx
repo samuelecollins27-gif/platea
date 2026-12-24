@@ -1,3 +1,4 @@
+import { useKept } from '../lib/kept'
 import { useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
 import { festivalFullName, isPlaced, keyFestival, placeKey } from '../lib/festivals'
@@ -17,12 +18,14 @@ interface Props {
   onOpenFestival: (id: string) => void
   onPickTheater: (id: string | null) => void
   onOpenFilm: (id: string) => void
+  /** opened from a film you saw together: ‹ goes back there */
+  fromFilm?: boolean
   onBack: () => void
   onRemove: () => void
 }
 
 /** A friend's cinema map: their pins are on the map, the panel shows their numbers, cinemas and films, or their statistics (read-only). */
-export function FriendPage({ username, screenings, theaters, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, onBack, onRemove }: Props) {
+export function FriendPage({ username, screenings, theaters, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, fromFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
   const name = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
@@ -32,11 +35,12 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
   const byTheater = new Map<string, number>()
   for (const s of placed) byTheater.set(placeKey(s)!, (byTheater.get(placeKey(s)!) ?? 0) + 1)
   const top = [...byTheater.entries()].sort((a, b) => b[1] - a[1])
+  const [allCinemas, setAllCinemas] = useKept('friendCinemas', () => false)
   const shown = theaterId ? placed.filter((s) => placeKey(s) === theaterId) : placed.slice(0, 20)
 
   return (
     <div className="stack flow">
-      <button className="back" onClick={onBack}>{tf.back}</button>
+      <button className="back" onClick={onBack}>{fromFilm ? t.film.back : tf.back}</button>
       <h1>{tab === 'stats' ? tf.statsOf(username) : tf.mapOf(username)}</h1>
       {state === 'ready' && (
         <div className="friend-tabs" role="tablist" aria-label={`@${username}`}>
@@ -57,12 +61,13 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
           {!theaterId && top.length > 0 && (
             <section className="stack">
               <h2 className="label">{tf.topCinemas}</h2>
-              {top.map(([id, n]) => (
+              {(allCinemas ? top : top.slice(0, 3)).map(([id, n]) => (
                 <button key={id} className="row" onClick={() => onPickTheater(id)}>
                   <span className="row-text"><span className="row-title">{name(id)}</span></span>
                   <span className="row-count">{n}</span>
                 </button>
               ))}
+              {top.length > 3 && !allCinemas && <button className="link" onClick={() => setAllCinemas(true)}>{tf.allCinemas(top.length)}</button>}
             </section>
           )}
           <section className="stack">
