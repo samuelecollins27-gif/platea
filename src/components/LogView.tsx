@@ -1,7 +1,7 @@
 import { taggable, toggleCompanion } from '../lib/together'
 import type { Friend } from '../lib/friends'
 import { nextRating } from '../lib/rating'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
 import { PROJECTION_ORDER, formatParts, isPremiere, isReRelease, isYearOnly, looksReRelease, returnLabel, seenBefore, todayISO } from '../lib/format'
@@ -9,6 +9,8 @@ import { fmtDate, useI18n } from '../i18n'
 import { FestivalOptions } from './FestivalOptions'
 import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
 import { Poster } from './Poster'
+import { usePoster } from '../lib/posters'
+import { LICENSE_URL, SCREEN_PHOTO } from '../lib/backdrops'
 import { SeatMap } from './SeatMap'
 import { Fold } from './Fold'
 import { FilmSearch } from './FilmSearch'
@@ -38,6 +40,34 @@ interface Props {
   onCancel?: () => void
   /** save a screen's seat layout on its cinema */
   onLayout: (theaterId: string, screen: string, l: Layout) => void
+}
+
+type SheetRef = RefObject<HTMLDialogElement | null>
+/** The heading takes the focus, so no field opens the keyboard by itself. */
+const openSheet = (ref: SheetRef) => { ref.current?.showModal(); ref.current?.querySelector('h2')?.focus() }
+
+/** Choices that open over the form, so the form itself always fits the screen. */
+function Sheet({ ref, title, done, children }: { ref: SheetRef; title: string; done: string; children: ReactNode }) {
+  const close = () => ref.current?.close()
+  return (
+    <dialog
+      ref={ref}
+      className="log-sheet"
+      aria-label={title}
+      // a tap on the dark around it closes it
+      onClick={(e) => { if (e.target === e.currentTarget) close() }}
+      // Enter in a field here closes the sheet, it must not save the film
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); close() } }}
+    >
+      <div className="stack">
+        <div className="log-sheet-head">
+          <h2 tabIndex={-1}>{title}</h2>
+          <button type="button" className="btn" onClick={close}>{done}</button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
 }
 
 export function LogView({ theaters, usedScreens, existing, diary, friends, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
@@ -81,8 +111,11 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
     else if (from === '') clearDraft()
   }, [d, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<{ at: 'film' | 'date'; text: string } | null>(null)
-  const sheet = useRef<HTMLDialogElement>(null)
-  const sheetHead = useRef<HTMLHeadingElement>(null)
+  const whenSheet = useRef<HTMLDialogElement>(null)
+  const withSheet = useRef<HTMLDialogElement>(null)
+  const moreSheet = useRef<HTMLDialogElement>(null)
+  /** the title is being written: the poster gives way to the search field */
+  const [searching, setSearching] = useState(false)
   // "Ricordo solo l'anno": the date is then just "2009", or '' until a year is chosen
   const [yearOnly, setYearOnly] = useState(d.date === '' || isYearOnly(d.date))
   const [lastDay, setLastDay] = useState(yearOnly ? (existing ? '' : todayISO()) : d.date)
@@ -143,7 +176,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
     }
     if (!d.date) {
       setError({ at: 'date', text: yearOnly ? t.log.needYear : t.log.needDate })
-      ;(e.currentTarget as HTMLFormElement).querySelector<HTMLElement>('.when-fld')?.focus()
+      openSheet(whenSheet)
       return
     }
     const year = Number(d.year)
@@ -177,115 +210,128 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const yesterday = todayISO(1)
   const otherDay = d.date !== '' && d.date !== today && d.date !== yesterday
   const thisYear = Number(today.slice(0, 4))
-  // what the extra details hold besides hall and seat, summed up at the foot of the ticket
-  const extras = [d.festival ? festivalLabel(d) : '', ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.premiere ? t.log.premiere : '', again ? t.log[again] : ''].filter(Boolean)
+  // what the details hold, summed up on their tile
+  const extras = [d.screen, d.seat, d.festival ? festivalLabel(d) : '', ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.premiere ? t.log.premiere : '', again ? t.log[again] : ''].filter(Boolean)
   const company = taggable([...(existing?.with ?? []), ...d.with.filter((c) => !existing?.with?.some((x) => x.id === c.id))], friends)
   // projections combine (IMAX + 3D); Digitale means none of them
   const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
   const toggleProjection = (f: Format) => set('projections', f === 'Digital' ? [] : on(f) ? d.projections.filter((x) => x !== f) : PROJECTION_ORDER.filter((x) => x === f || d.projections.includes(x)))
 
-  // the details open over the ticket, so the form itself always fits the screen
-  const openSheet = () => { sheet.current?.showModal(); sheetHead.current?.focus() }
-  const closeSheet = () => sheet.current?.close()
+  const asking = searching || !d.title.trim()
+  // looked up only once the title is settled, not at every letter
+  const cover = usePoster(d.title.trim(), Number(d.year) || undefined, stubPoster, !asking)
+  const when = d.date === today ? t.log.today : d.date === yesterday ? t.log.yesterday : d.date ? fmtDate(d.date, t) : t.log.pickYearShort
 
   return (
-    <form className="log-form" onSubmit={submit}>
+    <form className="log-form" aria-label={existing ? t.log.titleEdit : t.tabs.log} onSubmit={submit}>
+      {/* an empty cinema until the film is chosen, then the poster's own colours */}
+      <div className="log-bg" aria-hidden="true">
+        {asking || !cover ? <div className="log-room" style={{ backgroundImage: `url(${SCREEN_PHOTO.src})` }} /> : <img key={cover} src={cover} alt="" referrerPolicy="no-referrer" />}
+      </div>
+
       <div className="log-head">
         {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
-        <h1 className={existing ? 'vh' : undefined}>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
-        {started && <button type="button" className="link" onClick={() => { setD(blank); setTyping(false); setYearOnly(false); setLastDay(blank.date); setPicked(null); setError(null); clearDraft() }}>{t.log.restart}</button>}
+        {started && <button type="button" className="link" onClick={() => { setD(blank); setTyping(false); setSearching(false); setYearOnly(false); setLastDay(blank.date); setPicked(null); setError(null); clearDraft() }}>{t.log.restart}</button>}
         {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
       </div>
 
-      {/* the form is the ticket itself: what you fill in here is what gets torn */}
-      <div className="log-ticket">
-        <div className="lt-film">
-          {d.title.trim()
-            ? <Poster title={d.title} year={Number(d.year) || undefined} src={stubPoster} className="lt-poster" lookup={!!existing && d.title === existing.title} />
-            : <span className="lt-poster empty" aria-hidden="true" />}
-          <div className="lt-fields">
-            <label className="field">
-              <span className="lt-label">{error?.at === 'film' ? <b role="alert">{error.text}</b> : t.log.film}{d.year && <span>{d.year}</span>}</span>
-              <FilmSearch
-                value={d.title}
-                placeholder={t.log.filmPlaceholder}
-                // another title: the year that came with the chosen film goes too
-                onChange={(v) => { setError(null); setD({ ...d, title: v, year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
-                onPick={(f) => { setError(null); setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null } : {}) }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
-              />
-            </label>
-            <label className="field">
-              <span className="lt-label">{t.log.cinema}</span>
-              <select className="fld lt-cinema" value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '', seat: '' })}>
-                {(existing || d.festival) && <option value="">{d.festival ? t.festival.noCinema : t.log.notPlaced}</option>}
-                <CinemaOptions theaters={sorted} />
-              </select>
-            </label>
+      {asking ? (
+        <div className="log-stage asking">
+          <h1>{error?.at === 'film' ? <span role="alert">{error.text}</span> : t.log.titleNew}</h1>
+          <div
+            className="log-search"
+            onFocus={() => setSearching(true)}
+            // leaving the field, or Enter, settles the title as written
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSearching(false) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); if (d.title.trim()) setSearching(false) } }}
+          >
+            <FilmSearch
+              value={d.title}
+              label={t.log.film}
+              autoFocus={searching}
+              placeholder={t.log.filmPlaceholder}
+              // another title: the year that came with the chosen film goes too
+              onChange={(v) => { setError(null); setD({ ...d, title: v, year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
+              onPick={(f) => { setSearching(false); setError(null); setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null } : {}) }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
+            />
           </div>
+          <p className="log-credit">{t.theater.stockPhoto} · <a href={SCREEN_PHOTO.page} target="_blank" rel="noreferrer">{SCREEN_PHOTO.credit}</a>, <a href={LICENSE_URL} target="_blank" rel="noreferrer">CC BY 2.0</a>, {t.theater.stockEdited}</p>
         </div>
+      ) : (
+        <div className="log-stage">
+          <button type="button" className="log-film" aria-label={t.log.changeFilm(d.title.trim())} onClick={() => setSearching(true)}>
+            <Poster title={d.title.trim()} year={Number(d.year) || undefined} src={cover || undefined} className="log-poster" lookup={false} eager />
+            <span className="log-title">{d.title.trim()}</span>
+            {d.year && <span className="log-year">{d.year}</span>}
+          </button>
+        </div>
+      )}
 
-        <div className="field" role="group" aria-label={t.log.date}>
-          <span className="lt-label">{error?.at === 'date' ? <b role="alert">{error.text}</b> : t.log.date}<button type="button" onClick={toggleYearOnly}>{yearOnly ? t.log.knowDay : t.log.onlyYear}</button></span>
+      <div className="log-rate" role="group" aria-label={t.log.rating}>
+        <div className="stars">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button type="button" key={n} aria-label={t.log.starAria(n)} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
+          ))}
+        </div>
+        {/* its line is always there, so nothing moves when it appears */}
+        <p className={d.rating && Number.isInteger(d.rating) ? 'on' : undefined}>{t.log.ratingHint}</p>
+      </div>
+
+      <div className="log-tiles">
+        <label className="log-tile pick">
+          <small>{t.log.cinema}</small>
+          <b>{theater?.name ?? (d.festival ? t.festival.noCinema : t.log.notPlaced)}</b>
+          <select aria-label={t.log.cinema} value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '', seat: '' })}>
+            {(existing || d.festival) && <option value="">{d.festival ? t.festival.noCinema : t.log.notPlaced}</option>}
+            <CinemaOptions theaters={sorted} />
+          </select>
+        </label>
+        <button type="button" className="log-tile" aria-haspopup="dialog" onClick={() => openSheet(whenSheet)}>
+          <small>{t.log.when}</small>
+          <b className={d.date ? undefined : 'todo'}>{when}</b>
+        </button>
+        {company.length > 0 && (
+          <button type="button" className="log-tile" aria-haspopup="dialog" onClick={() => openSheet(withSheet)}>
+            <small>{t.log.withShort}</small>
+            <b className={d.with.length ? undefined : 'hint'}>{d.with.map((c) => `@${c.name}`).join(', ') || t.log.add}</b>
+          </button>
+        )}
+        <button type="button" className={`log-tile${company.length ? '' : ' wide'}`} aria-haspopup="dialog" onClick={() => openSheet(moreSheet)}>
+          <small>{t.log.more}</small>
+          <b className={extras.length ? undefined : 'hint'}>{extras.join(', ') || t.log.moreHint}</b>
+        </button>
+      </div>
+
+      <button type="submit" className={`btn big save-bar${d.title.trim() ? '' : ' wait'}`}>{existing ? t.log.saveEdit : t.log.save}</button>
+
+      <Sheet ref={whenSheet} title={t.log.whenSeen} done={t.log.done}>
+          {error?.at === 'date' && <p className="log-error" role="alert">{error.text}</p>}
           {yearOnly ? (
             <select className="fld when-fld" aria-label={t.log.yearSeen} value={d.date} onChange={(e) => { setError(null); set('date', e.target.value) }}>
               <option value="" disabled>{t.log.pickYear}</option>
               {Array.from({ length: thisYear - 1929 }, (_, i) => String(thisYear - i)).map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           ) : <div className="pills tight date-row">
-            <button type="button" className={`pill${d.date === today ? ' on' : ''}`} aria-pressed={d.date === today} onClick={() => set('date', today)}>{t.log.today}</button>
-            <button type="button" className={`pill${d.date === yesterday ? ' on' : ''}`} aria-pressed={d.date === yesterday} onClick={() => set('date', yesterday)}>{t.log.yesterday}</button>
+            <button type="button" className={`pill${d.date === today ? ' on' : ''}`} aria-pressed={d.date === today} onClick={() => { set('date', today); whenSheet.current?.close() }}>{t.log.today}</button>
+            <button type="button" className={`pill${d.date === yesterday ? ' on' : ''}`} aria-pressed={d.date === yesterday} onClick={() => { set('date', yesterday); whenSheet.current?.close() }}>{t.log.yesterday}</button>
             <span className={`date-fld pill-date${otherDay ? ' on' : ''}`}>
               <span className="fld date-show" aria-hidden="true">{otherDay ? fmtDate(d.date, t) : t.log.otherDay}</span>
               <input className="fld when-fld" type="date" aria-label={t.log.date} value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* not supported */ } }} />
             </span>
           </div>}
-        </div>
+          <button type="button" className="link" onClick={toggleYearOnly}>{yearOnly ? t.log.knowDay : t.log.onlyYear}</button>
+      </Sheet>
 
-        <div className="field lt-inline" role="group" aria-label={t.log.rating}>
-          <span className="lt-label">{t.log.rating}<span>{t.log.ratingHint}</span></span>
-          <div className="stars">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button type="button" key={n} aria-label={t.log.starAria(n)} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
-            ))}
+      <Sheet ref={withSheet} title={t.log.with} done={t.log.done}>
+          <div className="pills">
+            {company.map((c) => {
+              const on = d.with.some((x) => x.id === c.id)
+              return <button type="button" key={c.id} className={`pill${on ? ' on' : ''}`} aria-pressed={on} onClick={() => set('with', toggleCompanion(d.with, c))}>@{c.name}</button>
+            })}
           </div>
-        </div>
+      </Sheet>
 
-        {company.length > 0 && (
-          <div className="field lt-inline" role="group" aria-label={t.log.with}>
-            <span className="lt-label">{t.log.with}</span>
-            <div className="pills tight scroll">
-              {company.map((c) => {
-                const on = d.with.some((x) => x.id === c.id)
-                return <button type="button" key={c.id} className={`pill${on ? ' on' : ''}`} aria-pressed={on} onClick={() => set('with', toggleCompanion(d.with, c))}>@{c.name}</button>
-              })}
-            </div>
-          </div>
-        )}
-
-        <button type="button" className="lt-stub" aria-haspopup="dialog" onClick={openSheet}>
-          <span><small>{t.log.screen}</small><b>{d.screen || '–'}</b></span>
-          <span><small>{t.log.seat}</small><b>{d.seat || '–'}</b></span>
-          <span className="lt-more"><small>{t.log.more}</small><b className={extras.length ? undefined : 'hint'}>{extras.join(', ') || t.log.moreHint}</b></span>
-          <i aria-hidden="true">+</i>
-        </button>
-      </div>
-
-      <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
-
-      <dialog
-        ref={sheet}
-        className="log-sheet"
-        aria-labelledby="log-sheet-title"
-        // a tap on the dark around it closes it
-        onClick={(e) => { if (e.target === e.currentTarget) closeSheet() }}
-        // Enter in a field here closes the details, it must not save the film
-        onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); closeSheet() } }}
-      >
-        <div className="stack">
-          <div className="log-sheet-head">
-            <h2 id="log-sheet-title" ref={sheetHead} tabIndex={-1}>{t.log.more}</h2>
-            <button type="button" className="btn" onClick={closeSheet}>{t.log.done}</button>
-          </div>
+      <Sheet ref={moreSheet} title={t.log.more} done={t.log.done}>
           <label className="field">{t.festival.label}
             <select className="fld" value={typing ? '+' : d.festival} onChange={(e) => { setTyping(e.target.value === '+'); pickFestival(e.target.value === '+' ? '' : e.target.value) }}>
               <option value="">{t.festival.none}</option>
@@ -349,8 +395,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
               <button type="button" className={`pill${rewatch ? ' on' : ''}`} aria-pressed={rewatch} onClick={() => set('rewatch', !rewatch)}>{t.log.rewatch}</button>
             </div>
           </fieldset>
-        </div>
-      </dialog>
+      </Sheet>
     </form>
   )
 }
