@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useI18n } from '../i18n'
 import type { Sync } from '../lib/sync'
 
-/** Email and password: a new account, signing in, or the new password after the "forgot it" email. */
+/** Email and password: a new account, signing in, or, when it's forgotten, the code from the email and then the new password. */
 export function AccountForm({ sync, mode, onMode }: { sync: Sync; mode: 'create' | 'login'; onMode: (m: 'create' | 'login') => void }) {
   const { t } = useI18n()
   const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -15,10 +16,10 @@ export function AccountForm({ sync, mode, onMode }: { sync: Sync; mode: 'create'
   const run = async (f: () => Promise<unknown>) => { setBusy(true); setMsg(''); try { await f() } finally { setBusy(false) } }
   const known: Record<string, string> = {
     wrongPassword: s.wrongPassword, taken: s.taken, samePassword: s.samePassword, tooManyEmails: s.tooManyEmails,
-    badLink: s.badLink, unconfirmed: s.unconfirmed, noEmail: s.noEmail, weakPassword: s.weakPassword, offline: s.offline,
+    badLink: s.badLink, unconfirmed: s.unconfirmed, noEmail: s.noEmail, badCode: s.badCode, weakPassword: s.weakPassword, offline: s.offline,
   }
 
-  function switchTo(m: 'create' | 'login') { setMsg(''); sync.clearError(); onMode(m) }
+  function switchTo(m: 'create' | 'login') { setMsg(''); setPassword(''); sync.clearError(); onMode(m) }
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -36,8 +37,24 @@ export function AccountForm({ sync, mode, onMode }: { sync: Sync; mode: 'create'
     run(() => sync.resetPassword(email.trim()))
   }
 
-  const told = msg || (sync.status === 'confirm' ? s.confirm(email) : sync.status === 'resetSent' ? s.resetSent(email) : '')
+  const told = msg || (sync.status === 'confirm' ? s.confirm(email) : '')
   const passwordName = choosing ? s.newPassword : mode === 'create' ? s.choosePassword : s.password
+
+  if (!choosing && sync.status === 'resetSent') {
+    return (
+      <form className="gate-form" onSubmit={(e) => { e.preventDefault(); run(() => sync.enterCode(code)) }}>
+        <input className="fld gate-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={s.code} aria-label={s.code} required />
+        {sync.error && <div className="banner error" role="alert">{known[sync.error] ?? sync.error}</div>}
+        {msg && <div className="banner" role="status">{msg}</div>}
+        <button className="btn big" disabled={busy}>{busy ? s.wait : s.useCode}</button>
+        <div className="gate-links">
+          <button type="button" className="link" onClick={() => { setCode(''); setMsg(''); sync.clearError(); sync.endReset() }}>{s.backToSignIn}</button>
+          <button type="button" className="link" disabled={busy} onClick={() => run(async () => { setCode(''); if (await sync.resetPassword(sync.resetEmail)) setMsg(s.codeAgain) })}>{s.sendAgain}</button>
+        </div>
+      </form>
+    )
+  }
   return (
     <form className="gate-form" onSubmit={submit}>
       {choosing

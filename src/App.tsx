@@ -525,10 +525,10 @@ export default function App() {
           safeSet(NO_ACCOUNT, '1')
           setNoAccount(true)
           setGoodbye('')
-          sync.clearError()
+          sync.clearError(); sync.endReset()
           if (view.name === 'account') go({ name: 'map' }, true)
         }}
-        onClose={inside ? () => { sync.clearError(); if (entry()?.prev) stepBack(); else go({ name: 'map' }, true) } : undefined}
+        onClose={inside ? () => { sync.clearError(); sync.endReset(); if (entry()?.prev) stepBack(); else go({ name: 'map' }, true) } : undefined}
       />
     )
   }
