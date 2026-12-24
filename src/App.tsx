@@ -104,6 +104,15 @@ export default function App() {
 
   // the phone's (or browser's) back and forward buttons
   const scrollBack = useRef<number | null>(null)
+  /** set from asking the browser to step back until it has: a second quick tap must not step twice */
+  const stepping = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stepBack = (steps = 1) => {
+    if (stepping.current !== null) return
+    stepping.current = setTimeout(() => { stepping.current = null }, 600)
+    history.go(-steps)
+  }
+  /** the screen reached with the phone's own back swipe, already animated by the browser: it must not fade in again */
+  const [swipedTo, setSwipedTo] = useState<View | null>(null)
   /** set while stepping back out of a finished edit: the message to show on arrival */
   const leaving = useRef<string | null>(null)
   const viewRef = useRef(view)
@@ -112,12 +121,14 @@ export default function App() {
     history.scrollRestoration = 'manual'
     const start = () => history.replaceState({ v: viewRef.current, big: false, pick: null, over: 0, y: 0, prev: entry()?.prev ?? '', kept: entry()?.kept } satisfies Entry, '')
     start()
-    const onPop = () => {
+    const onPop = (ev: PopStateEvent) => {
+      if (stepping.current !== null) { clearTimeout(stepping.current); stepping.current = null }
       const e = entry()
       const message = leaving.current ?? ''
       leaving.current = null
       if (!e?.v) { start(); return }
       scrollBack.current = e.y
+      setSwipedTo((ev as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? e.v : null)
       setView(e.v)
       setMapBig(e.big)
       setMapPick(e.pick)
@@ -154,7 +165,7 @@ export default function App() {
   }
   const closeOver = (steps: number) => {
     const over = entry()?.over ?? 0
-    if (over >= steps && steps > 0) history.go(-steps)
+    if (over >= steps && steps > 0) stepBack(steps)
     else { setMapBig(false); setMapPick(null) }
   }
   const closeMap = () => closeOver(entry()?.over ?? 0)
@@ -171,14 +182,14 @@ export default function App() {
     scrollTo(0)
   }
   /** the ‹ button of a page: a real step back when that is where you came from, so the scroll position returns too */
-  const goBack = (to: View) => { if (entry()?.prev === JSON.stringify(to)) history.back(); else go(to) }
+  const goBack = (to: View) => { if (entry()?.prev === JSON.stringify(to)) stepBack(); else go(to) }
   /** done editing: back to the screen the film was opened from, past its page; `home` when there is no such screen */
   const leaveEdit = (home: View, message = '') => {
     if (leaving.current !== null) return
     const prev = entry()?.prev
     if (prev && JSON.parse(prev).name === 'film') {
       leaving.current = message
-      history.go(-2)
+      stepBack(2)
     } else { go(home, true); setToast(message) }
   }
   const usedScreens = useMemo(() => {
@@ -274,7 +285,7 @@ export default function App() {
           id={v.id}
           films={data.screenings.filter((s) => s.festival === v.id)}
           theaters={data.theaters}
-          onBack={() => (entry()?.prev ? history.back() : go({ name: 'map' }))}
+          onBack={() => (entry()?.prev ? stepBack() : go({ name: 'map' }))}
           onOpenFilm={(id) => go({ name: 'film', id, from: v })}
           onLogHere={() => go({ name: 'log', festival: v.id })}
         />
@@ -309,7 +320,7 @@ export default function App() {
       const s = data.screenings.find((x) => x.id === view.id)
       const home: View = s ? homeOf(s) : { name: 'map' }
       // opened from the film's page: ‹ returns there
-      const back = () => (entry()?.prev ? history.back() : go(home))
+      const back = () => (entry()?.prev ? stepBack() : go(home))
       screen = s ? (
         <LogView
           key={s.id}
@@ -497,8 +508,8 @@ export default function App() {
         </section>
         <main className="panel">
           {!saved && <div className="banner error full" role="alert">{t.storageFull}</div>}
-          {toast && <button type="button" className="toast" role="status" onClick={() => setToast('')}>{toast}</button>}
-          <div key={viewKey} className="screen-enter">{screen}</div>
+          {toast && <div className="toast-spot"><button key={toast} type="button" className="toast" role="status" onClick={() => setToast('')}>{toast}</button></div>}
+          <div key={viewKey} className={view === swipedTo ? 'still' : 'screen-enter'}>{screen}</div>
         </main>
       </div>
     </div>

@@ -15,9 +15,9 @@ export function BackupView({ data, sync, onRestore, onErase, onEraseAccount, onS
   const [lastBackup, setLastBackup] = useState(() => localStorage.getItem('platea:lastBackup'))
   const placed = data.screenings.filter((s) => isPlaced(s)).length
   const root = useRef<HTMLDivElement>(null)
-  // opened from "Collocali": jump straight to the films waiting for a cinema
+  // opened from "Collocali": jump straight to the films waiting for a cinema (coming back, App returns to where you were)
   useEffect(() => {
-    if (focus === 'pile') root.current?.querySelector('#pile')?.scrollIntoView({ block: 'start' })
+    if (focus === 'pile' && !history.state?.y) root.current?.querySelector('#pile')?.scrollIntoView({ block: 'start' })
   }, [focus])
 
   function download() {

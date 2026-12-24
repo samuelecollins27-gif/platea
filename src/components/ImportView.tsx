@@ -109,17 +109,6 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
       {allUnplaced.length > 3 && (
         <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.import.search} aria-label={t.import.search} />
       )}
-      {selected.length > 0 && (
-        <div className="bulk-bar">
-          <span>{t.import.assignTo(selected.length)}</span>
-          <select className="fld" defaultValue="" onChange={(e) => { if (e.target.value) { onPlaceMany(selected, e.target.value); setSel(new Set()) } }}>
-            <option value="">{t.import.pick}</option>
-            <CinemaOptions theaters={sorted} />
-            <optgroup label={t.festival.label}><FestivalOptions custom={custom} keyed={festivalKey} /></optgroup>
-          </select>
-          <button type="button" className="link" onClick={() => setSel(new Set())}>{t.import.clearSel}</button>
-        </div>
-      )}
       <div className="pile">
         {unplaced.map((s) => (
           <div key={s.id} className={`pile-row${sel.has(s.id) ? ' on' : ''}`}>
@@ -140,6 +129,18 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
           </div>
         ))}
       </div>
+      {/* after the list, stuck to the bottom of the screen: above it, it would push the rows away from the finger */}
+      {selected.length > 0 && (
+        <div className="bulk-bar">
+          <span>{t.import.assignTo(selected.length)}</span>
+          <select className="fld" defaultValue="" onChange={(e) => { if (e.target.value) { onPlaceMany(selected, e.target.value); setSel(new Set()) } }}>
+            <option value="">{t.import.pick}</option>
+            <CinemaOptions theaters={sorted} />
+            <optgroup label={t.festival.label}><FestivalOptions custom={custom} keyed={festivalKey} /></optgroup>
+          </select>
+          <button type="button" className="link" onClick={() => setSel(new Set())}>{t.import.clearSel}</button>
+        </div>
+      )}
     </section>
     </>
   )
