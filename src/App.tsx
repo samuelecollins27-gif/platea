@@ -17,7 +17,7 @@ import { TicketTear, canTear, type Tearing } from './components/TicketTear'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
 import { useSeen } from './lib/filmId'
-import { fromEmailLink, hasSession, useSync } from './lib/sync'
+import { fromEmailLink, useSync } from './lib/sync'
 import { hasOwner, safeSet } from './lib/storage'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
@@ -105,7 +105,7 @@ export default function App() {
   // shown on the welcome screen after signing out
   const [goodbye, setGoodbye] = useState('')
   const choosingPassword = !!sync.userId && sync.recovering
-  const firstLaunch = sync.enabled && !sync.userId && !hasSession() && !noAccount
+  const firstLaunch = sync.enabled && !sync.userId && !sync.session && !noAccount
   // a friend's diary, read from the cloud each time you open their map (never stored on this device)
   const friendId = view.name === 'friend' ? view.id : view.name === 'film' && view.friendId ? view.friendId : null
   const diaries = useRef(new Map<string, AppData>())
@@ -467,7 +467,7 @@ export default function App() {
       screen = (
         <FriendsView
           friends={friends}
-          signedIn={!!sync.userId || (sync.enabled && hasSession())}
+          signedIn={!!sync.userId || (sync.enabled && sync.session)}
           onSay={setToast}
           onGoSignIn={() => go({ name: 'account' })}
           onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
