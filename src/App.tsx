@@ -12,6 +12,7 @@ import { BackupView } from './components/BackupView'
 import { FriendsView } from './components/FriendsView'
 import { FriendPage } from './components/FriendPage'
 import { MapSheet } from './components/MapSheet'
+import { TicketTear, canTear, type Tearing } from './components/TicketTear'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
 import { useSeen } from './lib/filmId'
@@ -63,6 +64,8 @@ export default function App() {
   const { t } = useI18n()
   const [view, setView] = useState<View>(() => (fromEmailLink() ? { name: 'data' } : entry()?.v ?? { name: 'map' }))
   const [toast, setToast] = useState('')
+  // the ticket of a film just logged, being torn over the form
+  const [tearing, setTearing] = useState<Tearing | null>(null)
   // a cinema tapped on the map: a card over the map with the films seen there
   const [mapPick, setMapPick] = useState<string | null>(null)
   // the map opens full screen from its corner button; Esc or the close button folds it back
@@ -115,6 +118,7 @@ export default function App() {
     const onPop = () => {
       const e = entry()
       const message = leaving.current ?? ''
+      setTearing(null)
       leaving.current = null
       if (!e?.v) { start(); return }
       scrollBack.current = e.y
@@ -181,6 +185,9 @@ export default function App() {
       history.go(-2)
     } else { go(home, true); setToast(message) }
   }
+  /** a film was logged: its cinema's page takes the place of the form, so that back doesn't return to it */
+  const afterLog = (s: Tearing['screening']) => { go(homeOf(s), true); sayLogged(s) }
+  const sayLogged = (s: Tearing['screening']) => setToast(t.toast.saved(s.title, isPlaced(s) ? theaterName(placeKey(s)!) : null))
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -298,9 +305,11 @@ export default function App() {
           customFestivals={festivalNames}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
-            // in place of the form, so that back doesn't return to it
-            go(homeOf(s), true)
-            setToast(t.toast.saved(s.title, isPlaced(s) ? theaterName(placeKey(s)!) : null))
+            const from = canTear() ? document.querySelector('.log-form .stub')?.getBoundingClientRect() : undefined
+            if (!from) { afterLog(s); return }
+            // folds the keyboard, and Enter can't save the film twice
+            ;(document.activeElement as HTMLElement | null)?.blur()
+            setTearing({ screening: s, venue: s.theaterId ? cinemaName(s.theaterId) : undefined, from })
           }}
         />
       )
@@ -501,6 +510,7 @@ export default function App() {
           <div key={viewKey} className="screen-enter">{screen}</div>
         </main>
       </div>
+      {tearing && <TicketTear ticket={tearing} onCovered={() => go(homeOf(tearing.screening), true)} onDone={() => { setTearing(null); sayLogged(tearing.screening) }} />}
     </div>
   )
 }
