@@ -99,7 +99,11 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
     // open on Brescia; cinemas further away (Melzo) are a tap or a pan away
     const home = theaters.filter((t) => t.city === 'Brescia')
     ;(home.length ? home : theaters).forEach((t) => b.extend([t.lon, t.lat]))
-    if (!b.isEmpty()) m.fitBounds(b, { padding: 48, duration: 0, maxZoom: 14 })
+    if (!b.isEmpty()) {
+      // on the phone the map runs up behind the header: keep the pins below it
+      const head = matchMedia('(max-width: 860px)').matches ? document.querySelector<HTMLElement>('.top')?.offsetHeight ?? 0 : 0
+      m.fitBounds(b, { padding: { top: 48 + head, right: 48, bottom: 48, left: 48 }, duration: 0, maxZoom: 14 })
+    }
     map.current = m
     return () => { m.remove(); map.current = null }
     // the map is created once; theaters are drawn by the effect below

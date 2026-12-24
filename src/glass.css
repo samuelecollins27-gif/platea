@@ -1,0 +1,110 @@
+/*
+ * Liquid Glass on the phone (2026-12-24), after iOS 26: the controls float over the page as sheets of
+ * glass; tickets, posters and lists stay solid below. Loaded after index.css.
+ *
+ * - The surfaces made of glass are listed under GLASS: a new floating control goes there.
+ * - What passes underneath is dimmed as well as blurred (--glass-lens), so light words stay readable
+ *   even over a cream ticket. Don't lower the dimming without checking that case.
+ * - Never put backdrop-filter on `.top`: the tab bar inside it would stop being fixed to the screen.
+ * - Not on things that repeat in a list: each sheet of glass costs the phone a blur while scrolling.
+ */
+@media (max-width: 860px) {
+  :root {
+    --head: calc(54px + env(safe-area-inset-top));
+    --dock-h: 64px;
+    --dock-gap: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+    /** what the tab bar takes at the foot of the screen */
+    --dock: calc(var(--dock-h) + var(--dock-gap));
+    --glass-lens: blur(16px) saturate(190%) brightness(0.4);
+    --glass-tint: linear-gradient(180deg, rgba(74, 58, 45, 0.5), rgba(38, 29, 22, 0.56));
+    --glass-edge: rgba(255, 238, 214, 0.17);
+    /* light caught by the rim: strong at the top left, faint at the bottom right */
+    --glass-rim: inset 1px 1.5px 1px -0.5px rgba(255, 246, 232, 0.5), inset -1px -1.5px 1px -0.5px rgba(255, 246, 232, 0.2), inset 0 0 12px rgba(255, 232, 200, 0.07);
+    --glass-drop: 0 10px 30px -8px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  /* ---------- GLASS ---------- */
+  .tabs, .map-toggle, .map-sheet, .maplibregl-ctrl-group, .back, .theater .back, .toast, .bulk-bar, .film-hits {
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: var(--glass-lens);
+    backdrop-filter: var(--glass-lens);
+    box-shadow: var(--glass-rim), var(--glass-drop);
+  }
+  .maplibregl-ctrl-group { background: var(--glass-tint) !important; -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens); box-shadow: var(--glass-rim), var(--glass-drop) !important; }
+
+  /* ---------- header: no bar, the page fades out under the name ---------- */
+  .top { background: none; border-bottom: 0; pointer-events: none; }
+  .top .tabs { pointer-events: auto; }
+  .top::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -18px; background: linear-gradient(rgba(18, 15, 13, 0.94) 30%, rgba(18, 15, 13, 0.7) 65%, transparent); }
+  .logo { text-shadow: 0 1px 10px rgba(18, 15, 13, 0.8); }
+  /* the map runs up behind the name and the clock */
+  .app:not(.map-big) .map-pane { margin-top: calc(-1 * var(--head)); height: calc(36svh + var(--head)); min-height: calc(220px + var(--head)); max-height: calc(360px + var(--head)); border-bottom: 0; }
+  .app:not(.map-big) .map-toggle { top: calc(8px + var(--head)); }
+  .app:not(.map-big) .maplibregl-ctrl-top-right { top: calc(var(--head) - 4px); }
+
+  /* ---------- tab bar: a floating capsule, with a drop of light that slides to the open tab ---------- */
+  .tabs { --tab: 0; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: var(--dock-gap); height: var(--dock-h); max-width: 480px; margin: 0 auto; padding: 4px; border-radius: 999px; }
+  .tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 226, 184, 0.13), rgba(255, 214, 160, 0.07)); box-shadow: inset 1px 1px 1px -0.5px rgba(255, 246, 232, 0.5), inset -1px -1px 1px -0.5px rgba(255, 246, 232, 0.22);
+    transform: translateX(calc(var(--tab) * 100%)); transition: transform 420ms cubic-bezier(0.3, 1.35, 0.45, 1); }
+  .tabs:has(button:nth-child(2).on) { --tab: 1; }
+  .tabs:has(button:nth-child(3).on) { --tab: 2; }
+  .tabs:has(button:nth-child(4).on) { --tab: 3; }
+  .tabs:has(button:nth-child(5).on) { --tab: 4; }
+  .tabs button { position: relative; min-width: 0; min-height: 0; border-radius: 999px; color: #eadfd2; font-size: 11.5px; font-weight: 500; }
+  .tabs button.on { color: #ffc266; font-weight: 700; }
+  /* the page dims towards the foot of the screen, so the capsule stands clear of it */
+  .app:not(.map-big)::after { content: ''; position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; height: calc(var(--dock) + 16px); background: linear-gradient(transparent, rgba(18, 15, 13, 0.8) 75%); pointer-events: none; }
+  .panel { padding-bottom: calc(var(--dock) + 26px); }
+  .save-bar, .bulk-bar { bottom: calc(var(--dock) + 10px); }
+
+  /* ---------- back: a capsule that stays at hand while you scroll ---------- */
+  .back, .theater .back { position: sticky; top: calc(4px + var(--head)); z-index: 6; align-self: flex-start; width: fit-content; min-height: 44px; margin: 0; padding: 0 18px 0 14px; border-radius: 999px; color: var(--text); font-weight: 600; }
+  /* over the cinema's picture */
+  .theater .back { margin: 4px 0 -59px; }
+
+  /* ---------- over the map ---------- */
+  .map-toggle { min-height: 44px; padding: 0 16px 0 13px; }
+  .maplibregl-ctrl-group { border-radius: 999px !important; }
+  /* .map-pane: MapLibre's own sheet loads after this one */
+  .map-pane .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .maplibregl-ctrl-group button + button { border-top-color: var(--glass-edge) !important; }
+  .map-sheet { border-radius: 30px; padding: 18px 18px 16px; }
+  .map-sheet .sub, .map-sheet-film small { color: #e2d6c8; }
+  .map-sheet-films { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; scroll-padding: 0 18px; }
+  .map-sheet-x { width: 44px; height: 44px; margin: -6px -6px 0 0; border: 0; background: rgba(255, 238, 214, 0.13); box-shadow: var(--glass-rim); }
+
+  /* ---------- messages and menus ---------- */
+  .toast { border-radius: 24px; padding: 14px 18px; font-weight: 500; }
+  .bulk-bar { border-radius: 26px; padding: 12px 14px; }
+  .film-hits { border-radius: 20px; padding: 6px; }
+  .film-hits li { border-radius: 14px; }
+  .film-hits li.on { background: rgba(255, 238, 214, 0.13); }
+  .film-hit-year, .film-hits li.film-hits-credit { color: #e2d6c8; }
+
+  /* ---------- buttons: capsules of amber or clear glass (no blur: they lie on the page) ---------- */
+  .btn, .chip-btn { border-radius: 999px; }
+  .btn:not(.ghost), .pill.on, .year-pills button.on, .day.on, .round-btn:not(.open) { background: linear-gradient(180deg, #ffbf62, #f0a035); box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3); }
+  .btn.save-bar { box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3), var(--glass-drop); }
+  .btn.ghost, .chip-btn:not(.quiet), .round-btn.open { border-color: var(--glass-edge); background: rgba(255, 238, 214, 0.08); box-shadow: var(--glass-rim); }
+  /* two-way switches: the chosen side is a raised drop */
+  .friend-tabs, .seg { border-radius: 999px; }
+  .friend-tabs button, .seg button { border-radius: 999px; }
+  .friend-tabs button.on, .seg button.on { background: rgba(255, 238, 214, 0.16); box-shadow: var(--glass-rim); }
+
+  /* corners that follow the capsules */
+  .card, .tile, .row, .row.quiet, .prog-film, .sets, .set summary, .pile, .more-toggle, .drop { border-radius: 20px; }
+  .fld, .panel .search, .gate-form .fld { border-radius: 16px; }
+  .day { border-radius: 18px; }
+
+  /* under the finger glass swells a little, as on iOS */
+  .map-toggle, .back { transition: transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .map-toggle:active, .back:active, .theater .back:active { transform: scale(1.05); }
+}
+
+/* solid instead of glass: for who asks the phone for less transparency or more contrast, and for old browsers */
+@media (max-width: 860px) and (prefers-reduced-transparency: reduce) { :root { --glass-tint: #2a211a; --glass-lens: none; } }
+@media (max-width: 860px) and (prefers-contrast: more) { :root { --glass-tint: #1c1612; --glass-lens: none; --glass-edge: #a89888; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { @media (max-width: 860px) { :root { --glass-tint: #2a211a; } } }
+@media (prefers-reduced-motion: reduce) { .tabs::before { transition: none; } .map-toggle:active, .back:active, .theater .back:active { transform: none; } }
