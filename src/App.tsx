@@ -404,7 +404,8 @@ export default function App() {
           others={pool.filter((x) => x.title.toLowerCase() === s.title.toLowerCase() && x.year === s.year).sort((a, b) => b.date.localeCompare(a.date))}
           theaters={view.friendId ? friendMap?.all ?? data.theaters : data.theaters}
           theirs={!!view.friendId}
-          onBack={() => goBack(from ?? { name: 'map' })}
+          // to the screen it was opened from as it was, e.g. the map with the cinema's card open
+          onBack={() => (entry()?.prev ? stepBack() : go(from ?? { name: 'map' }))}
           onEdit={view.friendId ? undefined : (id) => go({ name: 'edit', id })}
           onRate={view.friendId ? undefined : (id, rating) => dispatch({ type: 'updateScreening', id, patch: { rating } })}
           onOpenFestival={(id) => (view.friendId ? from?.name === 'friend' && go({ ...from, tab: undefined, theaterId: festivalKey(id) }) : go({ name: 'festival', id }))}
