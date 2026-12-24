@@ -3,6 +3,7 @@ import type { AppData, Screening, Theater } from '../types'
 import { ALL_THEATERS } from '../data/theaters'
 import { DATA_KEY as KEY, archiveNotes, safeSet } from './storage'
 import { titleKey } from './titleKey'
+import { isYearOnly } from './format'
 
 export type Action =
   | { type: 'addScreenings'; screenings: Screening[] }
@@ -121,11 +122,11 @@ export function mergeData(a: AppData, b: AppData): AppData {
 /**
  * The same viewing added on two devices (typically the same Letterboxd diary imported on both)
  * arrives with two ids. Keep one per Letterboxd entry, or per title + year + date for entries
- * logged by hand, and record the copies as deleted so every
+ * logged by hand (not those with only a year: they may be two visits), and record the copies as deleted so every
  * device drops them. Same result on every device, whatever order the data comes in.
  */
 function dedupe(list: Screening[], deleted: Record<string, number>): Screening[] {
-  const key = (s: Screening) => s.letterboxdUri ? `lb:${s.letterboxdUri}` : `t:${s.title.trim().toLowerCase()}|${s.year ?? ''}|${s.date}`
+  const key = (s: Screening) => s.letterboxdUri ? `lb:${s.letterboxdUri}` : isYearOnly(s.date) ? `id:${s.id}` : `t:${s.title.trim().toLowerCase()}|${s.year ?? ''}|${s.date}`
   const groups = new Map<string, Screening[]>()
   for (const s of list) groups.set(key(s), [...(groups.get(key(s)) ?? []), s])
   const out: Screening[] = []
@@ -145,7 +146,7 @@ function dedupe(list: Screening[], deleted: Record<string, number>): Screening[]
  */
 function joinHandLogged(list: Screening[], deleted: Record<string, number>): Screening[] {
   const key = (s: Screening) => `${titleKey(s.title)}|${s.date}`
-  const byHand = new Map(list.filter((s) => !s.letterboxdUri).map((s) => [key(s), s]))
+  const byHand = new Map(list.filter((s) => !s.letterboxdUri && !isYearOnly(s.date)).map((s) => [key(s), s]))
   const gone = new Set<string>()
   const joined = list.map((s) => {
     const m = s.letterboxdUri ? byHand.get(key(s)) : undefined

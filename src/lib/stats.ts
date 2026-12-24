@@ -1,10 +1,12 @@
 import type { Screening, Theater } from '../types'
-import { formatParts, isReRelease } from './format'
+import { formatParts, isReRelease, isYearOnly } from './format'
 
 export interface YearStats {
   films: number
   cinemas: number
   avgRating: number | null
+  /** films whose day is known: the only ones in `months` and `weekdays` */
+  dated: number
   months: number[]
   formats: { label: string; n: number }[]
   home: { theater: Theater; n: number } | null
@@ -18,21 +20,34 @@ export interface YearStats {
   /** 10 buckets, half a star to five stars */
   ratings: number[]
   rated: number
-  /** the screenings in the period, oldest first */
+  /** the screenings in the period, oldest first (those with only a year come before the rest of that year) */
   list: Screening[]
+  /** null when it can't be told: several films of that year and none with a day */
+  first: Screening | null
+  last: Screening | null
   reReleases: number
   rewatches: number
 }
 
-/** A real cinema screening: logged with a date and placed in a cinema we know or at a festival. */
+/** A real cinema screening: logged with a date (or at least the year) and placed in a cinema we know or at a festival. */
 export function isCounted(s: Screening, theaterIds: Set<string>): boolean {
-  return (!!s.festival || (!!s.theaterId && theaterIds.has(s.theaterId))) && /^\d{4}-\d{2}-\d{2}/.test(s.date)
+  return (!!s.festival || (!!s.theaterId && theaterIds.has(s.theaterId))) && (isYearOnly(s.date) || /^\d{4}-\d{2}-\d{2}/.test(s.date))
+}
+
+/** The first or last film of a list sorted by date. Films with only a year give way to the dated ones of the same year. */
+function edge(sorted: Screening[], which: 'first' | 'last'): Screening | null {
+  const year = sorted.at(which === 'first' ? 0 : -1)?.date.slice(0, 4)
+  const group = sorted.filter((s) => s.date.slice(0, 4) === year)
+  const dated = group.filter((s) => !isYearOnly(s.date))
+  if (dated.length) return dated.at(which === 'first' ? 0 : -1)!
+  return group.length === 1 ? group[0] : null
 }
 
 export function yearStats(year: number | 'all', screenings: Screening[], theaters: Theater[]): YearStats {
   const byId = new Map(theaters.map((t) => [t.id, t]))
   const ids = new Set(byId.keys())
   const list = screenings.filter((s) => isCounted(s, ids) && (year === 'all' || s.date.startsWith(String(year))))
+  const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date))
   const months = new Array(12).fill(0)
   const formats = new Map<string, number>()
   const perTheater = new Map<string, number>()
@@ -41,13 +56,15 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
   const ratings = new Array(10).fill(0)
   let rSum = 0, rN = 0, reReleases = 0, rewatches = 0
   for (const s of list) {
-    const wd = new Date(`${s.date.slice(0, 10)}T12:00:00`).getDay()
-    if (!Number.isNaN(wd)) weekdays[(wd + 6) % 7]++
+    if (!isYearOnly(s.date)) {
+      const wd = new Date(`${s.date.slice(0, 10)}T12:00:00`).getDay()
+      if (!Number.isNaN(wd)) weekdays[(wd + 6) % 7]++
+      const m = Number(s.date.slice(5, 7)) - 1
+      if (m >= 0 && m < 12) months[m]++
+    }
     if (s.rating) ratings[Math.min(9, Math.max(0, Math.round(s.rating * 2) - 1))]++
     if (isReRelease(s)) reReleases++
     if (s.rewatch) rewatches++
-    const m = Number(s.date.slice(5, 7)) - 1
-    if (m >= 0 && m < 12) months[m]++
     for (const f of statFormats(s)) formats.set(f, (formats.get(f) ?? 0) + 1)
     // a festival isn't a cinema: only a known cinema counts as one
     if (s.theaterId && ids.has(s.theaterId)) perTheater.set(s.theaterId, (perTheater.get(s.theaterId) ?? 0) + 1)
@@ -65,6 +82,7 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
     films: list.length,
     cinemas: perTheater.size,
     avgRating: rN ? rSum / rN : null,
+    dated: list.filter((s) => !isYearOnly(s.date)).length,
     months,
     formats: [...formats].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n),
     home,
@@ -74,7 +92,9 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
     weekdays,
     ratings,
     rated: rN,
-    list: [...list].sort((a, b) => a.date.localeCompare(b.date)),
+    list: sorted,
+    first: edge(sorted, 'first'),
+    last: edge(sorted, 'last'),
     reReleases,
     rewatches,
   }

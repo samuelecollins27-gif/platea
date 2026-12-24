@@ -1,4 +1,4 @@
-import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isReRelease, projectionsFromTags } from './format'
+import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isReRelease, isYearOnly, projectionsFromTags } from './format'
 import { festivalFromTag, festivalFromTags, hallFromTags } from './festivals'
 import { sameFilm } from './titleKey'
 import { safeSet } from './storage'
@@ -169,14 +169,21 @@ function changesFrom(row: Screening, old: Screening, theaters: Theater[]): Parti
   return patch
 }
 
-/** A film logged here with no Letterboxd link that could be this row: same day, year not in conflict. */
-const canLink = (row: Screening, s: Screening) => !!row.letterboxdUri && !s.letterboxdUri && s.date === row.date && !(s.year && row.year && Math.abs(s.year - row.year) > 1)
+/** Logged here with only the year: it can be a row of that year, unless the two name different cinemas. */
+const sameYearOnly = (row: Screening, s: Screening) => isYearOnly(s.date) && row.date.startsWith(s.date) && !(s.theaterId && row.theaterId && s.theaterId !== row.theaterId)
+
+/** Films logged here with the exact day first, so one with only a year is never linked in their place. */
+const exactFirst = (list: Screening[]) => [...list].sort((a, b) => Number(isYearOnly(a.date)) - Number(isYearOnly(b.date)))
+
+/** A film logged here with no Letterboxd link that could be this row: same day (or year, if that's all we have), film year not in conflict. */
+const canLink = (row: Screening, s: Screening) => !!row.letterboxdUri && !s.letterboxdUri && (s.date === row.date || sameYearOnly(row, s)) && !(s.year && row.year && Math.abs(s.year - row.year) > 1)
 
 /** Ties a film logged here to its Letterboxd entry: what was written here stays, the gaps are filled in. */
 const linkPatch = (row: Screening, s: Screening): Partial<Screening> => ({
   letterboxdUri: row.letterboxdUri,
   tags: row.tags,
   lb: row.lb,
+  ...(isYearOnly(s.date) ? { date: row.date } : {}),
   ...(s.year ? {} : { year: row.year }),
   ...(s.rating ? {} : { rating: row.rating }),
   ...(s.theaterId ? {} : { theaterId: row.theaterId }),
@@ -188,12 +195,13 @@ const linkPatch = (row: Screening, s: Screening): Partial<Screening> => ({
  */
 export async function adoptTranslated(r: ImportReport, existing: Screening[], same: (a: Screening, b: Screening) => Promise<boolean>): Promise<ImportReport> {
   const taken = new Set(r.updates.map((u) => u.id))
+  const candidates = exactFirst(existing)
   const kept: Screening[] = []
   const updates = [...r.updates]
   let { autoPlaced, duplicates } = r
   for (const row of r.kept) {
     let hand: Screening | undefined
-    for (const s of existing) if (!hand && !taken.has(s.id) && canLink(row, s) && (await same(row, s))) hand = s
+    for (const s of candidates) if (!hand && !taken.has(s.id) && canLink(row, s) && (await same(row, s))) hand = s
     if (!hand) { kept.push(row); continue }
     taken.add(hand.id)
     updates.push({ id: hand.id, patch: linkPatch(row, hand) })
@@ -228,7 +236,7 @@ export function importDiary(
   const byKey = new Map(existing.map((s) => [screeningKey(s), s]))
   const added = new Set<string>()
   // entries with no Letterboxd link yet, which a row of the file may turn out to be
-  const unlinked = existing.filter((s) => !s.letterboxdUri)
+  const unlinked = exactFirst(existing.filter((s) => !s.letterboxdUri))
   const matched = new Set<string>()
   const updates: ImportReport['updates'] = []
   const placements: ImportReport['placements'] = []
