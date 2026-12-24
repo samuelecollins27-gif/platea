@@ -81,8 +81,8 @@ describe('festivals on films already in the diary', () => {
 })
 
 describe('cinemas shown to everyone', () => {
-  it('lists Brescia, Arcadia, the three Milan and the three Padova cinemas, not the rest of Lombardy', () => {
-    expect(ALL_THEATERS.filter((t) => isListed(t) && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'Cinema Rex', 'CityLife Anteo', 'MultiAstra', 'Porto Astra'])
+  it('lists Brescia, Arcadia, the three Milan, the three Padova and the Castlebar cinemas, not the rest of Lombardy', () => {
+    expect(ALL_THEATERS.filter((t) => isListed(t) && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'Cinema Rex', 'CityLife Anteo', 'Mayo Movie World', 'MultiAstra', 'Porto Astra'])
   })
 })
 

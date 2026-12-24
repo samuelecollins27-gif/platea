@@ -43,6 +43,9 @@ export const BRESCIA_THEATERS: Theater[] = [
     programmeUrl: 'https://multiastra.it/' },
   { id: 'rex', name: 'Cinema Rex', city: 'Padova', area: 'Padova', address: "Via Sant'Osvaldo 2", lat: 45.39092, lon: 11.8919, listed: true, screens: 1,
     programmeUrl: 'https://www.cinemarex.it/' },
+  // Castlebar, Ireland (Sam 2026-12-24): always listed. Position from Discover Ireland and Overture Maps; seat counts aren't published.
+  { id: 'mayomovieworld', name: 'Mayo Movie World', city: 'Castlebar', area: 'Castlebar, Irlanda', address: 'Mayo Leisure Point, Moneen Road', lat: 53.85668, lon: -9.28689, listed: true,
+    screens: 7, programmeUrl: 'https://www.mayomovieworld.ie/' },
 ]
 
 /** Interior photos for the Lombardy cinemas, by id (only real photos of that cinema). */
