@@ -82,14 +82,17 @@ export function DataView({ data, sync, username, onRestore, onErase, onEraseAcco
 
       <div className="sets">
         <Fold title={t.import.title} open={focus === 'import'}>{importer}</Fold>
-        <Fold title={t.data.backupTitle} value={lastBackup ? fmtDate(lastBackup, t) : undefined}>
-          <p className="sub">{sync.userId ? t.data.introSynced : t.data.intro}</p>
-          <div className="actions">
-            <button type="button" className="btn ghost" onClick={download}>{t.data.download}</button>
-            <label className="btn ghost">{t.data.restore}<input className="vh" type="file" accept="application/json,.json" onChange={restore} /></label>
-          </div>
-          {msg && <div className="banner" role="status">{msg}</div>}
-        </Fold>
+        {/* with an account the diary is already kept there */}
+        {!sync.session && (
+          <Fold title={t.data.backupTitle} value={lastBackup ? fmtDate(lastBackup, t) : undefined}>
+            <p className="sub">{t.data.intro}</p>
+            <div className="actions">
+              <button type="button" className="btn ghost" onClick={download}>{t.data.download}</button>
+              <label className="btn ghost">{t.data.restore}<input className="vh" type="file" accept="application/json,.json" onChange={restore} /></label>
+            </div>
+            {msg && <div className="banner" role="status">{msg}</div>}
+          </Fold>
+        )}
         <div className="set set-line" role="group" aria-label={t.data.language}>
           <span>{t.data.language}</span>
           <div className="seg">
