@@ -87,7 +87,7 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
               // on click, not on touch: a finger that scrolls the list must not choose a film
               onMouseDown={(e) => e.preventDefault()}
               onClick={(e) => { e.preventDefault(); pick(f) }}
-              onMouseEnter={() => setActive(i)}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setActive(i) }}
             >
               {f.small ? <img src={f.small} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} /> : <span className="film-hit-noposter" />}
               <span className="film-hit-title">{f.title}</span>
