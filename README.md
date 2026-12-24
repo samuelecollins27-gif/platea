@@ -15,7 +15,7 @@ Starts with the cinemas of Brescia; you can add any other cinema from the map.
 - **Log a screening**: film, date (or just the year, when that is all you remember), cinema, seat, format, half-star rating.
 - **Stats** per year: films, cinemas, months, formats, home screen, neighbourhoods.
 - **Friends**: add friends by username and see each other's cinema map and statistics (`supabase/friends.sql`).
-- **Data**: everything is saved in the browser on your device (localStorage). Sign in to keep phone and computer in sync
+- **Data**: everything is saved in the browser on your device (localStorage). The first launch asks you to create an account, which keeps phone and computer in sync by itself; you can also carry on without one
   through Supabase (`supabase/setup.sql`, keys in `src/config.ts`), or download a JSON backup.
 - **Offline**: a service worker (`scripts/sw-template.js`, written by `vite.config.ts`) keeps the app and the last programme
   on the device. Map tiles, posters and plots need a connection.

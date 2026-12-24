@@ -9,36 +9,24 @@ import { sameOnTmdb } from '../lib/filmId'
 import { fmtDate, stars, useI18n } from '../i18n'
 import { Poster } from './Poster'
 
-interface Props {
-  theaters: Theater[]
+interface ImportProps {
   /** signed in: the films imported also go to the account */
   synced: boolean
   /** every cinema, hidden ones included, so tags like "📽️ arcadia" still find theirs */
   allTheaters: Theater[]
   screenings: Screening[]
   onImported: (s: Screening[]) => void
-  onPlace: (id: string, theaterId: string) => void
   onPatch: (id: string, patch: Partial<Screening>) => void
-  onPlaceMany: (ids: string[], theaterId: string) => void
   onIgnore: (id: string) => void
-  onOpenFilm: (id: string) => void
 }
 
-export function ImportView({ theaters, synced, allTheaters, screenings, onImported, onPlace, onPatch, onPlaceMany, onIgnore, onOpenFilm }: Props) {
+/** Reading the Letterboxd export, and what came out of it. */
+export function ImportView({ synced, allTheaters, screenings, onImported, onPatch, onIgnore }: ImportProps) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [query, setQuery] = useKept('query', () => '')
-  const [sel, setSel] = useState<Set<string>>(new Set())
   const [dragging, setDragging] = useState(false)
-  const allUnplaced = screenings.filter((s) => !isPlaced(s)).sort((a, b) => b.date.localeCompare(a.date))
-  const q = query.trim().toLowerCase()
-  const unplaced = q ? allUnplaced.filter((s) => s.title.toLowerCase().includes(q) || String(s.year ?? '').includes(q)) : allUnplaced
-  const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
-  const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const custom = customFestivals(screenings)
-  const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -67,11 +55,7 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
 
   return (
     <>
-    <section className="stack">
-      <div>
-        <h2 className="section-title">{t.import.title}</h2>
-        <p className="sub">{t.import.howTo}</p>
-      </div>
+      <p className="sub">{t.import.howTo}</p>
       <label
         className={`drop${dragging ? ' over' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
@@ -103,9 +87,36 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
           )}
         </div>
       )}
-    </section>
-    <section className={`stack${allUnplaced.length ? '' : ' quiet'}`} id="pile">
-      {allUnplaced.length === 0 ? <p className="sub small">{t.import.pileEmpty}</p> : <h2 className="section-title">{t.import.pile(allUnplaced.length)}</h2>}
+    </>
+  )
+}
+
+interface PileProps {
+  theaters: Theater[]
+  screenings: Screening[]
+  onPlace: (id: string, theaterId: string) => void
+  onPlaceMany: (ids: string[], theaterId: string) => void
+  onIgnore: (id: string) => void
+  onOpenFilm: (id: string) => void
+}
+
+/** The films still waiting for a cinema; nothing at all when there are none. */
+export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore, onOpenFilm }: PileProps) {
+  const { t } = useI18n()
+  const [query, setQuery] = useKept('query', () => '')
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const allUnplaced = screenings.filter((s) => !isPlaced(s)).sort((a, b) => b.date.localeCompare(a.date))
+  const q = query.trim().toLowerCase()
+  const unplaced = q ? allUnplaced.filter((s) => s.title.toLowerCase().includes(q) || String(s.year ?? '').includes(q)) : allUnplaced
+  const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
+  const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const custom = customFestivals(screenings)
+  const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
+
+  if (!allUnplaced.length) return null
+  return (
+    <section className="stack" id="pile">
+      <h2 className="section-title">{t.import.pile(allUnplaced.length)}</h2>
       {allUnplaced.length > 3 && (
         <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.import.search} aria-label={t.import.search} />
       )}
@@ -142,6 +153,5 @@ export function ImportView({ theaters, synced, allTheaters, screenings, onImport
         </div>
       )}
     </section>
-    </>
   )
 }

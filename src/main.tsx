@@ -21,8 +21,8 @@ createRoot(document.getElementById('root')!).render(
  */
 async function checkForUpdate() {
   if (__BUILD__.startsWith('dev')) return
-  // not in the middle of writing a log: the next time will do
-  if (document.querySelector('.log-form')) return
+  // not in the middle of writing a log or signing up: the next time will do
+  if (document.querySelector('.log-form, .gate-form')) return
   try {
     const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })
     const { build } = await r.json()

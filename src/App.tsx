@@ -4,11 +4,12 @@ import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
 import { HomePanel } from './components/HomePanel'
 import { TheaterPage } from './components/TheaterPage'
-import { ImportView } from './components/ImportView'
+import { ImportView, PileView } from './components/ImportView'
 import { LogView } from './components/LogView'
 import { StatsView } from './components/StatsView'
 import { FilmPage } from './components/FilmPage'
-import { BackupView } from './components/BackupView'
+import { DataView } from './components/DataView'
+import { Welcome } from './components/Welcome'
 import { FriendsView } from './components/FriendsView'
 import { FriendPage } from './components/FriendPage'
 import { MapSheet } from './components/MapSheet'
@@ -16,7 +17,8 @@ import { TicketTear, canTear, type Tearing } from './components/TicketTear'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
 import { useSeen } from './lib/filmId'
-import { fromEmailLink, useSync } from './lib/sync'
+import { fromEmailLink, hasSession, useSync } from './lib/sync'
+import { hasOwner, safeSet } from './lib/storage'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
 import { customFestivals, festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
@@ -35,7 +37,9 @@ type View =
   /** a film on a cinema's programme (title as the cinema writes it) */
   | { name: 'progFilm'; theaterId: string; title: string; day: string }
   | { name: 'stats' }
-  | { name: 'data'; focus?: 'pile' }
+  | { name: 'data'; focus?: 'pile' | 'import' }
+  /** create an account or sign in, opened from inside the app (on first launch it shows by itself) */
+  | { name: 'account' }
   | { name: 'friends' }
   /** tab: their map and films, or their statistics */
   | { name: 'friend'; id: string; username: string; theaterId?: string; tab?: 'stats' }
@@ -58,12 +62,15 @@ const scroller = () => document.querySelector('.panel')
 const scrolled = () => scroller()?.scrollTop || window.scrollY
 const scrollTo = (y: number) => { scroller()?.scrollTo(0, y); window.scrollTo(0, y) }
 
+/** set when someone chose to use Platea without an account */
+const NO_ACCOUNT = 'platea:noAccount'
+
 const EMPTY_COUNTS = new Map<string, number>()
 
 export default function App() {
   const { data, dispatch, saved } = useStore()
   const { t } = useI18n()
-  const [view, setView] = useState<View>(() => (fromEmailLink() ? { name: 'data' } : entry()?.v ?? { name: 'map' }))
+  const [view, setView] = useState<View>(() => (fromEmailLink() ? { name: 'account' } : entry()?.v ?? { name: 'map' }))
   const [toast, setToast] = useState('')
   // the ticket of a film just logged, being torn over the form
   const [tearing, setTearing] = useState<Tearing | null>(null)
@@ -86,6 +93,11 @@ export default function App() {
   const showtimes = useShowtimes()
   const sync = useSync(data, dispatch)
   const friends = useFriends(sync.userId)
+  const [noAccount, setNoAccount] = useState(() => !!localStorage.getItem(NO_ACCOUNT))
+  // shown on the welcome screen after signing out
+  const [goodbye, setGoodbye] = useState('')
+  const choosingPassword = !!sync.userId && sync.recovering
+  const firstLaunch = sync.enabled && !sync.userId && !hasSession() && !noAccount
   // a friend's diary, read from the cloud each time you open their map (never stored on this device)
   const friendId = view.name === 'friend' ? view.id : view.name === 'film' && view.friendId ? view.friendId : null
   const [friendDiary, setFriendDiary] = useState<{ id: string; state: 'loading' | 'ready' | 'empty' | 'error'; data: AppData | null }>({ id: '', state: 'loading', data: null })
@@ -262,6 +274,18 @@ export default function App() {
   const missing = (view.name === 'edit' || (view.name === 'film' && !view.friendId)) && !data.screenings.some((x) => x.id === view.id)
   useEffect(() => { if (missing && leaving.current === null) go({ name: 'map' }, true) }, [missing]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // signed in: the welcome screen gives way to where you were
+  useEffect(() => {
+    if (!sync.userId) return
+    setGoodbye('')
+    localStorage.removeItem(NO_ACCOUNT)
+    setNoAccount(false)
+    if (view.name !== 'account' || sync.recovering) return
+    const expired = sync.error === 'badLink'
+    if (entry()?.prev && !expired) stepBack()
+    else { go({ name: 'map' }, true); if (expired) setToast(t.sync.badLinkIn) }
+  }, [sync.userId, sync.recovering, view.name]) // eslint-disable-line react-hooks/exhaustive-deps
+
   let screen: React.ReactNode
   switch (view.name) {
     case 'map':
@@ -273,7 +297,7 @@ export default function App() {
           onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
           onOpenFestival={(id) => { setHoverId(null); go({ name: 'festival', id }) }}
           onHover={setHoverId}
-          onGoImport={() => go({ name: 'data' })}
+          onGoImport={() => go({ name: 'data', focus: 'import' })}
           onGoPile={() => go({ name: 'data', focus: 'pile' })}
           onGoLog={() => go({ name: 'log' })}
         />
@@ -416,7 +440,7 @@ export default function App() {
         <FriendsView
           friends={friends}
           signedIn={!!sync.userId}
-          onGoSignIn={() => go({ name: 'data' })}
+          onGoSignIn={() => go({ name: 'account' })}
           onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
         />
       )
@@ -444,22 +468,34 @@ export default function App() {
     }
     case 'data':
       screen = (
-        <BackupView
+        <DataView
           data={data}
           sync={sync}
-          onRestore={(d) => dispatch({ type: 'replaceAll', data: d })}
-          onErase={() => sync.eraseDevice()}
-          onEraseAccount={() => dispatch({ type: 'replaceAll', data: emptyData() })}
-          onSignOut={async () => setToast((await sync.signOut()) ? t.sync.signedOut : t.sync.signedOutKept)}
+          username={friends.username}
           focus={view.focus}
-        >
+          onRestore={(d) => dispatch({ type: 'replaceAll', data: d })}
+          onErase={async () => { await sync.eraseDevice(); go({ name: 'map' }, true) }}
+          onEraseAccount={() => dispatch({ type: 'replaceAll', data: emptyData() })}
+          onSignOut={async () => {
+            const safe = await sync.signOut()
+            setGoodbye(safe ? t.sync.signedOut : t.sync.signedOutKept)
+            go({ name: 'map' }, true)
+          }}
+          onJoin={() => go({ name: 'account' })}
+          importer={
             <ImportView
-              theaters={listed}
               synced={!!sync.userId}
               allTheaters={data.theaters}
               screenings={data.screenings}
               onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
               onPatch={(id, patch) => dispatch({ type: 'updateScreening', id, patch })}
+              onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
+            />
+          }
+          pile={
+            <PileView
+              theaters={listed}
+              screenings={data.screenings}
               onPlace={(id, theaterId) => {
                 dispatch({ type: 'updateScreening', id, patch: placePatch(theaterId) })
                 setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
@@ -471,9 +507,30 @@ export default function App() {
               onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
               onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'data', focus: 'pile' } })}
             />
-        </BackupView>
+          }
+        />
       )
       break
+  }
+
+  if (firstLaunch || choosingPassword || (view.name === 'account' && !sync.userId)) {
+    const inside = view.name === 'account' && !firstLaunch && !choosingPassword
+    return (
+      <Welcome
+        sync={sync}
+        films={hasOwner() ? 0 : data.screenings.length}
+        returning={hasOwner() || !!goodbye}
+        note={goodbye}
+        onSkip={() => {
+          safeSet(NO_ACCOUNT, '1')
+          setNoAccount(true)
+          setGoodbye('')
+          sync.clearError()
+          if (view.name === 'account') go({ name: 'map' }, true)
+        }}
+        onClose={inside ? () => { sync.clearError(); if (entry()?.prev) stepBack(); else go({ name: 'map' }, true) } : undefined}
+      />
+    )
   }
 
   const mapOnPhone = view.name === 'map' || (view.name === 'friend' && view.tab !== 'stats')
