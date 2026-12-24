@@ -2,7 +2,7 @@
  * Liquid Glass on the phone (2026-12-24), after iOS 26: the controls float over the page as sheets of
  * glass; tickets, posters and lists stay solid below. Loaded after index.css.
  *
- * - `.glass` surfaces are listed in the selectors marked GLASS: a new floating control goes there.
+ * - The surfaces made of glass are listed under GLASS: a new floating control goes there.
  * - What passes underneath is dimmed as well as blurred (--glass-lens), so light words stay readable
  *   even over a cream ticket. Don't lower the dimming without checking that case.
  * - Never put backdrop-filter on `.top`: the tab bar inside it would stop being fixed to the screen.
@@ -85,9 +85,9 @@
 
   /* ---------- buttons: capsules of amber or clear glass (no blur: they lie on the page) ---------- */
   .btn, .chip-btn { border-radius: 999px; }
-  .btn:not(.ghost), .pill.on, .year-pills button.on, .day.on { background: linear-gradient(180deg, #ffbf62, #f0a035); box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3); }
+  .btn:not(.ghost), .pill.on, .year-pills button.on, .day.on, .round-btn:not(.open) { background: linear-gradient(180deg, #ffbf62, #f0a035); box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3); }
   .btn.save-bar { box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3), var(--glass-drop); }
-  .btn.ghost, .chip-btn:not(.quiet) { border-color: var(--glass-edge); background: rgba(255, 238, 214, 0.08); box-shadow: var(--glass-rim); }
+  .btn.ghost, .chip-btn:not(.quiet), .round-btn.open { border-color: var(--glass-edge); background: rgba(255, 238, 214, 0.08); box-shadow: var(--glass-rim); }
   /* two-way switches: the chosen side is a raised drop */
   .friend-tabs, .seg { border-radius: 999px; }
   .friend-tabs button, .seg button { border-radius: 999px; }
