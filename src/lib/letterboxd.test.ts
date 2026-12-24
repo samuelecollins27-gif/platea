@@ -114,7 +114,7 @@ describe('correct cinema and only logged screenings', () => {
     expect(importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/m1,,,📽️ oz,2026-12-01\n', 'part.csv', BRESCIA_THEATERS, wrong, id, false).stale).toEqual([])
   })
   it('prefers the Brescia cinemas over same-named ones elsewhere', () => {
-    for (const [tag, want] of [['eden', 'eden'], ['nuovo eden', 'eden'], ['cinema moretto', 'moretto'], ['sociale', 'sociale'], ['santa giulia', 'santagiulia'], ['sereno', 'sereno'], ['oz', 'oz']]) {
+    for (const [tag, want] of [['eden', 'eden'], ['nuovo eden', 'eden'], ['cinema moretto', 'moretto'], ['sociale', 'sociale'], ['santa giulia', 'santagiulia'], ['sereno', 'sereno'], ['oz', 'oz'], ['wiz', 'wiz'], ['multisala wiz', 'wiz']]) {
       expect(resolveCinema(tag, ALL_THEATERS)).toBe(want)
     }
   })

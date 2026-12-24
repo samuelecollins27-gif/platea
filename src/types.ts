@@ -15,6 +15,8 @@ export interface Theater {
   custom?: boolean
   /** summer-only / open-air venues */
   seasonal?: boolean
+  /** the year it closed: still listed, to log films seen there */
+  closed?: string
   /** true once the user has moved the pin themselves; built-in positions then stop updating */
   moved?: boolean
   /** a freely licensed photo (Wikimedia Commons), shown with its credit */
