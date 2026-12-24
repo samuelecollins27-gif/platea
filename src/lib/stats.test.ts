@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overLastYear, undatedMoments, yearStats } from './stats'
+import { overLastYear, topRated, undatedMoments, yearStats } from './stats'
 import { BRESCIA_THEATERS } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -48,6 +48,14 @@ describe('years with few details', () => {
     const list = [s({ id: 'a', date: '2013' }), s({ id: 'b', date: '2013' }), s({ id: 'c', date: '2013' }), s({ id: 'd', date: '2013-05-01' })]
     expect(undatedMoments({ list }, [null, null, undefined]).map((x) => x.id)).toEqual(['a', 'b', 'c'])
     expect(undatedMoments({ list }, [list[3], list[3], list[0]]).map((x) => x.id)).toEqual(['b'])
+  })
+})
+
+describe('topRated', () => {
+  it('gives every film that shares the highest rating, each once', () => {
+    const list = [s({ id: 'a', title: 'A', rating: 5, date: '2026-01-01' }), s({ id: 'b', title: 'B', rating: 5, date: '2026-03-01' }), s({ id: 'a2', title: 'A', rating: 5, date: '2026-02-01' }), s({ title: 'C', rating: 4.5 }), s({ title: 'D' })]
+    expect(topRated(list).map((x) => x.id)).toEqual(['b', 'a2'])
+    expect(topRated([s({})])).toEqual([])
   })
 })
 
