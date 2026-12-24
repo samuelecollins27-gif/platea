@@ -10,9 +10,11 @@ interface Props {
   onClick?: () => void
   /** look the poster up on Wikipedia when it isn't saved (off while typing a title) */
   lookup?: boolean
+  /** the same ticket was just on screen: draw its poster at once */
+  eager?: boolean
 }
 
-export function Stub({ screening: s, theaterName, onClick, lookup = true }: Props) {
+export function Stub({ screening: s, theaterName, onClick, lookup = true, eager }: Props) {
   const { t } = useI18n()
   // at a festival the ticket is headed by it, then the venue: "Venezia 2025 · Sala Grande"
   const fest = festivalLabel(s)
@@ -20,7 +22,7 @@ export function Stub({ screening: s, theaterName, onClick, lookup = true }: Prop
   const screen = fest && !theaterName ? null : s.screen
   const body = (
     <>
-      {s.title ? <Poster title={s.title} year={s.year} src={s.poster} className="stub-poster" lookup={lookup} /> : null}
+      {s.title ? <Poster title={s.title} year={s.year} src={s.poster} className="stub-poster" lookup={lookup} eager={eager} /> : null}
       <div className="stub-main">
         {venue && <div className="stub-venue">{venue}</div>}
         <div className="stub-title">{s.title || t.filmTitle}</div>

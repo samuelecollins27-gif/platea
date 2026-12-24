@@ -606,3 +606,30 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .banner.reimport { display: flex; align-items: flex-start; gap: 8px; border-color: var(--line2); background: var(--surface); }
 .reimport button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .reimport .reimport-x { flex-shrink: 0; width: 32px; height: 32px; margin: -6px -8px 0 auto; text-align: center; color: var(--muted); }
+
+/* ---------- tearing the ticket after a film is logged (times: see TicketTear.tsx) ---------- */
+.tear { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; touch-action: none; animation: tear-out 260ms ease-in 1480ms both; }
+.tear::before { content: ''; position: absolute; inset: 0; background: var(--bg); animation: tear-dim 260ms ease-out both; }
+.tear-ticket { position: relative; will-change: transform; animation: tear-rise 460ms cubic-bezier(0.22, 0.9, 0.24, 1) both; }
+.tear-kept { position: relative; will-change: transform; transform-origin: 40% 100%; animation: tear-kept 1000ms 480ms both; }
+/* lighter paper showing along the torn edge */
+.tear-fibre { position: absolute; inset: 0; border-radius: 10px; background: #fffaf0; }
+/* hinged at the foot of the perforation, so it opens from the top */
+.tear-torn { position: absolute; inset: 0; will-change: transform; transform-origin: calc(100% - 83px) 100%; animation: tear-torn 1000ms 480ms both; }
+.tear .poster img { animation: none; }
+@keyframes tear-dim { from { opacity: 0; } }
+@keyframes tear-out { to { opacity: 0; } }
+@keyframes tear-rise { from { transform: translate3d(var(--from-x), var(--from-y), 0); } to { transform: none; } }
+/* two tugs, then it comes away and drops */
+@keyframes tear-torn {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  20% { transform: rotate(5deg); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  44% { transform: translate3d(3px, 0, 0) rotate(15deg); animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.6); }
+  100% { transform: translate3d(34px, 75vh, 0) rotate(58deg); }
+}
+@keyframes tear-kept {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  20% { transform: rotate(-0.8deg); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  44% { transform: translate3d(-5px, 0, 0) rotate(-2.4deg); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  80%, 100% { transform: none; }
+}
