@@ -102,8 +102,10 @@ export function reducer(state: AppData, a: Action): AppData {
  * Joins two copies of the diary (this device and the cloud). Each screening and cinema keeps
  * its most recent version; deletions win over older edits. The result is sorted so two
  * equal diaries serialize the same way.
+ * `joining`: the two were kept apart until now (a diary from before accounts entering one), so a
+ * photo or seat plan missing from one side was never there, rather than removed: both sides' are kept.
  */
-export function mergeData(a: AppData, b: AppData): AppData {
+export function mergeData(a: AppData, b: AppData, joining = false): AppData {
   const deleted: Record<string, number> = { ...a.deleted }
   for (const [id, at] of Object.entries(b.deleted ?? {})) deleted[id] = Math.max(at, deleted[id] ?? 0)
   const newest = <T extends { id: string; updatedAt?: number }>(xs: T[], ys: T[]) => {
@@ -116,7 +118,34 @@ export function mergeData(a: AppData, b: AppData): AppData {
   }
   const live = newest(a.screenings, b.screenings).filter((s) => !(deleted[s.id] && deleted[s.id] >= (s.updatedAt ?? 0)))
   const screenings = joinHandLogged(dedupe(live, deleted), deleted)
-  return { version: 1, theaters: newest(a.theaters, b.theaters).map(noNote), screenings: screenings.map(noNote), deleted }
+  let theaters = newest(a.theaters, b.theaters)
+  if (joining) {
+    const [ofA, ofB] = [a, b].map((d) => new Map(d.theaters.map((t) => [t.id, t])))
+    theaters = theaters.map((t) => [ofA.get(t.id), ofB.get(t.id)].reduce<Theater>((kept, o) => (o ? withOwnTouches(kept, o) : kept), t))
+  }
+  return { version: 1, theaters: theaters.map(noNote), screenings: screenings.map(noNote), deleted }
+}
+
+/** A cinema with whatever the person added to it on another device: photo, seat plans, moved pin. */
+function withOwnTouches(t: Theater, other: Theater): Theater {
+  const out = { ...t }
+  if (!t.userPhoto && other.userPhoto) out.userPhoto = other.userPhoto
+  if (Object.keys(other.layouts ?? {}).some((k) => !t.layouts?.[k])) out.layouts = { ...other.layouts, ...t.layouts }
+  if (!t.moved && other.moved) Object.assign(out, { moved: true, lat: other.lat, lon: other.lon })
+  if (out.userPhoto === t.userPhoto && out.layouts === t.layouts && out.moved === t.moved) return t
+  return { ...out, updatedAt: Math.max(t.updatedAt ?? 0, other.updatedAt ?? 0) + 1 }
+}
+
+/** The copy of a viewing that is kept, with the details only the other copy has. */
+function withDetailsOf(s: Screening, other: Screening): Screening {
+  const extra: Partial<Screening> = {}
+  const take = <K extends keyof Screening>(k: K) => { if (s[k] === undefined && other[k] !== undefined) extra[k] = other[k] }
+  for (const k of ['rating', 'year', 'poster', 'rewatch', 'reRelease', 'vo', 'openAir', 'projections', 'tags', 'lb'] as const) take(k)
+  if (!s.theaterId && !s.festival) take('festival')
+  // the seat belongs to a room: only from the same cinema, and not into another screen
+  if (s.theaterId === other.theaterId && (!s.screen || !other.screen || s.screen === other.screen)) { take('screen'); take('seat') }
+  if (!Object.keys(extra).length) return s
+  return { ...s, ...extra, updatedAt: Math.max(s.updatedAt ?? 0, other.updatedAt ?? 0) + 1 }
 }
 
 /**
@@ -135,7 +164,7 @@ function dedupe(list: Screening[], deleted: Record<string, number>): Screening[]
     // keep the copy placed in a cinema, then the most recently edited, then the smallest id
     g.sort((p, q) => Number(!!q.theaterId) - Number(!!p.theaterId) || (q.updatedAt ?? 0) - (p.updatedAt ?? 0) || p.id.localeCompare(q.id))
     for (const other of g.slice(1)) deleted[other.id] = Math.max(deleted[other.id] ?? 0, other.updatedAt ?? 1)
-    out.push(g[0])
+    out.push(g.slice(1).reduce(withDetailsOf, g[0]))
   }
   return out.sort((p, q) => p.id.localeCompare(q.id))
 }

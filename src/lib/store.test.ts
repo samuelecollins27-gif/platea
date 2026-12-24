@@ -47,6 +47,35 @@ describe('mergeData', () => {
   })
 })
 
+describe('a diary from before accounts joining one', () => {
+  const base = emptyData()
+  const film = (id: string, extra: object) => ({ id, title: 'Dune', year: 2021, date: '2026-01-01', theaterId: 'oz', format: 'Digital' as const, source: 'manual' as const, ...extra })
+  it('keeps the details that only one copy of a film has, whichever way round, and settles', () => {
+    const phone = { ...base, screenings: [film('p', { rating: 4, seat: 'F7', updatedAt: 1 })] }
+    const pc = { ...base, screenings: [film('c', { vo: true, updatedAt: 5 })] }
+    const m = mergeData(phone, pc, true)
+    expect(m.screenings).toHaveLength(1)
+    expect(m.screenings[0]).toMatchObject({ rating: 4, seat: 'F7', vo: true })
+    expect(mergeData(pc, phone, true)).toEqual(m)
+    // a device still holding its own copy ends up with the same film
+    expect(mergeData(pc, m)).toEqual(m)
+    expect(mergeData(phone, m)).toEqual(m)
+  })
+  it('does not put a seat from one cinema into another', () => {
+    const m = mergeData({ ...base, screenings: [film('p', { theaterId: 'eden', seat: 'F7', updatedAt: 1 })] }, { ...base, screenings: [film('c', { updatedAt: 5 })] })
+    expect(m.screenings[0].seat).toBeUndefined()
+  })
+  it('keeps the photo from one device and the seat plan from the other', () => {
+    const own = (patch: object) => ({ ...base, theaters: base.theaters.map((t) => (t.id === 'oz' ? { ...t, ...patch } : t)) })
+    const phone = own({ userPhoto: 'data:x', updatedAt: 1 })
+    const pc = own({ layouts: { '': { rows: 9, seats: 9 } }, updatedAt: 5 })
+    const oz = mergeData(phone, pc, true).theaters.find((t) => t.id === 'oz')!
+    expect(oz).toMatchObject({ userPhoto: 'data:x', layouts: { '': { rows: 9, seats: 9 } } })
+    // in everyday sync a photo removed on one device stays removed
+    expect(mergeData(own({ updatedAt: 9 }), phone).theaters.find((t) => t.id === 'oz')!.userPhoto).toBeUndefined()
+  })
+})
+
 describe('notes are gone', () => {
   const s = (id: string, extra: object) => ({ id, title: id, date: '2026-01-01', theaterId: null, format: 'Digital' as const, source: 'manual' as const, updatedAt: 1, ...extra })
   const old = { version: 1 as const, theaters: [{ ...ALL_THEATERS[0], note: 'x' }], screenings: [s('a', { note: 'private' })] }

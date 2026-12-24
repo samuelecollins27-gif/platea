@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { AppData } from '../types'
 import { emptyData, mergeData, stable, validate, type Action } from './store'
-import { archiveNotes, eraseDeviceKeys, forgetOwner, safeSet, takeOver } from './storage'
+import { archiveNotes, eraseDeviceKeys, forgetOwner, isJoining, joined, safeSet, takeOver } from './storage'
 
 // opened from the "forgot password" email: read before Supabase takes the tokens out of the address
 const RECOVERY = 'platea:recovery'
@@ -104,13 +104,14 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
           const local = dataRef.current
           const remote = row?.data ? validate(row.data) : null
           if (remote) archiveNotes(remote)
-          const merged = mergeData(local, remote ?? NOTHING)
+          const merged = mergeData(local, remote ?? NOTHING, isJoining(uid))
           if (stable(local) !== stable(merged)) dispatch({ type: 'synced', data: merged })
           if (!remote || stable(remote) !== stable(merged)) {
             const { error: e2 } = await db.from('diaries').upsert({ user_id: uid, data: merged, updated_at: new Date().toISOString() })
             if (left()) return false
             if (e2) throw e2
           }
+          joined()
         } while (again.current)
         const at = Date.now()
         safeSet('platea:lastSync', String(at))
