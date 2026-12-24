@@ -3,6 +3,7 @@ import { useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
 import { festivalFullName, isPlaced, keyFestival, placeKey } from '../lib/festivals'
 import { StatsView } from './StatsView'
+import type { StatPick } from '../lib/stats'
 import { Stub } from './Stub'
 
 interface Props {
@@ -20,12 +21,14 @@ interface Props {
   onOpenFilm: (id: string) => void
   /** opened from a film you saw together: ‹ goes back there */
   fromFilm?: boolean
+  /** a number of their statistics was tapped */
+  onPick: (pick: StatPick, year: number | 'all') => void
   onBack: () => void
   onRemove: () => void
 }
 
 /** A friend's cinema map: their pins are on the map, the panel shows their numbers, cinemas and films, or their statistics (read-only). */
-export function FriendPage({ username, screenings, theaters, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, fromFilm, onBack, onRemove }: Props) {
+export function FriendPage({ username, screenings, theaters, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, onPick, fromFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
   const name = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
@@ -50,7 +53,7 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
       {state === 'loading' && <p className="sub">{tf.loading}</p>}
       {state === 'empty' && <p className="sub">{tf.noDiary}</p>}
       {state === 'error' && <div className="banner error">{tf.loadError}</div>}
-      {state === 'ready' && tab === 'stats' && <StatsView theirs screenings={screenings ?? []} theaters={theaters} onOpenFilm={onOpenFilm} onOpenFestival={onOpenFestival} />}
+      {state === 'ready' && tab === 'stats' && <StatsView theirs screenings={screenings ?? []} theaters={theaters} onOpenFilm={onOpenFilm} onOpenFestival={onOpenFestival} onPick={onPick} />}
       {state === 'ready' && tab === 'map' && (
         <>
           <div className="tiles three">
