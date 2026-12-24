@@ -23,6 +23,9 @@ describe('festivals from Letterboxd tags', () => {
     const r = read([['2024-11-25', '🎥, 42tff, massimo'], ['2026-11-05', '67fdp'], ['2024-06-20', 'mubifest, adi design museum'], ['2025-08-01', 'film festival del garda'], ['2024-09-02', 'venezia81, corinto']])
     expect(fest(r)).toEqual([['f0', 'torino', 'Cinema Massimo', null], ['f1', 'popoli', undefined, null], ['f2', 'mubifest', 'ADI Design Museum', null], ['f3', 'garda', undefined, null], ['f4', 'venezia', 'Sala Corinto', null]])
   })
+  it('reads the Lessinia festival, only in its days', () => {
+    expect(fest(read([['2025-08-25', 'lessinia film festival'], ['2026-08-28', '32ffdl'], ['2026-03-01', '🎥, lessinia film festival']])).map((x) => x[1])).toEqual(['lessinia', 'lessinia', undefined])
+  })
   it('takes no edition number or format for a festival', () => {
     expect(fest(read([['2026-11-25', '🎥, 70mm, 3d, 1985, 30s']]))).toEqual([['f0', undefined, undefined, null]])
   })

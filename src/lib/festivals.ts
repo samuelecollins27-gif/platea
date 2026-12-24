@@ -29,6 +29,7 @@ export const FESTIVALS: Festival[] = [
     tags: ['tff', 'torinofilmfestival', 'torinofilmfest', 'festivalditorino'], cityTags: ['torino', 'turin'],
     halls: { massimo: 'Cinema Massimo', cinemamassimo: 'Cinema Massimo' } },
   { id: 'desenzano', name: 'Desenzano', fullName: 'Desenzano Film Festival', city: 'Desenzano del Garda', lat: 45.4700, lon: 10.5375, days: ['09-10', '10-20'], tags: ['desenzanofilmfestival', 'desenzanofilmfest'] },
+  { id: 'lessinia', name: 'Lessinia', fullName: 'Film Festival della Lessinia', city: 'Bosco Chiesanuova', lat: 45.6211, lon: 11.0298, days: ['08-15', '09-10'], tags: ['lessiniafilmfestival', 'filmfestivaldellalessinia', 'filmfestivallessinia', 'ffdl'], cityTags: ['lessinia'] },
   { id: 'garda', name: 'Filmfestival del Garda', fullName: 'Filmfestival del Garda', city: 'San Felice del Benaco', lat: 45.585, lon: 10.548, tags: ['filmfestivaldelgarda', 'gardafilmfestival'] },
   { id: 'brixia', name: 'Brixia', fullName: 'Brixia Film Festival', city: 'Brescia', lat: 45.53519, lon: 10.22295, tags: ['brixiafilmfestival', 'brixiafilmfest'] },
   { id: 'bergamo', name: 'Bergamo Film Meeting', fullName: 'Bergamo Film Meeting', city: 'Bergamo', lat: 45.695, lon: 9.67, tags: ['bergamofilmmeeting'] },
