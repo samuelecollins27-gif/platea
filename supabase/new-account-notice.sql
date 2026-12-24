@@ -13,7 +13,7 @@ create or replace function private.notify_new_account() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   perform net.http_post(
-    url := 'https://ntfy.sh/',
+    url := 'https://ntfy.sh/', timeout_milliseconds := 10000,
     body := jsonb_build_object(
       'topic', 'TOPIC',
       'title', 'Nuovo account su Platea',
@@ -33,7 +33,7 @@ create trigger platea_new_account after insert on auth.users
 
 -- test notice, sent once now
 select net.http_post(
-  url := 'https://ntfy.sh/',
+  url := 'https://ntfy.sh/', timeout_milliseconds := 10000,
   body := jsonb_build_object(
     'topic', 'TOPIC',
     'title', 'Platea: avvisi attivi',
