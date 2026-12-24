@@ -42,8 +42,9 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit,
   const prog = showtimes?.cinemas[th.id]
   // seen anywhere, not only here
   const seen = useSeen(screenings, prog?.films.map((f) => f.title) ?? [])
-  const halls = th.halls && th.halls.length > 1 ? th.halls.map((h) => (h.seats ? `${h.name} (${t.theater.seats(h.seats)})` : h.name)).join(', ') : null
-  const facts = [th.area, halls ?? (th.screens ? t.theater.screens(th.screens) : null), th.seasonal ? t.summerOnly : null, th.closed ? t.closedSince(th.closed) : null].filter(Boolean).join(' · ')
+  // each hall stays on one line with its seats
+  const halls = th.halls && th.halls.length > 1 ? th.halls.map((h) => (h.seats ? `${h.name} (${t.theater.seats(h.seats)})` : h.name).replaceAll(' ', '\u00a0')).join(', ') : null
+  const facts = [th.area, halls ?? (th.screens ? t.theater.screens(th.screens) + (th.seats ? ` (${t.theater.seats(th.seats)})` : '') : null), th.seasonal ? t.summerOnly : null, th.closed ? t.closedSince(th.closed) : null].filter(Boolean).join(' · ')
 
   return (
     <div className="stack theater">
