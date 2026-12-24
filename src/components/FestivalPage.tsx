@@ -53,7 +53,7 @@ export function FestivalPage({ id, films, theaters, onBack, onOpenFilm, onLogHer
       <div className="actions single"><button className="btn" onClick={onLogHere}>{t.theater.logHere}</button></div>
       {films.length === 0 && <p className="sub">{t.theater.empty}</p>}
       {shown.map(([y, list]) => (
-        <section key={y} className="stack">
+        <section key={`${year}-${y}`} className="stack fade-in">
           <h2 className="label">{y} · {t.stats.nFilms(list.length)}</h2>
           {list.map((s) => <Stub key={s.id} screening={s} theaterName={theaters.find((x) => x.id === s.theaterId)?.name} onClick={() => onOpenFilm(s.id)} />)}
         </section>

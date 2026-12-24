@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useSlidingRows } from '../lib/motion'
 import { useKept } from '../lib/kept'
 import { FestivalOptions } from './FestivalOptions'
 import { customFestivals, festivalKey, isPlaced } from '../lib/festivals'
@@ -102,6 +103,8 @@ interface PileProps {
 
 /** The films still waiting for a cinema; nothing at all when there are none. */
 export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore, onOpenFilm }: PileProps) {
+  const rows = useRef<HTMLDivElement>(null)
+  useSlidingRows(rows)
   const { t } = useI18n()
   const [query, setQuery] = useKept('query', () => '')
   const [sel, setSel] = useState<Set<string>>(new Set())
@@ -120,7 +123,7 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
       {allUnplaced.length > 3 && (
         <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.import.search} aria-label={t.import.search} />
       )}
-      <div className="pile">
+      <div className="pile" ref={rows}>
         {unplaced.map((s) => (
           <div key={s.id} className={`pile-row${sel.has(s.id) ? ' on' : ''}`}>
             <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={t.import.selectAria(s.title)} />

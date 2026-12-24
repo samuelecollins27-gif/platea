@@ -222,12 +222,12 @@ export default function App() {
   }
 
   // the old "Importa" tab now lives inside "Dati": any leftover reference lands on its "Da collocare" section
-  const go = (to: View | { name: 'import' }, replace = false) => {
+  const go = (to: View | { name: 'import' }, replace = false, /** the same page with something else in it: don't scroll */ stay = false) => {
     const v: View = to.name === 'import' ? { name: 'data', focus: 'pile' } : to
     // tapping the tab you are already on just goes back to the top
     push({ v, big: false, pick: null, over: 0 }, replace || (JSON.stringify(v) === JSON.stringify(view) && !mapBig && !mapPick))
     setView(v); setToast(''); setMapBig(false); setMapPick(null)
-    scrollTo(0)
+    if (!stay) scrollTo(0)
   }
   /** the ‹ button of a page: a real step back when that is where you came from, so the scroll position returns too */
   const goBack = (to: View) => { if (entry()?.prev === JSON.stringify(to)) stepBack(); else go(to) }
@@ -510,7 +510,7 @@ export default function App() {
           theaterId={v.theaterId ?? null}
           tab={v.tab ?? 'map'}
           // in place of the other tab, so that back leaves the friend's page
-          onTab={(tab) => go({ ...v, theaterId: undefined, tab: tab === 'stats' ? tab : undefined }, true)}
+          onTab={(tab) => go({ ...v, theaterId: undefined, tab: tab === 'stats' ? tab : undefined }, true, true)}
           onOpenFestival={(id) => go({ ...v, tab: undefined, theaterId: festivalKey(id) })}
           onPickTheater={(id) => go({ ...v, theaterId: id ?? undefined })}
           onOpenFilm={(id) => go({ name: 'film', id, friendId: v.id, from: v })}
@@ -589,7 +589,8 @@ export default function App() {
     )
   }
 
-  const mapOnPhone = view.name === 'map' || (view.name === 'friend' && view.tab !== 'stats')
+  // also over a friend's statistics: if it left, their whole page would jump up under the finger
+  const mapOnPhone = view.name === 'map' || view.name === 'friend'
   const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'festival' ? `festival-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'progFilm' ? `prog-${view.theaterId}-${view.title}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name === 'statFilms' ? `stat-${JSON.stringify(view.pick)}-${view.year}` : view.name
 
   return (

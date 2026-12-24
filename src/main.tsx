@@ -5,8 +5,10 @@ import './glass.css'
 import App from './App'
 import { LangProvider } from './i18n'
 import { takeScroll } from './lib/scrollKeep'
+import { smoothDetails } from './lib/motion'
 
 takeScroll()
+document.addEventListener('click', smoothDetails)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

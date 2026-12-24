@@ -10,11 +10,14 @@ let cache: Promise<Showtimes | null> | null = null
 export function useShowtimes(): Showtimes | null {
   const [data, setData] = useState<Showtimes | null>(null)
   useEffect(() => {
+    let alive = true
+    let fresh = false
+    // the programme of last time, kept for offline use, is there at once: the list doesn't grow a moment later
+    if (!cache && 'caches' in window) caches.match(new URL('showtimes.json', document.baseURI).href).then((r) => r?.json()).then((d) => { if (d && !fresh && alive) setData(d) }).catch(() => { /* none kept */ })
     cache ??= fetch(`${import.meta.env.BASE_URL}showtimes.json`, { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
-    let alive = true
-    cache.then((d) => alive && setData(d))
+    cache.then((d) => { if (!d) return; fresh = true; if (alive) setData((now) => (now?.updated && now.updated === d.updated ? now : d)) })
     return () => { alive = false }
   }, [])
   return data
