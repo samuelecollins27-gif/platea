@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useStore, emptyData } from './lib/store'
+import { useStore, emptyData, stable } from './lib/store'
 import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
 import { HomePanel } from './components/HomePanel'
@@ -108,16 +108,27 @@ export default function App() {
   const firstLaunch = sync.enabled && !sync.userId && !hasSession() && !noAccount
   // a friend's diary, read from the cloud each time you open their map (never stored on this device)
   const friendId = view.name === 'friend' ? view.id : view.name === 'film' && view.friendId ? view.friendId : null
+  const diaries = useRef(new Map<string, AppData>())
   const [friendDiary, setFriendDiary] = useState<{ id: string; state: 'loading' | 'ready' | 'empty' | 'error'; data: AppData | null }>({ id: '', state: 'loading', data: null })
   useEffect(() => {
     if (!friendId) return
     let live = true
-    setFriendDiary({ id: friendId, state: 'loading', data: null })
+    // opened before: it shows at once while the latest copy arrives
+    const last = diaries.current.get(friendId)
+    setFriendDiary({ id: friendId, state: last ? 'ready' : 'loading', data: last ?? null })
     loadFriendDiary(friendId)
-      .then((d) => live && setFriendDiary({ id: friendId, state: d ? 'ready' : 'empty', data: d }))
-      .catch(() => live && setFriendDiary({ id: friendId, state: 'error', data: null }))
+      .then((d) => {
+        if (!live) return
+        if (d && last && stable(d) === stable(last)) return
+        if (d) diaries.current.set(friendId, d)
+        else diaries.current.delete(friendId)
+        setFriendDiary({ id: friendId, state: d ? 'ready' : 'empty', data: d })
+      })
+      .catch(() => live && !last && setFriendDiary({ id: friendId, state: 'error', data: null }))
     return () => { live = false }
   }, [friendId])
+  // they go with the account, whose friends they are
+  useEffect(() => () => diaries.current.clear(), [sync.userId])
   // when you open the Friends tab, pick up new requests
   useEffect(() => { if (view.name === 'friends') friends.refresh() }, [view.name]) // eslint-disable-line react-hooks/exhaustive-deps
   // films waiting for a cinema whose tag now matches one (e.g. a cinema added later)
@@ -352,6 +363,7 @@ export default function App() {
           theaters={listed}
           diary={data.screenings}
           usedScreens={usedScreens}
+          friends={friends.friends}
           onLayout={(theaterId, screen, l) => {
             const th = data.theaters.find((x) => x.id === theaterId)
             dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
@@ -383,6 +395,7 @@ export default function App() {
           theaters={listed.some((x) => x.id === s.theaterId) ? listed : [...listed, ...data.theaters.filter((x) => x.id === s.theaterId)]}
           diary={data.screenings}
           usedScreens={usedScreens}
+          friends={friends.friends}
           onLayout={(theaterId, screen, l) => {
             const th = data.theaters.find((x) => x.id === theaterId)
             dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
@@ -414,6 +427,8 @@ export default function App() {
           others={pool.filter((x) => x.title.toLowerCase() === s.title.toLowerCase() && x.year === s.year).sort((a, b) => b.date.localeCompare(a.date))}
           theaters={view.friendId ? friendMap?.all ?? data.theaters : data.theaters}
           theirs={!!view.friendId}
+          friends={view.friendId ? undefined : friends.friends}
+          onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
           // to the screen it was opened from as it was, e.g. the map with the cinema's card open
           onBack={() => (entry()?.prev ? stepBack() : go(from ?? { name: 'map' }))}
           onEdit={view.friendId ? undefined : (id) => go({ name: 'edit', id })}
@@ -435,6 +450,8 @@ export default function App() {
           film={{ title: mine[0]?.title ?? title, year: mine[0]?.year, poster: mine[0]?.poster ?? f?.poster }}
           others={mine}
           theaters={data.theaters}
+          friends={friends.friends}
+          onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
           onBack={() => goBack({ name: 'theater', id: v.theaterId })}
           onOpenTheater={(id) => go({ name: 'theater', id })}
           onOpenFestival={(id) => go({ name: 'festival', id })}
@@ -450,7 +467,8 @@ export default function App() {
       screen = (
         <FriendsView
           friends={friends}
-          signedIn={!!sync.userId}
+          signedIn={!!sync.userId || (sync.enabled && hasSession())}
+          onSay={setToast}
           onGoSignIn={() => go({ name: 'account' })}
           onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
         />
@@ -458,6 +476,9 @@ export default function App() {
       break
     case 'friend': {
       const v = view
+      // from a film you saw together, not from one in their diary
+      const before = entry()?.prev ? (JSON.parse(entry()!.prev) as View) : null
+      const fromFilm = (before?.name === 'film' && !before.friendId) || before?.name === 'progFilm'
       screen = (
         <FriendPage
           username={v.username}
@@ -471,8 +492,9 @@ export default function App() {
           onOpenFestival={(id) => go({ ...v, tab: undefined, theaterId: festivalKey(id) })}
           onPickTheater={(id) => go({ ...v, theaterId: id ?? undefined })}
           onOpenFilm={(id) => go({ name: 'film', id, friendId: v.id, from: v })}
-          onBack={() => goBack({ name: 'friends' })}
-          onRemove={() => { friends.remove(v.id); go({ name: 'friends' }, true) }}
+          fromFilm={fromFilm}
+          onBack={() => (fromFilm ? stepBack() : goBack({ name: 'friends' }))}
+          onRemove={() => { diaries.current.delete(v.id); friends.remove(v.id); go({ name: 'friends' }, true) }}
         />
       )
       break
