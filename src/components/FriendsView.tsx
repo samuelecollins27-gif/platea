@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
+import { Fold } from './Fold'
 import type { Friends } from '../lib/friends'
 
 interface Props {
@@ -72,7 +73,7 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
         </button>
       </div>
 
-      {adding && (editName ? nameForm : (
+      <Fold open={adding}>{() => (editName ? nameForm : (
         <form className="card friend-add" onSubmit={(e) => {
           e.preventDefault()
           run(async () => {
@@ -88,7 +89,7 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
           <button className="btn" disabled={busy || !who.trim()}>{tf.send}</button>
           <p className="sub small">{tf.youAre} <b>@{f.username}</b> <button type="button" className="link inline" onClick={() => { setName(f.username ?? ''); f.setError(''); setEditName(true) }}>{tf.change}</button></p>
         </form>
-      ))}
+      ))}</Fold>
       {!adding && error}
 
       {incoming.map((x) => (

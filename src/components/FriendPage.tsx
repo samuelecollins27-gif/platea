@@ -44,18 +44,18 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
   return (
     <div className="stack flow">
       <button className="back" onClick={onBack}>{fromFilm ? t.film.back : tf.back}</button>
-      <h1>{tab === 'stats' ? tf.statsOf(username) : tf.mapOf(username)}</h1>
+      <h1>@{username}</h1>
       {state === 'ready' && (
-        <div className="friend-tabs" role="tablist" aria-label={`@${username}`}>
+        <div className={`friend-tabs ${tab}`} role="tablist" aria-label={`@${username}`}>
           {(['map', 'stats'] as const).map((x) => <button key={x} type="button" role="tab" aria-selected={tab === x} className={tab === x ? 'on' : ''} onClick={() => onTab(x)}>{x === 'map' ? tf.tabMap : tf.tabStats}</button>)}
         </div>
       )}
       {state === 'loading' && <p className="sub">{tf.loading}</p>}
       {state === 'empty' && <p className="sub">{tf.noDiary}</p>}
       {state === 'error' && <div className="banner error">{tf.loadError}</div>}
-      {state === 'ready' && tab === 'stats' && <StatsView theirs screenings={screenings ?? []} theaters={theaters} onOpenFilm={onOpenFilm} onOpenFestival={onOpenFestival} onPick={onPick} />}
+      {state === 'ready' && tab === 'stats' && <div className="fade-in"><StatsView theirs screenings={screenings ?? []} theaters={theaters} onOpenFilm={onOpenFilm} onOpenFestival={onOpenFestival} onPick={onPick} /></div>}
       {state === 'ready' && tab === 'map' && (
-        <>
+        <div key={theaterId ?? ''} className="stack fade-in">
           <div className="tiles three">
             <div className="tile"><b className="amber">{placed.length}</b><span>{tf.films}</span></div>
             <div className="tile"><b>{new Set(placed.map((s) => s.theaterId).filter(Boolean)).size}</b><span>{tf.cinemas}</span></div>
@@ -64,8 +64,8 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
           {!theaterId && top.length > 0 && (
             <section className="stack">
               <h2 className="label">{tf.topCinemas}</h2>
-              {(allCinemas ? top : top.slice(0, 3)).map(([id, n]) => (
-                <button key={id} className="row" onClick={() => onPickTheater(id)}>
+              {(allCinemas ? top : top.slice(0, 3)).map(([id, n], i) => (
+                <button key={id} className={`row${i > 2 ? ' stagger' : ''}`} onClick={() => onPickTheater(id)}>
                   <span className="row-text"><span className="row-title">{name(id)}</span></span>
                   <span className="row-count">{n}</span>
                 </button>
@@ -78,7 +78,7 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
             {theaterId && <button className="link" onClick={() => onPickTheater(null)}>‹ {tf.showAll}</button>}
             {shown.map((s) => <Stub key={s.id} screening={s} theaterName={theaterId ? undefined : cinema(s.theaterId)} onClick={() => onOpenFilm(s.id)} />)}
           </section>
-        </>
+        </div>
       )}
       <button className="link danger" onClick={() => { if (confirm(tf.removeConfirm(username))) onRemove() }}>{tf.remove}</button>
     </div>
