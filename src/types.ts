@@ -33,6 +33,8 @@ export interface Theater {
   hidden?: boolean
   /** the screens with their real names and seat counts, when known */
   halls?: { name: string; seats?: number }[]
+  /** seats in the whole cinema, when they aren't known hall by hall or there is only one */
+  seats?: number
   /** number of screens (sale), when known */
   screens?: number
   /** seating per screen (key: screen name in lower case, '' = the only screen) */
