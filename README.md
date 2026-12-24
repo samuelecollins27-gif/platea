@@ -12,7 +12,7 @@ Starts with the cinemas of Brescia; you can add any other cinema from the map.
   `imax`, `70mm`, `35mm`, `vo`, `open-air` set the format. Everything else lands in an "unplaced" pile.
   Re-importing a newer export adds new entries, links films you had logged by hand, and follows what changed on Letterboxd
   (rating, date, tags) without undoing what you changed here.
-- **Log a screening**: film, date, cinema, seat, format, half-star rating.
+- **Log a screening**: film, date (or just the year, when that is all you remember), cinema, seat, format, half-star rating.
 - **Stats** per year: films, cinemas, months, formats, home screen, neighbourhoods.
 - **Friends**: add friends by username and see each other's cinema map and statistics (`supabase/friends.sql`).
 - **Data**: everything is saved in the browser on your device (localStorage). Sign in to keep phone and computer in sync

@@ -163,6 +163,16 @@ describe('importing over films already in the diary', () => {
     const patch = run(row(), [{ ...manual, theaterId: null, rating: undefined }]).updates[0].patch
     expect(patch).toMatchObject({ theaterId: 'oz', rating: 4, year: 2026 })
   })
+  it('gives the exact day to a film logged with only the year', () => {
+    const r = run(row(), [{ ...manual, date: '2026', theaterId: 'oz' }])
+    expect(r.kept).toHaveLength(0)
+    expect(r.updates[0]).toMatchObject({ id: 'hand', patch: { date: '2026-12-18' } })
+  })
+  it('does not link a film with only the year to another year, another cinema, or in place of the exact day', () => {
+    expect(run(row(), [{ ...manual, date: '2025', theaterId: 'oz' }]).kept).toHaveLength(1)
+    expect(run(row(), [{ ...manual, date: '2026' }]).kept).toHaveLength(1)
+    expect(run(row(), [{ ...manual, id: 'y', date: '2026', theaterId: 'oz' }, manual]).updates.map((u) => u.id)).toEqual(['hand'])
+  })
   it('keeps two different films seen on the same day', () => {
     expect(run(row(), [{ ...manual, title: 'Bugonia' }]).kept).toHaveLength(1)
   })

@@ -63,7 +63,8 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
   const maxR = Math.max(1, ...st.ratings)
   const weekdayLabels = [...t.weekdays.slice(1), t.weekdays[0]]
   const best = st.list.filter((s) => s.rating).sort((a, b) => b.rating! - a.rating! || b.date.localeCompare(a.date))[0]
-  const first = st.list[0], last = st.list[st.list.length - 1]
+  const { first, last } = st
+  const undated = st.films - st.dated
   const wall = [...st.list].reverse()
   const open = (s: Screening) => () => onOpenFilm(s.id)
 
@@ -145,7 +146,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
 
       <div className="card">
         <span className="label">{all ? ts.perYear : ts.perMonth(year)}</span>
-        <div className="bars">
+        {(all || st.dated > 0) && <div className="bars">
           {bars.map((n, i) => (
             <div key={i} className={`bar-col${i > thisMonth ? ' future' : ''}`}>
               <span>{n || ''}</span>
@@ -153,11 +154,12 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
               <span className={i === busiestI && bars.length > 1 ? 'hi' : ''}>{barLabels[i]}</span>
             </div>
           ))}
-        </div>
+        </div>}
+        {!all && undated > 0 && <span className="sub">{ts.yearOnly(undated)}</span>}
         {bars.length > 1 && bars[busiestI] > 0 && <span className="sub">{all ? ts.busiestYear : ts.busiest}: <b>{all ? asc[busiestI] : t.months[busiestI]}</b> · {ts.nFilms(bars[busiestI])}</span>}
       </div>
 
-      <div className="card">
+      {st.dated > 0 && <div className="card">
         <span className="label">{ts.perWeekday}</span>
         <div className="bars short">
           {st.weekdays.map((n, i) => (
@@ -168,7 +170,8 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
             </div>
           ))}
         </div>
-      </div>
+        {all && undated > 0 && <span className="sub">{ts.yearOnly(undated)}</span>}
+      </div>}
 
       {st.formats.length > 0 && (
         <div className="card">

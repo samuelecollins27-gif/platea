@@ -521,6 +521,7 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 
 /* ---------- simpler log form (2026-12-21): essentials first, the rest folded ---------- */
 .date-row { flex-wrap: nowrap; }
+.year-only { align-self: flex-start; min-height: 40px; }
 .pill-date { flex: 1; min-width: 0; }
 .pill-date .date-show { min-height: 44px; height: 44px; border-radius: 999px; padding: 0 14px; font-size: 14px; background: transparent; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .pill-date.on .date-show { background: var(--amber); border-color: var(--amber); color: var(--ink); font-weight: 600; }
