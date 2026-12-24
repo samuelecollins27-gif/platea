@@ -4,6 +4,7 @@ import { genreLabel, versionLabel } from '../lib/programmeText'
 import { niceTitle, type ProgrammeFilm } from '../lib/showtimes'
 import { todayISO } from '../lib/format'
 import { Poster } from './Poster'
+import { Fold } from './Fold'
 
 export interface SeenPick { title: string; date: string; poster?: string; version?: string }
 
@@ -27,7 +28,8 @@ export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }:
   const past = (s: { d: string; t: string }) => s.d === today && s.t < now
   const days = useMemo(() => [...new Set(films.flatMap((f) => f.shows.map((s) => s.d)))].filter((d) => d >= today).sort().slice(0, 7), [films, today])
   const [day, setDay] = useState(days[0] ?? today)
-  const [open, setOpen] = useState<string | null>(null)
+  // more than one can stay open: closing the one above would move the film you just tapped
+  const [open, setOpen] = useState<string[]>([])
   const list = films
     .map((f) => ({ f, shows: f.shows.filter((s) => s.d === day) }))
     .filter((x) => x.shows.length)
@@ -41,7 +43,7 @@ export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }:
       </div>
       <div className="day-strip" role="tablist">
         {days.map((d) => (
-          <button key={d} role="tab" aria-selected={d === day} className={`day${d === day ? ' on' : ''}`} onClick={() => { setDay(d); setOpen(null) }}>
+          <button key={d} role="tab" aria-selected={d === day} className={`day${d === day ? ' on' : ''}`} onClick={() => { setDay(d); setOpen([]) }}>
             <span>{dayLabel(d, today, t)}</span>
             <b>{Number(d.slice(8))}</b>
           </button>
@@ -50,7 +52,7 @@ export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }:
       <div key={day} className="prog-list screen-enter">
         {list.map(({ f, shows }) => {
           const title = niceTitle(f.title)
-          const isOpen = open === f.title
+          const isOpen = open.includes(f.title)
           const seen = isSeen(f.title)
           const versions = [...new Set(shows.map((s) => s.v ?? ''))]
           return (
@@ -59,7 +61,7 @@ export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }:
               <button type="button" className="prog-poster" onClick={() => onOpenFilm(f.title, day)} aria-label={t.prog.openFilm(title)}>
                 <Poster title={title} src={f.poster} className="sm" />
               </button>
-              <button className="prog-main" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.title)}>
+              <button className="prog-main" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? open.filter((x) => x !== f.title) : [...open, f.title])}>
                 <span className="prog-info">
                   <span className="prog-title">{title}{seen && <span className="seen-dot" title={t.prog.seen}>✓</span>}</span>
                   <span className="prog-meta">{[genreLabel(f.genre, lang), f.runtime ? `${f.runtime}′` : null, f.director].filter(Boolean).join(' · ')}</span>
@@ -70,7 +72,7 @@ export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }:
                 </span>
               </button>
               </div>
-              {isOpen && (
+              <Fold open={isOpen}>{() => (
                 <div className="prog-more">
                   {(versions.length > 1 || versions[0]) && versions.map((v) => (
                     <div key={v} className="prog-version">
@@ -83,7 +85,7 @@ export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }:
                     {t.prog.markSeen}
                   </button>
                 </div>
-              )}
+              )}</Fold>
             </article>
           )
         })}

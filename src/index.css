@@ -243,7 +243,7 @@ button:active, .btn:active, .chip-btn:active, .row:active, .stub:active, .pill:a
 .time.alt { box-shadow: inset 0 0 0 1px rgba(244, 169, 64, 0.5); }
 .time.past { opacity: 0.4; text-decoration: line-through; }
 .time.more { color: var(--muted); background: none; }
-.prog-more { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 86px; animation: fold-in 200ms ease both; }
+.prog-more { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 86px; }
 .prog-version { display: flex; flex-direction: column; gap: 2px; }
 .prog-more .btn { margin-top: 2px; }
 @keyframes fold-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -522,7 +522,10 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 /* the toast stays in view while you scroll; tap to close. It floats over the page, which must not move when it comes and goes */
 .toast-spot { position: sticky; top: 8px; z-index: 15; height: 0; }
 .banner.full { margin-bottom: 14px; }
-.draft-row { display: flex; justify-content: flex-end; margin-top: -8px; }
+/* beside the word "Film", in no space of its own: it comes with the first letter typed */
+.film-field { position: relative; }
+.draft-row { position: absolute; z-index: 1; top: -18px; right: 0; }
+.draft-row .link { padding-bottom: 14px; }
 .toast { display: block; width: 100%; text-align: left; color: var(--text); background: #2b2117; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.7); }
 @media (min-width: 861px) { .panel { overscroll-behavior: contain; } }
 @media (max-width: 860px) {
@@ -550,10 +553,8 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .round-btn svg { transition: transform 200ms ease; }
 .round-btn.open { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--line2); }
 .round-btn.open svg { transform: rotate(45deg); }
-.friend-add { animation: friend-add 200ms ease both; }
 .friend-add .sub { margin: 0; }
-@keyframes friend-add { from { opacity: 0; transform: translateY(-8px); } }
-@media (prefers-reduced-motion: reduce) { .friend-add { animation: none; } .round-btn svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .round-btn svg { transition: none; } }
 .friend-row .actions .btn { flex: none; }
 .friend-go { color: var(--muted); font-size: 22px; line-height: 1; }
 .friend-wait { display: flex; align-items: center; gap: 12px; padding: 4px 12px; }
@@ -577,6 +578,7 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 
 /* ---------- simpler log form (2026-12-21): essentials first, the rest folded ---------- */
 .date-row { flex-wrap: nowrap; }
+.log-form select.when-fld { height: 44px; min-height: 44px; }
 .year-only { align-self: flex-start; min-height: 40px; }
 .pill-date { flex: 1; min-width: 0; }
 .pill-date .date-show { min-height: 44px; height: 44px; border-radius: 999px; padding: 0 14px; font-size: 14px; background: transparent; color: var(--muted); white-space: nowrap; overflow: hidden; }
@@ -769,3 +771,20 @@ button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber);
 .gate-code:not(:placeholder-shown) { font-size: 24px; font-weight: 700; letter-spacing: 5px; }
 
 .fest-years { margin-top: 0; }
+
+/* ---------- changes that glide (2026-12-25): see also lib/motion.ts and Fold.tsx ---------- */
+.fold { flex-shrink: 0; min-width: 0; }
+.seat-block > .fold { align-self: stretch; }
+/* content that takes the place of other content on the same page */
+.fade-in { animation: poster-in 220ms ease; }
+.bar { transition: height 320ms cubic-bezier(0.25, 0.8, 0.25, 1), background-color 200ms ease; }
+.track i, .hbar i { transition: width 320ms cubic-bezier(0.25, 0.8, 0.25, 1); }
+/* as tall as the plot's three lines that take its place */
+.film-wait { min-height: 75px; }
+/* the light behind the chosen half slides from one to the other */
+.friend-tabs { position: relative; }
+.friend-tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); border-radius: 10px; background: var(--line2); transition: transform 300ms cubic-bezier(0.25, 0.8, 0.25, 1); }
+.friend-tabs.stats::before { transform: translateX(calc(100% + 4px)); }
+.friend-tabs button { position: relative; }
+.friend-tabs button.on { background: none; }
+@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } .bar, .track i, .hbar i, .friend-tabs::before { transition: none; } }

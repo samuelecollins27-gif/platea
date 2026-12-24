@@ -69,7 +69,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, o
       {onEdit && screening && others.length < 2 && <button className="link film-edit" onClick={() => onEdit(screening.id)}>{t.film.edit}</button>}
       {children}
       {/* a Wikipedia summary only when TMDb has no plot: it is mostly about how the film was made */}
-      {plot ? <FilmPlot text={plot.text} /> : plot === undefined || loading ? <p className="sub">{t.film.loading}</p> : info?.summary ? <FilmPlot text={info.summary} /> : <p className="sub">{t.film.noInfo}</p>}
+      {plot ? <FilmPlot text={plot.text} /> : plot === undefined || loading ? <p className="sub film-wait">{t.film.loading}</p> : info?.summary ? <FilmPlot text={info.summary} /> : <p className="sub">{t.film.noInfo}</p>}
       {parseSeat(s.seat) && (() => {
         const layout = layoutFor(theater(s.theaterId), s.screen)
         const plan = planFor(s.theaterId, s.screen)
