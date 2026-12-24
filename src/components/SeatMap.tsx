@@ -65,7 +65,10 @@ function RealMap({ plan, seat, onPick }: { plan: Plan; seat?: string; onPick?: (
     <div className="seatmap real">
       <div className="seat-screen">{t.seats.screen}</div>
       <div className="seat-rows">
-        {plan.rows.map((row, r) => (
+        {plan.rows.map((row, r) => !row[1].length ? (
+          // no seats: a cross aisle, named when the balcony starts there
+          <div key={r} className="seat-gap">{row[0] === 'galleria' && t.seats.gallery}</div>
+        ) : (
           <div key={r} className="seat-row">
             <span className="seat-label">{row[0]}</span>
             <div className="seat-line" style={{ gridTemplateColumns: `repeat(${plan.cols}, 1fr)` }}>
