@@ -157,6 +157,7 @@ const it = {
   filmTitle: 'Titolo del film',
   seat: 'POSTO',
   summerOnly: 'solo d’estate',
+  closedSince: (year: string) => `chiuso dal ${year}`,
   home: {
     welcomeTitle: 'Ogni film visto sul grande schermo, appuntato dove l’hai visto.',
     welcomeText: 'Parti dal tuo diario di Letterboxd: Platea prende i film che hai taggato 📽️ e ti fa collocare ognuno nel suo cinema.',
@@ -527,6 +528,7 @@ const en: Dict = {
   filmTitle: 'Film title',
   seat: 'SEAT',
   summerOnly: 'summer only',
+  closedSince: (year: string) => `closed since ${year}`,
   home: {
     welcomeTitle: 'Every film you’ve seen on a big screen, pinned where you saw it.',
     welcomeText: 'Start with your Letterboxd diary: Platea keeps the films you tagged 📽️ and lets you place each one in its cinema.',
