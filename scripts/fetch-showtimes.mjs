@@ -1,5 +1,6 @@
 // Fetches this week's programme for the Brescia cinemas and writes public/showtimes.json:
-// Moretto, Oz and Sociale from ilregnodelcinema.com, Nuovo Eden and Arcadia Melzo from Webtic, Sereno and Santa Giulia from listing sites.
+// Moretto, Oz and Sociale from ilregnodelcinema.com; Nuovo Eden, Arcadia Melzo and Porto Astra from Webtic;
+// MultiAstra from its own site; Sereno, Santa Giulia and Rex from listing sites.
 // Run by the deploy workflow before each build and on a
 // schedule, so the site always ships a fresh copy. Never fails the build: a
 // cinema whose page can't be read is just left out.
@@ -85,6 +86,7 @@ export const WEBTIC_VENUES = {
   eden: EDEN,
   // Arcadia Melzo sells through Webtic too (venue 5085); its own site lists the same shows
   arcadia: { local: 5085, url: 'https://www.arcadiacinema.com/melzo' },
+  portoastra: { local: 5082, url: 'https://portoastra.it/' },
 }
 
 /** "Essi Vivono (O.V.)", "Essi Vivono 4k" → title "Essi Vivono" and the version label. */
@@ -94,14 +96,23 @@ export function webticVersion(title, props = []) {
   if (/\b70\s?mm\b/i.test(t)) fmt.push('70mm')
   // Arcadia: "70mm Energia - Dune - Parte Tre", "Energia Doomsday Infinity Vision"
   if (/^(?:\(\S+\)\s*)?(?:70\s?mm\s+)?energia\b/i.test(t)) fmt.push('Energia')
+  // Porto Astra: "Vos Dune - Part Three"
+  if (/^vos\s+\S/i.test(t)) { t = t.replace(/^vos\s+/i, ''); lang.push('O.V.'); if (!props.includes('SUB-IT')) lang.push('sub ita') }
   if (/\b4k\b/i.test(t)) fmt.push('4K')
   if (/\binfinity vision\b/i.test(t)) fmt.push('Infinity Vision')
-  if (/\(\s*v\.?\s*o\.?\s*\)|\(\s*o\.?\s*v\.?\s*\)/i.test(t) || props.includes('O.V.')) lang.push('O.V.')
+  if (!lang.length && (/\(\s*v\.?\s*o\.?\s*\)|\(\s*o\.?\s*v\.?\s*\)/i.test(t) || props.includes('O.V.'))) lang.push('O.V.')
   if (props.includes('SUB-IT')) lang.push('sub ita')
   t = t.replace(/\(\s*(?:o\.?\s*v|v\.?\s*o)\.?\s*\)/gi, '').replace(/\b4k\b/gi, '').replace(/\b70\s?mm\b/gi, '')
     .replace(/^\s*energia\b\s*-?\s*/i, '').replace(/\binfinity vision\b/gi, '').replace(/^\s*-\s*/, '').replace(/\s{2,}/g, ' ').trim()
   const tags = [...fmt, ...lang]
   return { title: t, version: tags.length ? tags.join(' ') : undefined }
+}
+
+/** Webtic writes accents as apostrophes ("Succedera' Questa Notte"): when the original title is the
+ *  same words, it has the right spelling. */
+export function withAccents(title, original = '') {
+  const bare = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')
+  return /[aeiou]'(?=\s|$)/i.test(title) && bare(title) === bare(original) ? original : title
 }
 
 /** Webtic getFullScheduling → films. The same film in other versions (O.V., 4K, 70mm) is one entry,
@@ -110,7 +121,8 @@ export function parseWebtic(json) {
   const events = json?.DS?.Scheduling?.Events ?? []
   const byFilm = new Map()
   for (const e of events) {
-    const { title, version } = webticVersion(e.Title, e.Properties ?? [])
+    const { title: raw, version } = webticVersion(e.Title, e.Properties ?? [])
+    const title = withAccents(raw, e.OriginalTitle)
     const key = (e.OriginalTitle || title).toLowerCase().trim()
     const shows = []
     for (const day of e.Days ?? []) for (const p of day.Performances ?? []) {
@@ -143,11 +155,47 @@ export function parseWebtic(json) {
   }).sort((a, b) => a.title.localeCompare(b.title, 'it'))
 }
 
-// Cinema Sereno and Cinema Santa Giulia (parish cinemas, mostly weekends) publish nowhere but the
+// Cinema Sereno, Cinema Santa Giulia and Rex (parish cinemas, mostly weekends) publish nowhere but the
 // listing sites, which show only today's shows. Sereno is on MYmovies, Santa Giulia on ComingSoon.
 export const LISTINGS = {
   sereno: [{ kind: 'mymovies', url: 'https://www.mymovies.it/cinema/brescia/20630/' }, { kind: 'comingsoon', url: 'https://www.comingsoon.it/cinema/brescia/cinema-sereno/5426/' }],
   santagiulia: [{ kind: 'comingsoon', url: 'https://www.comingsoon.it/cinema/brescia/cinema-santa-giulia/5862/' }],
+  // Rex's ticket shop (cinebot.it) forbids automated reading, so only what the listing sites show
+  rex: [{ kind: 'comingsoon', url: 'https://www.comingsoon.it/cinema/padova/rex/1462/' }, { kind: 'mymovies', url: 'https://www.mymovies.it/cinema/padova/6270/' }],
+}
+
+/** MultiAstra (Padova) publishes the week on its own home page. */
+export const MULTIASTRA = 'https://multiastra.it/'
+
+/** MultiAstra's home page: a tab per day ("25/12"), each with its films and times; "V.O.S" marks subtitled shows. */
+export function parseMultiAstra(html, now = new Date()) {
+  const days = new Map()
+  for (const m of html.matchAll(/<a id="x-legacy-tab-(\d+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const dm = m[2].match(/\d{1,2}\/\d{1,2}/)?.[0]
+    if (dm) days.set(m[1], isoDay(dm, now))
+  }
+  const films = new Map()
+  for (const panel of html.split('<div id="x-legacy-panel-').slice(1)) {
+    const d = days.get(panel.match(/^\d+/)?.[0])
+    if (!d) continue
+    for (const block of panel.split(/<ul class='[^']*orariUl'>/).slice(1)) {
+      // the film's link, without its "Anteprima" badge
+      const link = block.match(/remotefilm[^>]*>([\s\S]*?)<\/a>/)?.[1]
+      if (!link) continue
+      // upper case like the other cinemas' titles: the app gives them their capitals back
+      const title = text(link.replace(/<span[\s\S]*$/, '')).toUpperCase().replace(/(^|\s)E['’](?=\s)/g, '$1È')
+      const shows = [...block.matchAll(/<span class='x-column[^']*'>([\s\S]*?)<\/a>/g)].flatMap(([, s]) => {
+        const time = text(s).match(/(\d{1,2})[.:](\d{2})/)
+        return time ? [{ d, t: `${time[1].padStart(2, '0')}:${time[2]}`, ...(/V\.\s?O/i.test(text(s)) ? { v: 'O.V. sub ita' } : {}) }] : []
+      })
+      if (!title || !shows.length) continue
+      const film = films.get(title) ?? { title, shows: [] }
+      film.shows.push(...shows)
+      films.set(title, film)
+    }
+  }
+  for (const f of films.values()) f.shows.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))
+  return [...films.values()].sort((a, b) => a.title.localeCompare(b.title, 'it'))
 }
 
 /** Today's date in Brescia, as YYYY-MM-DD. */
@@ -245,6 +293,15 @@ async function main() {
     } catch (e) {
       console.warn(`${id}: skipped (${e.message})`)
     }
+  }
+  try {
+    const res = await fetch(MULTIASTRA, { headers: { 'User-Agent': 'Platea (personal cinema diary)' } })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const films = parseMultiAstra(await res.text())
+    out.cinemas.multiastra = { url: MULTIASTRA, films }
+    console.log(`multiastra: ${films.length} films`)
+  } catch (e) {
+    console.warn(`multiastra: skipped (${e.message})`)
   }
   for (const [id, sources] of Object.entries(LISTINGS)) {
     const prog = await fetchListing(sources)
