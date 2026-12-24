@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useI18n, type Lang } from '../i18n'
-import { tmdbRuntime } from './tmdb'
+import { tmdbPlot, tmdbRuntime, type Plot } from './tmdb'
 import { sameTitle } from './titleKey'
 
 /**
@@ -130,6 +130,30 @@ export function useFilmInfo(title: string, year?: number): { info: FilmInfo | nu
   }, [k, title, year, lang, cached])
   if (cached !== undefined) return { info: cached, loading: false }
   return state?.k === k ? { info: state.info, loading: false } : { info: null, loading: true }
+}
+
+const PLOT_KEY = 'platea:plot:v1'
+const plots = (): Record<string, Plot | null> => { try { return JSON.parse(localStorage.getItem(PLOT_KEY) ?? '{}') } catch { return {} } }
+
+/** The film's plot from TMDb; null when it has none (or can't be reached), undefined while asking. */
+export function useFilmPlot(title: string, year?: number): Plot | null | undefined {
+  const { lang } = useI18n()
+  const k = `${lang}|${title.toLowerCase()}|${year ?? ''}`
+  const [found, setFound] = useState<{ k: string; plot: Plot | null } | null>(null)
+  const cached = found?.k === k ? found.plot : plots()[k]
+  const asked = cached !== undefined
+  useEffect(() => {
+    if (asked) return
+    let alive = true
+    tmdbPlot(title, year, lang)
+      .then((plot) => {
+        try { localStorage.setItem(PLOT_KEY, JSON.stringify({ ...plots(), [k]: plot })) } catch { /* storage full */ }
+        if (alive) setFound({ k, plot })
+      })
+      .catch(() => { if (alive) setFound({ k, plot: null }) }) // offline: asked again next time
+    return () => { alive = false }
+  }, [k, title, year, lang, asked])
+  return cached
 }
 
 /* ---------- facts for many films at once (stats: real running times, directors) ---------- */
