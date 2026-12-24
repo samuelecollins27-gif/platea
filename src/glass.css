@@ -45,14 +45,21 @@
   .app:not(.map-big) .maplibregl-ctrl-top-right { top: calc(var(--head) - 4px); }
 
   /* ---------- tab bar: a floating capsule, with a drop of light that slides to the open tab ---------- */
-  .tabs { --tab: 0; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: var(--dock-gap); height: var(--dock-h); max-width: 480px; margin: 0 auto; padding: 4px; border-radius: 999px; }
-  .tabs::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255, 226, 184, 0.13), rgba(255, 214, 160, 0.07)); box-shadow: inset 1px 1px 1px -0.5px rgba(255, 246, 232, 0.5), inset -1px -1px 1px -0.5px rgba(255, 246, 232, 0.22);
-    transform: translateX(calc(var(--tab) * 100%)); transition: transform 420ms cubic-bezier(0.3, 1.35, 0.45, 1); }
-  .tabs:has(button:nth-child(2).on) { --tab: 1; }
-  .tabs:has(button:nth-child(3).on) { --tab: 2; }
-  .tabs:has(button:nth-child(4).on) { --tab: 3; }
-  .tabs:has(button:nth-child(5).on) { --tab: 4; }
+  .tabs { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: var(--dock-gap); height: var(--dock-h); max-width: 480px; margin: 0 auto; padding: 4px; border-radius: 999px; }
+  /* moved by TabBar.tsx: it follows the finger, and springs to the tab */
+  .tabs-drop { display: block; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); border-radius: 999px; will-change: transform; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 226, 184, 0.13), rgba(255, 214, 160, 0.07)); box-shadow: inset 1px 1px 1px -0.5px rgba(255, 246, 232, 0.5), inset -1px -1px 1px -0.5px rgba(255, 246, 232, 0.22); }
+  /* picked up: a clearer drop with a brighter rim, standing off the bar (faded in, so nothing is redrawn while it moves) */
+  .tabs-drop::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 200ms ease;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(255, 240, 215, 0.13), transparent 70%); box-shadow: inset 1.5px 2px 2px -0.5px rgba(255, 250, 240, 0.75), inset -1.5px -2px 2px -0.5px rgba(255, 250, 240, 0.4), 0 6px 16px -4px rgba(0, 0, 0, 0.5); }
+  .tabs.held .tabs-drop::after { opacity: 1; }
+  /* a slide on the bar moves the drop, not the page */
+  .tabs, .tabs button { touch-action: none; -webkit-touch-callout: none; }
+  .tabs { transition: transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .tabs.held { transform: scale(1.02); }
+  .tabs button:active { transform: none; }
+  .tabs button svg { transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .tabs.held button.on svg { transform: translateY(-1px) scale(1.2); }
   .tabs button { position: relative; min-width: 0; min-height: 0; border-radius: 999px; color: #eadfd2; font-size: 11.5px; font-weight: 500; }
   .tabs button.on { color: #ffc266; font-weight: 700; }
   /* the page dims towards the foot of the screen, so the capsule stands clear of it */
@@ -108,4 +115,4 @@
 @media (max-width: 860px) and (prefers-reduced-transparency: reduce) { :root { --glass-tint: #2a211a; } }
 @media (max-width: 860px) and (prefers-contrast: more) { :root { --glass-tint: #1c1612; --glass-edge: #a89888; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { @media (max-width: 860px) { :root { --glass-tint: #2a211a; } } }
-@media (prefers-reduced-motion: reduce) { .tabs::before { transition: none; } .map-toggle:active, .back:active, .theater .back:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tabs.held { transform: none; } .map-toggle:active, .back:active, .theater .back:active { transform: none; } }
