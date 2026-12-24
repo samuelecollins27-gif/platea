@@ -17,7 +17,18 @@ const AUTH = 'platea:auth'
 /** a session saved on this device; also true offline, when it can't be renewed yet */
 export const hasSession = () => { try { return !!localStorage.getItem(AUTH) } catch { return false } }
 /** the app was opened from a link in one of our emails: start on the page where you sign in */
-export const fromEmailLink = () => badLink || inRecovery()
+export const fromEmailLink = () => badLink || inRecovery() || !!codeSentTo()
+
+// a code to choose a new password was sent here: remembered for as long as it is good, because
+// the phone may close the app while you read the email
+const CODE_SENT = 'platea:codeSentTo'
+const CODE_LASTS = 60 * 60 * 1000
+function codeSentTo(): string {
+  try {
+    const { email, at } = JSON.parse(localStorage.getItem(CODE_SENT) ?? '{}')
+    return email && Date.now() - at < CODE_LASTS ? email : ''
+  } catch { return '' }
+}
 
 /**
  * Keeps the diary the same on every device where you sign in with the same email.
@@ -35,7 +46,9 @@ const NOTHING: AppData = { version: 1, theaters: [], screenings: [] }
 export function useSync(data: AppData, dispatch: (a: Action) => void) {
   const [email, setEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
-  const [status, setStatus] = useState<SyncStatus>(client ? 'signedOut' : 'off')
+  const [status, setStatus] = useState<SyncStatus>(!client ? 'off' : codeSentTo() ? 'resetSent' : 'signedOut')
+  /** the email the code was sent to */
+  const [resetEmail, setResetEmail] = useState(codeSentTo)
   // false only while the session in an email link is being read
   const [ready, setReady] = useState(!client || !fromLink)
   const [recovering, setRecovering] = useState(inRecovery)
@@ -148,10 +161,17 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
       : e.code === 'user_already_exists' || /already registered/i.test(e.message) ? 'taken'
         : e.code === 'email_not_confirmed' || /not confirmed/i.test(e.message) ? 'unconfirmed'
           : e.code === 'email_address_not_authorized' || /not authorized/i.test(e.message) ? 'noEmail'
+            : /error sending/i.test(e.message) ? 'noEmail'
             : e.code === 'weak_password' ? 'weakPassword'
               : /rate limit|security purposes/i.test(e.message) ? 'tooManyEmails'
                 : /failed to fetch|load failed|networkerror/i.test(e.message) ? 'offline' : e.message
   const clearError = useCallback(() => setError(''), [])
+  /** the code is used, or no longer wanted */
+  const endReset = useCallback(() => {
+    localStorage.removeItem(CODE_SENT)
+    setResetEmail('')
+    setStatus((s) => (s === 'resetSent' ? 'signedOut' : s))
+  }, [])
 
   async function signIn(addr: string, password: string) {
     if (!client) return false
@@ -181,13 +201,31 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     return 'confirm'
   }
 
-  /** Sends the email with the link to choose a new password. */
+  /** Sends the email with the code to choose a new password. */
   async function resetPassword(addr: string) {
     if (!client) return
     setError('')
     const { error: e } = await client.auth.resetPasswordForEmail(addr, { redirectTo: here() })
     if (e) setError(why(e))
-    else setStatus('resetSent')
+    else {
+      safeSet(CODE_SENT, JSON.stringify({ email: addr, at: Date.now() }))
+      setResetEmail(addr)
+      setStatus('resetSent')
+    }
+    return !e
+  }
+
+  /** The code from that email signs you in; what comes next is choosing the new password. */
+  async function enterCode(code: string) {
+    if (!client) return false
+    setError('')
+    // before the answer: the app must not show between the code and the new password
+    try { sessionStorage.setItem(RECOVERY, '1') } catch { /* private mode */ }
+    setRecovering(true)
+    const { error: e } = await client.auth.verifyOtp({ email: resetEmail, token: code, type: 'recovery' })
+    if (e) { endRecovery(); setError(e.code === 'otp_expired' || /expired|invalid/i.test(e.message) ? 'badCode' : why(e)); return false }
+    endReset()
+    return true
   }
 
   /** Saves the new password, after opening the link in the email. */
@@ -239,6 +277,6 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     dispatch({ type: 'synced', data: emptyData() })
   }
 
-  return { enabled: !!client, email, userId, status, ready, recovering, lastSync, error, clearError, endRecovery, signIn, signUp, signOut, eraseDevice, resetPassword, setNewPassword, syncNow }
+  return { enabled: !!client, email, userId, status, ready, recovering, lastSync, error, clearError, endRecovery, signIn, signUp, resetEmail, endReset, enterCode, signOut, eraseDevice, resetPassword, setNewPassword, syncNow }
 }
 export type Sync = ReturnType<typeof useSync>

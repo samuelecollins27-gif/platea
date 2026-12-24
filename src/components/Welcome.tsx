@@ -54,11 +54,12 @@ interface Props {
 /** What Platea opens on until you have an account: create it, or sign in. */
 export function Welcome({ sync, films, returning, note, onSkip, onClose }: Props) {
   const { t, lang, setLang } = useI18n()
-  const [mode, setMode] = useState<'create' | 'login'>(returning || sync.error ? 'login' : 'create')
+  const [mode, setMode] = useState<'create' | 'login'>(returning || sync.error || sync.resetEmail ? 'login' : 'create')
   const g = t.gate
   const choosing = !!sync.email && sync.recovering
-  const title = choosing ? g.newPasswordTitle : mode === 'create' ? g.createTitle : g.loginTitle
-  const text = choosing ? t.sync.newPasswordIntro : mode === 'create' ? (films ? g.createTextFilms(films) : g.createText) : g.loginText
+  const waiting = !choosing && sync.status === 'resetSent'
+  const title = choosing ? g.newPasswordTitle : waiting ? g.codeTitle : mode === 'create' ? g.createTitle : g.loginTitle
+  const text = choosing ? t.sync.newPasswordIntro : waiting ? g.codeText(sync.resetEmail) : mode === 'create' ? (films ? g.createTextFilms(films) : g.createText) : g.loginText
   return (
     <div className="gate">
       <div className="gate-top">
@@ -71,7 +72,7 @@ export function Welcome({ sync, films, returning, note, onSkip, onClose }: Props
           <>
             <h1>{title}</h1>
             <p className="gate-text">{text}</p>
-            {note && <div className="banner" role="status">{note}</div>}
+            {note && !waiting && <div className="banner" role="status">{note}</div>}
             <AccountForm sync={sync} mode={mode} onMode={setMode} />
             {onClose
               ? <button type="button" className="gate-quiet" onClick={onClose}>{g.close}</button>
