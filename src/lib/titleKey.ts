@@ -34,3 +34,6 @@ export function sameFilm(a: string, b: string): boolean {
   const [short, long] = wa.length <= wb.length ? [wa, wb] : [wb, wa]
   return short.length >= 2 && short.every((w) => long.includes(w))
 }
+
+/** True when a Wikipedia article's title is this film's title, whatever "(2023 film)" follows it. */
+export const sameTitle = (article: string, title: string) => titleKey(article.replace(/\s*\([^)]*\)\s*$/, '')) === titleKey(title)
