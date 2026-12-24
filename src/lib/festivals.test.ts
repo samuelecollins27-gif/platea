@@ -30,6 +30,10 @@ describe('festivals from Letterboxd tags', () => {
     const r = read([['2026-03-01', '🎥, arcadia di melzo'], ['2026-03-02', '🎥, anteo'], ['2026-03-03', '🎥, anteo citylife'], ['2026-03-04', '🎥, beltrade'], ['2026-03-05', '🎥, mo.ca']])
     expect(r.kept.map((x) => x.theaterId)).toEqual(['arcadia', 'lo-anteo-palazzo-del-cinema-milano', 'lo-citylife-anteo-milano', 'lo-cinema-beltrade-milano', 'moca'])
   })
+  it('places the Padova cinemas from their names', () => {
+    const r = read([['2026-03-01', '🎥, porto astra'], ['2026-03-02', '🎥 multiastra'], ['2026-03-03', '🎥, rex']])
+    expect(r.kept.map((x) => x.theaterId)).toEqual(['portoastra', 'multiastra', 'rex'])
+  })
   it('does not label a film from the festival seen later, in another town or at home', () => {
     const r = read([['2026-10-20', '🎥, sociale, venezia83'], ['2026-09-05', '🎥, oz, biennale'], ['2026-09-06', 'mubi, venezia83'], ['2026-11-20', '🎥, venezia83']])
     expect(fest(r)).toEqual([['f0', undefined, undefined, 'sociale'], ['f1', undefined, undefined, 'oz'], ['f3', undefined, undefined, null]])
@@ -74,8 +78,8 @@ describe('festivals on films already in the diary', () => {
 })
 
 describe('cinemas shown to everyone', () => {
-  it('lists Brescia, Arcadia and the three Milan cinemas, not the rest of Lombardy', () => {
-    expect(ALL_THEATERS.filter((t) => isListed(t) && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'CityLife Anteo'])
+  it('lists Brescia, Arcadia, the three Milan and the three Padova cinemas, not the rest of Lombardy', () => {
+    expect(ALL_THEATERS.filter((t) => isListed(t) && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'Cinema Rex', 'CityLife Anteo', 'MultiAstra', 'Porto Astra'])
   })
 })
 

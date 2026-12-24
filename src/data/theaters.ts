@@ -10,7 +10,7 @@ const commons = (file: string, credit: string, license: string, caption?: string
 })
 
 /**
- * Cinemas in Brescia. Addresses come from the cinemas' own listings; coordinates were
+ * Cinemas in Brescia, plus the few elsewhere that are always listed. Addresses come from the cinemas' own listings; coordinates were
  * checked against OpenStreetMap (Nominatim) on 2026-12-17. Users can still "Move pin".
  */
 export const BRESCIA_THEATERS: Theater[] = [
@@ -33,6 +33,16 @@ export const BRESCIA_THEATERS: Theater[] = [
   { id: 'arcadia', name: 'Arcadia Melzo', city: 'Melzo (MI)', area: 'Melzo, Milano', address: 'Via Martiri della Libertà 5', lat: 45.49885, lon: 9.41905, listed: true,
     screens: 5, halls: [{ name: 'Acqua', seats: 220 }, { name: 'Aria', seats: 220 }, { name: 'Energia', seats: 630 }, { name: 'Fuoco', seats: 220 }, { name: 'Terra', seats: 220 }],
     programmeUrl: 'https://www.arcadiacinema.com/melzo' },
+  // Padova (Sam 2026-12-24): always listed. Positions from Webtic (Porto Astra) and ComingSoon. Porto Astra's seats
+  // are counted on its Webtic plans, MultiAstra's come from its own site; Rex has one hall.
+  { id: 'portoastra', name: 'Porto Astra', city: 'Padova', area: 'Padova', address: 'Via Santa Maria Assunta 20', lat: 45.38365, lon: 11.8656, listed: true,
+    screens: 8, halls: [161, 223, 99, 99, 119, 119, 164, 204].map((seats, i) => ({ name: `Sala ${i + 1}`, seats })),
+    programmeUrl: 'https://portoastra.it/' },
+  { id: 'multiastra', name: 'MultiAstra', city: 'Padova', area: 'Padova', address: 'Via Tiziano Aspetti 21', lat: 45.42081, lon: 11.88064, listed: true,
+    screens: 3, halls: [{ name: 'Technicolor', seats: 334 }, { name: 'Astra', seats: 144 }, { name: "D'Essai", seats: 80 }],
+    programmeUrl: 'https://multiastra.it/' },
+  { id: 'rex', name: 'Cinema Rex', city: 'Padova', area: 'Padova', address: "Via Sant'Osvaldo 2", lat: 45.39092, lon: 11.8919, listed: true, screens: 1,
+    programmeUrl: 'https://www.cinemarex.it/' },
 ]
 
 /** Interior photos for the Lombardy cinemas, by id (only real photos of that cinema). */
