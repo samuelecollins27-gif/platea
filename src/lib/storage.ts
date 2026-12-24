@@ -3,6 +3,7 @@ import { emptyData, mergeData } from './store'
 
 export const DATA_KEY = 'platea:data:v1'
 const OWNER = 'platea:owner'
+const JOINING = 'platea:joining'
 const STASH = 'platea:stash:'
 const NOTES = 'platea:notes-archive'
 /** looked up again when missing: the first thing to go when the device is full */
@@ -48,22 +49,28 @@ export function takeOver(userId: string, current: AppData): AppData | null {
   try { if (raw) mine = JSON.parse(raw) } catch { /* unreadable: the cloud has the rest */ }
   safeSet(OWNER, userId)
   localStorage.removeItem(STASH + userId)
+  if (!owner) safeSet(JOINING, userId)
   // a diary started without an account joins the first one that signs in
-  if (!owner) return mine && mergeData(mine, current)
+  if (!owner) return mine && mergeData(mine, current, true)
   return mine ?? emptyData()
 }
 
 /** An account has been used on this device and its diary is still here. */
 export const hasOwner = () => !!localStorage.getItem(OWNER)
 
+/** The diary here is entering this account for the first time, and hasn't yet been saved there. */
+export const isJoining = (userId: string) => localStorage.getItem(JOINING) === userId
+export const joined = () => localStorage.removeItem(JOINING)
+
 /** After signing out with everything saved in the account: the next diary here starts from nobody's. */
 export function forgetOwner() {
   localStorage.removeItem(OWNER)
+  joined()
   localStorage.removeItem('platea:lastSync')
 }
 
 /** Everything about a diary goes, on this device only; the language and other settings stay. */
 export function eraseDeviceKeys() {
   const all = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
-  for (const k of all) if (k.startsWith(STASH) || [OWNER, NOTES, 'platea:lastSync', 'platea:lastBackup'].includes(k)) localStorage.removeItem(k)
+  for (const k of all) if (k.startsWith(STASH) || [OWNER, JOINING, NOTES, 'platea:lastSync', 'platea:lastBackup'].includes(k)) localStorage.removeItem(k)
 }

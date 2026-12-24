@@ -114,9 +114,10 @@ const it = {
   gate: {
     createTitle: 'C’è un posto per te in platea',
     createText: 'Crea il tuo account: ogni film che vedi al cinema resta salvato, su tutti i tuoi dispositivi.',
-    createTextFilms: (n: number) => (n === 1 ? 'Crea il tuo account: il film che hai già registrato qui viene con te, su tutti i tuoi dispositivi.' : `Crea il tuo account: i ${n} film che hai già registrato qui vengono con te, su tutti i tuoi dispositivi.`),
+    createTextFilms: (n: number) => (n === 1 ? 'Inserisci la tua email: il film che hai già registrato resta tuo e lo ritrovi su tutti i tuoi dispositivi.' : `Inserisci la tua email: i ${n} film che hai già registrato restano tuoi e li ritrovi su tutti i tuoi dispositivi.`),
     loginTitle: 'Il tuo posto è ancora qui',
     loginText: 'Accedi e ritrovi il tuo diario come l’avevi lasciato.',
+    loginTextFilms: (n: number) => (n === 1 ? 'Accedi: il film registrato qui si aggiunge al tuo diario.' : `Accedi: i ${n} film registrati qui si aggiungono al tuo diario.`),
     newPasswordTitle: 'Una password nuova',
     codeTitle: 'Guarda la posta',
     codeText: (email: string) => `Se ${email} ha un account, tra poco riceve un codice. Scrivilo qui. Non lo vedi? Controlla anche lo spam.`,
@@ -526,9 +527,10 @@ const en: Dict = {
   gate: {
     createTitle: 'There’s a seat here for you',
     createText: 'Create your account: every film you see at the cinema stays saved, on all your devices.',
-    createTextFilms: (n) => (n === 1 ? 'Create your account: the film you’ve already logged here comes with you, on all your devices.' : `Create your account: the ${n} films you’ve already logged here come with you, on all your devices.`),
+    createTextFilms: (n) => (n === 1 ? 'Enter your email: the film you’ve already logged stays yours, on all your devices.' : `Enter your email: the ${n} films you’ve already logged stay yours, on all your devices.`),
     loginTitle: 'Your seat is still here',
     loginText: 'Sign in and find your diary as you left it.',
+    loginTextFilms: (n) => (n === 1 ? 'Sign in: the film logged here is added to your diary.' : `Sign in: the ${n} films logged here are added to your diary.`),
     newPasswordTitle: 'A new password',
     codeTitle: 'Check your email',
     codeText: (email) => `If ${email} has an account, a code is on its way. Type it here. Can’t see it? Check the spam folder too.`,
