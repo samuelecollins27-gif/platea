@@ -1,6 +1,6 @@
 // Fetches this week's programme for the Brescia cinemas and writes public/showtimes.json:
 // Moretto, Oz and Sociale from ilregnodelcinema.com; Nuovo Eden, Arcadia Melzo and Porto Astra from Webtic;
-// MultiAstra from its own site; Sereno, Santa Giulia and Rex from listing sites.
+// MultiAstra and Mayo Movie World from their own sites; Sereno, Santa Giulia and Rex from listing sites.
 // Run by the deploy workflow before each build and on a
 // schedule, so the site always ships a fresh copy. Never fails the build: a
 // cinema whose page can't be read is just left out.
@@ -198,6 +198,61 @@ export function parseMultiAstra(html, now = new Date()) {
   return [...films.values()].sort((a, b) => a.title.localeCompare(b.title, 'it'))
 }
 
+/** Mayo Movie World (Castlebar): every film page carries its shows as schema.org data, made for machines. */
+export const MAYO = 'https://www.mayomovieworld.ie/'
+
+/** The film pages named in the sitemap or on the home page, each once (a concert can be under both movies/ and events/). */
+export function mayoFilmPages(text) {
+  const bySlug = new Map()
+  for (const [, kind, slug] of text.matchAll(/\/(movies|events)\/([a-z0-9-]+)(?=[?"<])/g)) {
+    if (!bySlug.has(slug)) bySlug.set(slug, `${MAYO}${kind}/${slug}`)
+  }
+  return [...bySlug.values()]
+}
+
+/** One film page → the film with its shows in Irish time, or null when nothing is scheduled. */
+export function parseMayo(html) {
+  const nodes = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+    .flatMap(([, json]) => { try { return JSON.parse(json)['@graph'] ?? [] } catch { return [] } })
+  const shows = nodes.filter((n) => n['@type'] === 'ScreeningEvent' && !/cancel/i.test(n.eventStatus ?? '')).flatMap((n) => {
+    const at = new Date(n.startDate)
+    if (Number.isNaN(at.getTime())) return []
+    const [d, t] = at.toLocaleString('sv-SE', { timeZone: 'Europe/Dublin' }).split(' ')
+    return [{ d, t: t.slice(0, 5) }]
+  })
+  const film = nodes.find((n) => n['@type'] === 'Movie')
+  const title = decode(film?.name ?? nodes.find((n) => n['@type'] === 'ScreeningEvent')?.name.replace(/ – Screen \d+$/, '') ?? '').trim()
+  if (!title || !shows.length) return null
+  const [, h = 0, m = 0] = film?.duration?.match(/^PT(?:(\d+)H)?(?:(\d+)M)?/) ?? []
+  return {
+    title,
+    poster: film?.image?.[0],
+    director: film?.director?.map((x) => x.name).join(', ') || undefined,
+    genre: film?.genre?.join(', ') || undefined,
+    runtime: Number(h) * 60 + Number(m) || undefined,
+    shows: shows.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)),
+  }
+}
+
+async function fetchMayo() {
+  const page = async (url) => {
+    const res = await fetch(url, { headers: { 'User-Agent': 'Platea (personal cinema diary)' }, signal: AbortSignal.timeout(20000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return res.text()
+  }
+  const films = []
+  // one page at a time, to go easy on the site; a page that fails loses only its film
+  for (const url of mayoFilmPages(await page(MAYO) + await page(`${MAYO}sitemap.xml`))) {
+    try {
+      const film = parseMayo(await page(url))
+      if (film) films.push(film)
+    } catch (e) {
+      console.warn(`${url}: skipped (${e.message})`)
+    }
+  }
+  return films.sort((a, b) => a.title.localeCompare(b.title, 'it'))
+}
+
 /** Today's date in Brescia, as YYYY-MM-DD. */
 export const romeDay = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' })
 
@@ -302,6 +357,13 @@ async function main() {
     console.log(`multiastra: ${films.length} films`)
   } catch (e) {
     console.warn(`multiastra: skipped (${e.message})`)
+  }
+  try {
+    const films = await fetchMayo()
+    out.cinemas.mayomovieworld = { url: MAYO, films }
+    console.log(`mayomovieworld: ${films.length} films`)
+  } catch (e) {
+    console.warn(`mayomovieworld: skipped (${e.message})`)
   }
   for (const [id, sources] of Object.entries(LISTINGS)) {
     const prog = await fetchListing(sources)
