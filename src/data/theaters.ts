@@ -1,6 +1,7 @@
 import type { Theater } from '../types'
 import lombardia from './lombardia.json'
 import province from './province.json'
+import { HALLS } from './halls'
 
 const commons = (file: string, credit: string, license: string, caption?: string): Theater['photo'] => ({
   url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1000`,
@@ -21,7 +22,7 @@ export const BRESCIA_THEATERS: Theater[] = [
   { id: 'sociale', name: 'Cinema Sociale', city: 'Brescia', area: 'Centro storico', address: 'Via Felice Cavallotti 20', lat: 45.53594, lon: 10.22061, screens: 1,
     photo: commons('Sociale_Brescia.jpg', 'BresciaCity', 'CC BY-SA 3.0', 'Teatro Sociale') },
   { id: 'oz', name: 'Multisala Oz', city: 'Brescia', area: 'Chiesanuova', address: 'Via Sorbanella 12', lat: 45.5235, lon: 10.1781, screens: 10 },
-  { id: 'santagiulia', name: 'Cinema Teatro Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.58267, lon: 10.2346, screens: 1, halls: [{ name: 'Sala unica' }] },
+  { id: 'santagiulia', name: 'Cinema Teatro Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.58267, lon: 10.2346, screens: 1 },
   { id: 'sereno', name: 'Cinema Sereno', city: 'Brescia', area: 'Villaggio Sereno', address: 'Traversa XII 158', lat: 45.51058, lon: 10.18694, screens: 1 },
   // closed since 16 January 2023 with the Freccia Rossa mall (Sam 2026-12-24): kept to log films seen there.
   // Halls and seats from the operator's sheet on lombardiaspettacolo.com, position from film.it.
@@ -119,7 +120,7 @@ export function isListed(t: Theater, visited = false): boolean {
 }
 
 /** Every built-in cinema: Brescia first (the map opens there and name matching prefers them). */
-export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS, ...PROVINCE_THEATERS]
+export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS, ...PROVINCE_THEATERS].map((t) => ({ ...t, ...HALLS[t.id] }))
 
 /** From the long lists (Lombardy, provinces), not one of the hand-picked cinemas: their names never match a bare tag. */
 export const fromLongList = (id: string) => /^(lo|it)-/.test(id)
