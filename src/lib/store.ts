@@ -35,7 +35,7 @@ export function withDefaults(data: AppData): AppData {
   const theaters = data.theaters.map(noNote).map((t) => {
     const d = builtIn.get(t.id)
     if (!d || t.custom) return t
-    return { ...t, name: d.name, area: d.area, address: d.address, city: d.city, seasonal: d.seasonal, event: d.event, hidden: d.hidden, listed: d.listed, halls: d.halls, photo: d.photo, screens: d.screens, programmeUrl: d.programmeUrl, ...(t.moved ? {} : { lat: d.lat, lon: d.lon }) }
+    return { ...t, name: d.name, area: d.area, address: d.address, city: d.city, seasonal: d.seasonal, closed: d.closed, event: d.event, hidden: d.hidden, listed: d.listed, halls: d.halls, photo: d.photo, screens: d.screens, programmeUrl: d.programmeUrl, ...(t.moved ? {} : { lat: d.lat, lon: d.lon }) }
   })
   const have = new Set(theaters.map((t) => t.id))
   return { ...data, theaters: [...theaters, ...ALL_THEATERS.filter((t) => !have.has(t.id))], screenings: data.screenings.map(noNote) }
