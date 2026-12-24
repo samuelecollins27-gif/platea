@@ -187,6 +187,7 @@ const linkPatch = (row: Screening, s: Screening): Partial<Screening> => ({
   ...(s.year ? {} : { year: row.year }),
   ...(s.rating ? {} : { rating: row.rating }),
   ...(s.theaterId ? {} : { theaterId: row.theaterId }),
+  ...(s.rewatch === undefined && row.rewatch ? { rewatch: true } : {}),
 })
 
 /**

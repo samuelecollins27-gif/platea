@@ -2,7 +2,7 @@ import { nextRating } from '../lib/rating'
 import { useEffect, useRef, useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
-import { PROJECTION_ORDER, formatParts, isReRelease, isYearOnly, looksReRelease, todayISO } from '../lib/format'
+import { PROJECTION_ORDER, formatParts, isReRelease, isYearOnly, looksReRelease, returnLabel, seenBefore, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { FestivalOptions } from './FestivalOptions'
 import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
@@ -17,6 +17,8 @@ interface Props {
   /** screens already used at each cinema, offered as quick picks */
   usedScreens: Map<string, string[]>
   existing?: Screening
+  /** the whole diary, to notice a film already seen */
+  diary: Screening[]
   defaultTheaterId?: string
   /** the festival this form was opened from */
   openedFestival?: string
@@ -33,7 +35,7 @@ interface Props {
   onLayout: (theaterId: string, screen: string, l: Layout) => void
 }
 
-export function LogView({ theaters, usedScreens, existing, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, diary, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital', vo: prefill?.vo })
@@ -49,6 +51,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     openAir: fp.openAir,
     // null on a new film: worked out from the dates until it is set by hand
     reRelease: existing ? isReRelease(existing) : null as boolean | null,
+    // null on a new film: on when the diary already has it, until it is set by hand
+    rewatch: existing ? !!existing.rewatch : null as boolean | null,
     seat: existing?.seat ?? '',
     screen: existing?.screen ?? '',
     rating: existing?.rating ?? 0,
@@ -78,6 +82,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   const [editing, setEditing] = useState(false)
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
   const reRelease = d.reRelease ?? looksReRelease(d.date, Number(d.year) || undefined, picked?.title === d.title.trim() ? picked.released : undefined)
+  const rewatch = d.rewatch ?? seenBefore({ title: d.title, year: Number(d.year) || undefined, date: d.date }, diary)
+  const again = returnLabel({ reRelease, rewatch })
   const theater = theaters.find((x) => x.id === d.theaterId)
   const realScreens = planScreens(theater?.id)
   const plan = theater ? planFor(theater.id, d.screen) : null
@@ -148,7 +154,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
       seat: d.seat.trim() || undefined,
       screen: d.screen.trim() || undefined,
       rating: d.rating || undefined,
-      rewatch: existing?.rewatch,
+      // left out unless on or switched off by hand, so an unasked "no" never overrides Letterboxd's "yes"
+      rewatch: rewatch || (existing ? existing.rewatch !== undefined : d.rewatch !== null) ? rewatch : undefined,
       letterboxdUri: existing?.letterboxdUri,
       poster: picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined,
     })
@@ -160,7 +167,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   const otherDay = d.date !== '' && d.date !== today && d.date !== yesterday
   const thisYear = Number(today.slice(0, 4))
   // what the extra details hold, shown on the closed "Altri dettagli" button
-  const extras = [d.festival ? festivalLabel(d) : '', d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', reRelease ? t.log.reRelease : ''].filter(Boolean)
+  const extras = [d.festival ? festivalLabel(d) : '', d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', again ? t.log[again] : ''].filter(Boolean)
   const [more, setMore] = useState(extras.length > 0)
   // projections combine (IMAX + 3D); Digitale means none of them
   const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
@@ -177,7 +184,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
           placeholder={t.log.filmPlaceholder}
           // another title: the year that came with the chosen film goes too
           onChange={(v) => setD({ ...d, title: v, year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year })}
-          onPick={(f) => { setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, reRelease: !existing && picked && picked.title !== f.title ? null : d.reRelease }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
+          onPick={(f) => { setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null } : {}) }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
         />
       </label>
       <label className="field">{t.log.cinema}
@@ -278,12 +285,13 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
               <button type="button" className={`pill${d.vo ? ' on' : ''}`} aria-pressed={d.vo} onClick={() => set('vo', !d.vo)}>{t.log.vo}</button>
               <button type="button" className={`pill${d.openAir ? ' on' : ''}`} aria-pressed={d.openAir} onClick={() => set('openAir', !d.openAir)}>{t.formats['Open air']}</button>
               <button type="button" className={`pill${reRelease ? ' on' : ''}`} aria-pressed={reRelease} onClick={() => set('reRelease', !reRelease)}>{t.log.reRelease}</button>
+              <button type="button" className={`pill${rewatch ? ' on' : ''}`} aria-pressed={rewatch} onClick={() => set('rewatch', !rewatch)}>{t.log.rewatch}</button>
             </div>
           </fieldset>
         </div>
       )}
 
-      <Stub screening={{ ...d, reRelease, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name} lookup={!!existing && d.title === existing.title} />
+      <Stub screening={{ ...d, reRelease, rewatch, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name} lookup={!!existing && d.title === existing.title} />
       {error && <div className="banner error">{error}</div>}
       <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
       {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}

@@ -5,6 +5,7 @@ export function todayISO(daysAgo = 0): string {
 }
 
 import type { Format, Screening } from '../types'
+import { titleKey } from './titleKey'
 
 /** True when only the year of the screening is remembered ("2009"). */
 export const isYearOnly = (date: string) => /^\d{4}$/.test(date)
@@ -51,6 +52,26 @@ export function looksReRelease(date: string, year?: number, released?: string): 
     return date >= `${year + 2}${released.slice(4)}`
   }
   return Number(date.slice(0, 4)) - year >= 2
+}
+
+/**
+ * Guess for a film logged by hand: the diary already has it on an earlier day. Titles must match in
+ * full ("Mad Max" isn't "Mad Max: Fury Road") and the film years, when both known, must agree (remakes).
+ */
+export function seenBefore(film: Pick<Screening, 'title' | 'year' | 'date'>, diary: Pick<Screening, 'title' | 'year' | 'date'>[]): boolean {
+  const key = titleKey(film.title)
+  if (!key || !film.date) return false
+  return diary.some((s) => {
+    if (!s.date || titleKey(s.title) !== key || (film.year && s.year && Math.abs(film.year - s.year) > 1)) return false
+    // with only a year on either side, two visits in the same year can't be put in order
+    return isYearOnly(s.date) || isYearOnly(film.date) ? s.date.slice(0, 4) < film.date.slice(0, 4) : s.date < film.date
+  })
+}
+
+/** Which words a ticket carries for a film that came back, or that you went back to. */
+export function returnLabel(s: Pick<Screening, 'reRelease' | 'rewatch' | 'tags'>): 'reRelease' | 'rewatch' | 'rewatchReRelease' | null {
+  if (isReRelease(s)) return s.rewatch ? 'rewatchReRelease' : 'reRelease'
+  return s.rewatch ? 'rewatch' : null
 }
 
 /** Labels to show for a screening's format, e.g. ["IMAX", "VO"]. Digital is the standard and is never shown. */

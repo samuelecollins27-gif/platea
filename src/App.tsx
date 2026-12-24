@@ -342,6 +342,7 @@ export default function App() {
           key={`${view.theaterId ?? view.festival ?? 'log'}-${view.prefill?.title ?? ''}`}
           prefill={view.prefill}
           theaters={listed}
+          diary={data.screenings}
           usedScreens={usedScreens}
           onLayout={(theaterId, screen, l) => {
             const th = data.theaters.find((x) => x.id === theaterId)
@@ -372,6 +373,7 @@ export default function App() {
           key={s.id}
           // a film logged at a hidden cinema (MO.CA) keeps its cinema in the picker while you edit it
           theaters={listed.some((x) => x.id === s.theaterId) ? listed : [...listed, ...data.theaters.filter((x) => x.id === s.theaterId)]}
+          diary={data.screenings}
           usedScreens={usedScreens}
           onLayout={(theaterId, screen, l) => {
             const th = data.theaters.find((x) => x.id === theaterId)
