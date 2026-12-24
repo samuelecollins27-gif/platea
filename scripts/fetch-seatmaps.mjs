@@ -1,5 +1,5 @@
 // Fetches the real seating plans of the Brescia screens sold through Webtic
-// (Il Regno del Cinema: Moretto, Multisala Oz, Sociale; Nuovo Eden; Arcadia Melzo) and writes
+// (Il Regno del Cinema: Moretto, Multisala Oz, Sociale; Nuovo Eden; Arcadia Melzo; Porto Astra) and writes
 // src/data/seatmaps.json. Plans rarely change, so this is run by hand
 // (`npm run seatmaps`) and the result is committed. Read-only: it asks for the
 // plan of each screen, the same public request the booking page makes.
@@ -16,6 +16,7 @@ export const VENUES = {
   eden: { local: 5209, screens: { 73: 'Sala 1', 293: 'Sala 2' } },
   // Arcadia Melzo: five named screens (Webtic also lists an unused plan, 51, left out)
   arcadia: { local: 5085, screens: { 11: 'Acqua', 13: 'Aria', 15: 'Energia', 17: 'Fuoco', 19: 'Terra' } },
+  portoastra: { local: 5082, screens: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [73 + i, `Sala ${i + 1}`])) },
 }
 
 /** Webtic seat type → one letter: S standard, D wheelchair space, A companion, R reserved. */

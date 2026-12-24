@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS script without types
-import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon } from './fetch-showtimes.mjs'
+import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents } from './fetch-showtimes.mjs'
 
 describe('programme scraper', () => {
   it('cleans titles and splits the version', () => {
@@ -79,5 +79,24 @@ describe('Arcadia Melzo (Webtic)', () => {
     expect(titles.some((t) => /energia|70mm|infinity/i.test(t))).toBe(false)
     const dune = films.find((f) => f.title === 'Dune - Parte Tre')!
     expect(new Set(dune.shows.map((s) => s.v ?? ''))).toEqual(new Set(['', '70mm Energia', 'O.V. sub ita', '70mm Energia O.V. sub ita']))
+  })
+})
+
+describe('Padova', () => {
+  it('reads Porto Astra\'s "Vos" titles and gives accents back', () => {
+    expect(webticVersion('Vos Dune - Part Three', ['O.V.', '6+'])).toEqual({ title: 'Dune - Part Three', version: 'O.V. sub ita' })
+    expect(withAccents("Succedera' Questa Notte", 'Succederà questa notte')).toBe('Succederà questa notte')
+    expect(withAccents("Un Po' Di Te", 'A Bit of You')).toBe("Un Po' Di Te")
+  })
+  it('reads MultiAstra\'s week, day by day', () => {
+    const film = (name: string, times: string) => `<ul class='x-block-grid two-up orariUl'><li class='block_grid_item'><b> <a style='color:white;' href='https://multiastra.it/?post_type=remotefilm&#38;p=1'>${name}</a></b></li><li class='block_grid_item'><b class=''>${times}</b></li></ul>`
+    const time = (t: string) => `<span class='x-column x-sm '><a href='https://x/film/a/1#sala' target='_blank'><span class=''style='color:white;'>${t}</span></a></span>`
+    const html = `<li><a id="x-legacy-tab-1" role="tab">31/12<br><b>Giovedì</b></a></li><li><a id="x-legacy-tab-2" role="tab">01/01<br><b>Venerdì</b></a></li>
+<div id="x-legacy-panel-1" class="x-tab-pane">${film('i swear – e’ più forte di me', time('18.40') + time("9.15<span style='padding-left:3px;' class='nb nb1'>V.O.S</span>"))}${film("the debut<span class='nb'>Anteprima</span>", time('20.30'))}</div>
+<div id="x-legacy-panel-2" class="x-tab-pane">${film('i swear – e’ più forte di me', time('15.00'))}</div>`
+    expect(parseMultiAstra(html, new Date('2026-12-30'))).toEqual([
+      { title: 'I SWEAR – È PIÙ FORTE DI ME', shows: [{ d: '2026-12-31', t: '09:15', v: 'O.V. sub ita' }, { d: '2026-12-31', t: '18:40' }, { d: '2027-01-01', t: '15:00' }] },
+      { title: 'THE DEBUT', shows: [{ d: '2026-12-31', t: '20:30' }] },
+    ])
   })
 })
