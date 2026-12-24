@@ -2,7 +2,7 @@ import { safeSet } from '../lib/storage'
 import { useState } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
-import { isCounted, overLastYear, undatedMoments, yearStats } from '../lib/stats'
+import { isCounted, overLastYear, topRated, undatedMoments, yearStats } from '../lib/stats'
 import { useFilmFacts } from '../lib/filmInfo'
 import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
 import { festivalFullName, isPlaced } from '../lib/festivals'
@@ -64,9 +64,11 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
   const maxW = Math.max(1, ...st.weekdays)
   const maxR = Math.max(1, ...st.ratings)
   const weekdayLabels = [...t.weekdays.slice(1), t.weekdays[0]]
-  const best = st.list.filter((s) => s.rating).sort((a, b) => b.rating! - a.rating! || b.date.localeCompare(a.date))[0]
+  const tops = topRated(st.list)
+  // one favourite sits with the first and last film; more than one get their own rows, all of them
+  const best = tops.length === 1 ? tops[0] : undefined
   const { first, last } = st
-  const others = undatedMoments(st, [first, last, best])
+  const others = undatedMoments(st, [first, last, ...tops])
   const undated = st.films - st.dated
   const wall = [...st.list].reverse()
   const open = (s: Screening) => () => onOpenFilm(s.id)
@@ -112,12 +114,18 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
 
       <div className="card">
         <span className="label">{ts.moments}</span>
-        <div className="moments">
+        {(first || last || best || others.length > 0) && <div className="moments">
           {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{ts.first}</i><b>{first.title}</b><small>{fmtDate(first.date, t)}</small></span></button>}
           {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{ts.last}</i><b>{last.title}</b><small>{fmtDate(last.date, t)}</small></span></button>}
           {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{ts.best}</i><b>{best.title}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
           {others.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><i>{ts.seenIn(s.date)}</i><b>{s.title}</b>{s.rating ? <small className="amber">{stars(s.rating, t)}</small> : null}</span></button>)}
-        </div>
+        </div>}
+        {tops.length > 1 && <>
+          <span className="moments-top">{ts.bests} <span className="amber">{stars(tops[0].rating, t)}</span></span>
+          <div className="moments">
+            {tops.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><b>{s.title}</b><small>{fmtDate(s.date, t)}</small></span></button>)}
+          </div>
+        </>}
         {(st.reReleases > 0 || st.rewatches > 0) && (
           <div className="chips">
             {st.reReleases > 0 && <span className="chip">{ts.reReleases(st.reReleases)}</span>}

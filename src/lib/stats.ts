@@ -112,6 +112,18 @@ export function undatedMoments(st: Pick<YearStats, 'list'>, shown: (Screening | 
   return st.list.filter((s) => isYearOnly(s.date) && !taken.has(s.id)).slice(0, Math.max(0, slots - taken.size))
 }
 
+/** Every film with the period's highest rating, latest first; one seen twice appears once. */
+export function topRated(list: Screening[]): Screening[] {
+  const top = Math.max(0, ...list.map((s) => s.rating ?? 0))
+  if (!top) return []
+  const films = new Map<string, Screening>()
+  for (const s of list.filter((x) => x.rating === top).sort((a, b) => b.date.localeCompare(a.date))) {
+    const k = `${s.title.trim().toLowerCase()}|${s.year ?? ''}`
+    if (!films.has(k)) films.set(k, s)
+  }
+  return [...films.values()]
+}
+
 /** Special formats only: digital is the standard and isn't counted. */
 function statFormats(s: Screening): string[] {
   const p = formatParts(s)
