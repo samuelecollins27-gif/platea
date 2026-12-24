@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { fmtDate, stars, useI18n } from '../i18n'
-import { formatLabels, isReRelease, isYearOnly } from '../lib/format'
+import { formatLabels, isYearOnly, returnLabel } from '../lib/format'
 import { festivalFullName, festivalLabel } from '../lib/festivals'
 import { nextRating } from '../lib/rating'
 
@@ -27,7 +27,8 @@ export function FilmTicket({ screening: o, theater, current, onOpen, onEdit, onR
   const yearOnly = isYearOnly(o.date)
   const day = fmtDate(o.date, t)
   const [stubLabel, stubMain, stubSub] = o.seat ? [t.log.seat, o.seat, ''] : yearOnly ? [t.film.seenIn, o.date, ''] : [t.film.seenOn, day.replace(/ \d{4}$/, ''), o.date.slice(0, 4)]
-  const meta = [o.seat ? day : null, o.screen, ...formatLabels(o).map((f) => t.formats[f]), isReRelease(o) ? t.log.reRelease : null].filter(Boolean).join(', ')
+  const again = returnLabel(o)
+  const meta = [o.seat ? day : null, o.screen, ...formatLabels(o).map((f) => t.formats[f]), again && t.log[again]].filter(Boolean).join(', ')
   return (
     <div className={`fticket${current ? ' on' : ''}${onOpen ? ' tappable' : ''}`} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined}
       onClick={onOpen ? (e) => { if (!(e.target as HTMLElement).closest('button')) onOpen(o.id) } : undefined}
