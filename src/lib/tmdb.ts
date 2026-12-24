@@ -1,5 +1,6 @@
 import { TMDB_KEY } from '../config'
 import type { Lang } from '../i18n'
+import { sameTitle } from './titleKey'
 
 export interface FilmHit { id: number; title: string; year?: number; released?: string; poster?: string; small?: string }
 
@@ -37,6 +38,26 @@ async function tmdbGet<T>(path: string, params: Record<string, string>): Promise
   const res = await fetch(url, { headers: bearer ? { Authorization: `Bearer ${key}` } : undefined })
   if (!res.ok) throw new Error(`TMDb ${res.status}`)
   return res.json() as Promise<T>
+}
+
+export interface Plot { text: string; url: string }
+interface PlotHit { id: number; title?: string; original_title?: string; release_date?: string; overview?: string }
+
+/** The search result that is this film: from about the right year (when known), the same title first; without a year only the same title will do. */
+export function pickPlot(hits: PlotHit[], title: string, year?: number): PlotHit | undefined {
+  const same = (h: PlotHit) => [h.title, h.original_title].some((x) => !!x && sameTitle(x, title))
+  if (!year) return hits.find(same)
+  const near = hits.filter((h) => h.release_date && Math.abs(Number(h.release_date.slice(0, 4)) - year) <= 1)
+  return near.find(same) ?? near[0]
+}
+
+/** What the film is about, in the app's language, from TMDb; null when TMDb has no plot in it. */
+export async function tmdbPlot(title: string, year: number | undefined, lang: Lang): Promise<Plot | null> {
+  if (!tmdbEnabled()) return null
+  const { results } = await tmdbGet<{ results?: PlotHit[] }>('search/movie', { query: title, include_adult: 'false', language: lang === 'en' ? 'en-US' : 'it-IT' })
+  const hit = pickPlot(results ?? [], title, year)
+  const text = hit?.overview?.trim()
+  return text ? { text, url: `https://www.themoviedb.org/movie/${hit!.id}` } : null
 }
 
 /** The film's real running time in minutes from TMDb, or null when TMDb doesn't know the film or its length. */
