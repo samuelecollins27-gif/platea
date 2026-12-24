@@ -68,12 +68,15 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     else if (from === '') clearDraft()
   }, [d, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
-  const [mapOpen, setMapOpen] = useState(false)
+  /** the seat map left open, as a mapKey: choosing another hall or cinema closes it by itself */
+  const [openMap, setOpenMap] = useState('')
   const [editing, setEditing] = useState(false)
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
   const theater = theaters.find((x) => x.id === d.theaterId)
   const realScreens = planScreens(theater?.id)
   const plan = theater ? planFor(theater.id, d.screen) : null
+  const mapKey = (screen: string) => `${d.theaterId}|${planFor(d.theaterId, screen)?.name ?? 'grid'}`
+  const mapOpen = openMap === mapKey(d.screen)
   const screenOptions = [...new Set([
     ...realScreens,
     ...(theater?.halls?.map((h) => h.name) ?? []),
@@ -81,6 +84,13 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     ...(usedScreens.get(d.theaterId) ?? []),
     ...(d.festival && !d.theaterId ? Object.values(festivalById(d.festival)?.halls ?? {}) : []),
   ])]
+
+  /** Tap a hall to choose it, again to clear it. Its real plan opens with it; the made-up grid doesn't. */
+  function pickScreen(name: string) {
+    const screen = d.screen === name ? '' : name
+    set('screen', screen)
+    if (screen && planFor(d.theaterId, screen)) setOpenMap(mapKey(screen))
+  }
 
   function rate(n: number) {
     // tap a star to set it; tap the same star again for a half star; again to clear
@@ -194,7 +204,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
               <legend>{t.log.screen}</legend>
               <div className="pills tight scroll">
                 {screenOptions.map((name) => (
-                  <button type="button" key={name} className={`pill${d.screen === name ? ' on' : ''}`} aria-pressed={d.screen === name} onClick={() => set('screen', d.screen === name ? '' : name)}>{name}</button>
+                  <button type="button" key={name} className={`pill${d.screen === name ? ' on' : ''}`} aria-pressed={d.screen === name} onClick={() => pickScreen(name)}>{name}</button>
                 ))}
                 <input className="fld pill-input" value={screenOptions.includes(d.screen) ? '' : d.screen} onChange={(e) => set('screen', e.target.value)} placeholder={t.log.otherScreen} aria-label={t.log.otherScreen} />
               </div>
@@ -210,7 +220,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
           </div>
           {theater && (
             <div className="seat-block">
-              <button type="button" className="chip-btn" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
+              <button type="button" className="chip-btn" aria-expanded={mapOpen} onClick={() => setOpenMap(mapOpen ? '' : mapKey(d.screen))}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
               {mapOpen && (
                 <>
                   <SeatMap
