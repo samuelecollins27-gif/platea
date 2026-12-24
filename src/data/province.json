@@ -1,0 +1,875 @@
+[
+ {
+  "id": "it-torino",
+  "name": "UCI Cinemas Torino Lingotto",
+  "city": "Torino",
+  "area": "Torino",
+  "address": "Via Nizza 262",
+  "lat": 45.03175,
+  "lon": 7.66562
+ },
+ {
+  "id": "it-vercelli",
+  "name": "Movie Planet Borgo Vercelli",
+  "city": "Borgo Vercelli",
+  "area": "Borgo Vercelli, Vercelli",
+  "address": "Strada statale 11, bivio Sesia",
+  "lat": 45.33848,
+  "lon": 8.45182
+ },
+ {
+  "id": "it-novara",
+  "name": "Cinema Vip Novara",
+  "city": "Novara",
+  "area": "Novara",
+  "address": "Via Costantino Perazzi 3/c",
+  "lat": 45.44467,
+  "lon": 8.61037
+ },
+ {
+  "id": "it-cuneo",
+  "name": "Cinelandia Borgo San Dalmazzo",
+  "city": "Borgo San Dalmazzo",
+  "area": "Borgo San Dalmazzo, Cuneo",
+  "address": "Via Cuneo 86",
+  "lat": 44.34714,
+  "lon": 7.50649
+ },
+ {
+  "id": "it-asti",
+  "name": "Cinelandia Asti",
+  "city": "Asti",
+  "area": "Asti",
+  "address": "Corso Alessandria 250",
+  "lat": 44.90656,
+  "lon": 8.22684
+ },
+ {
+  "id": "it-alessandria",
+  "name": "Cineplex Moderno Alessandria",
+  "city": "Alessandria",
+  "area": "Alessandria",
+  "address": "Via Gambalera, angolo Via Rana",
+  "lat": 44.88555,
+  "lon": 8.69829
+ },
+ {
+  "id": "it-biella",
+  "name": "Cinema Mazzini Biella",
+  "city": "Biella",
+  "area": "Biella",
+  "address": "Via Giuseppe Mazzini 20",
+  "lat": 45.56347,
+  "lon": 8.05449
+ },
+ {
+  "id": "it-verbania",
+  "name": "Cinelandia Verbania",
+  "city": "Verbania",
+  "area": "Verbania, Verbano-Cusio-Ossola",
+  "address": "Via Alfonso Lamarmora 16",
+  "lat": 45.93432,
+  "lon": 8.57173
+ },
+ {
+  "id": "it-aosta",
+  "name": "Cinelandia Aosta",
+  "city": "Saint-Christophe",
+  "area": "Saint-Christophe, Aosta",
+  "address": "Località Grand Chemin 1",
+  "lat": 45.74123,
+  "lon": 7.36649
+ },
+ {
+  "id": "it-genova",
+  "name": "UCI Cinemas Fiumara",
+  "city": "Genova",
+  "area": "Genova",
+  "address": "Via Paolo Mantovani",
+  "lat": 44.41361,
+  "lon": 8.8806
+ },
+ {
+  "id": "it-imperia",
+  "name": "Teatro Ariston Sanremo",
+  "city": "Sanremo",
+  "area": "Sanremo, Imperia",
+  "address": "Via Giacomo Matteotti 212",
+  "lat": 43.8175,
+  "lon": 7.7779
+ },
+ {
+  "id": "it-savona",
+  "name": "Multisala Diana Savona",
+  "city": "Savona",
+  "area": "Savona",
+  "address": "Via Giuseppe Brignoni 1",
+  "lat": 44.31065,
+  "lon": 8.47897
+ },
+ {
+  "id": "it-la-spezia",
+  "name": "Megacine La Spezia",
+  "city": "La Spezia",
+  "area": "La Spezia",
+  "address": "Via del Canaletto 140",
+  "lat": 44.11531,
+  "lon": 9.84584
+ },
+ {
+  "id": "it-bolzano",
+  "name": "Cineplexx Bolzano",
+  "city": "Bolzano",
+  "area": "Bolzano",
+  "address": "Via del Macello 53/a",
+  "lat": 46.49305,
+  "lon": 11.36095
+ },
+ {
+  "id": "it-trento",
+  "name": "Multisala Modena Trento",
+  "city": "Trento",
+  "area": "Trento",
+  "address": "Viale San Francesco d'Assisi 6",
+  "lat": 46.06715,
+  "lon": 11.12582
+ },
+ {
+  "id": "it-verona",
+  "name": "The Space Cinema La Grande Mela",
+  "city": "Sona",
+  "area": "Sona, Verona",
+  "address": "Via Trentino 1",
+  "lat": 45.43958,
+  "lon": 10.86413
+ },
+ {
+  "id": "it-vicenza",
+  "name": "The Space Cinema Vicenza",
+  "city": "Torri di Quartesolo",
+  "area": "Torri di Quartesolo, Vicenza",
+  "address": "Via Brescia 13",
+  "lat": 45.5104,
+  "lon": 11.6228
+ },
+ {
+  "id": "it-belluno",
+  "name": "Cinema Italia Belluno",
+  "city": "Belluno",
+  "area": "Belluno",
+  "address": "Via Giuseppe Garibaldi 8",
+  "lat": 46.13937,
+  "lon": 12.21327
+ },
+ {
+  "id": "it-treviso",
+  "name": "The Space Cinema Silea",
+  "city": "Silea",
+  "area": "Silea, Treviso",
+  "address": "Via del Porto 1",
+  "lat": 45.65191,
+  "lon": 12.29345
+ },
+ {
+  "id": "it-venezia",
+  "name": "UCI Luxe Marcon",
+  "city": "Marcon",
+  "area": "Marcon, Venezia",
+  "address": "Via Enrico Mattei 1",
+  "lat": 45.54874,
+  "lon": 12.30555
+ },
+ {
+  "id": "it-rovigo",
+  "name": "Notorious Cinemas Rovigo",
+  "city": "Rovigo",
+  "area": "Rovigo",
+  "address": "Viale Porta Po 209",
+  "lat": 45.02848,
+  "lon": 11.77733
+ },
+ {
+  "id": "it-udine",
+  "name": "Cine Città Fiera",
+  "city": "Martignacco",
+  "area": "Martignacco, Udine",
+  "address": "Via Antonio Bardelli 4",
+  "lat": 46.08513,
+  "lon": 13.18304
+ },
+ {
+  "id": "it-gorizia",
+  "name": "UCI Cinemas Villesse",
+  "city": "Villesse",
+  "area": "Villesse, Gorizia",
+  "address": "Tiare Shopping, Località Maranuz 2",
+  "lat": 45.8647,
+  "lon": 13.42995
+ },
+ {
+  "id": "it-trieste",
+  "name": "The Space Cinema Trieste",
+  "city": "Trieste",
+  "area": "Trieste",
+  "address": "Via Bartolomeo d'Alviano 23",
+  "lat": 45.63503,
+  "lon": 13.78052
+ },
+ {
+  "id": "it-pordenone",
+  "name": "Notorious Cinemas Fiume Veneto",
+  "city": "Fiume Veneto",
+  "area": "Fiume Veneto, Pordenone",
+  "address": "Via Maestri del Lavoro 51",
+  "lat": 45.94565,
+  "lon": 12.72279
+ },
+ {
+  "id": "it-piacenza",
+  "name": "The Screen Cinemas Piacenza",
+  "city": "Piacenza",
+  "area": "Piacenza",
+  "address": "Via Corrado Visconti 1",
+  "lat": 45.02854,
+  "lon": 9.69512
+ },
+ {
+  "id": "it-parma",
+  "name": "The Space Cinema Parma Campus",
+  "city": "Parma",
+  "area": "Parma",
+  "address": "Largo Sergio Leone 7/a",
+  "lat": 44.76615,
+  "lon": 10.3214
+ },
+ {
+  "id": "it-reggio-emilia",
+  "name": "UCI Cinemas Reggio Emilia",
+  "city": "Reggio Emilia",
+  "area": "Reggio Emilia",
+  "address": "Piazzale Atleti Azzurri d'Italia 5",
+  "lat": 44.7149,
+  "lon": 10.65125
+ },
+ {
+  "id": "it-modena",
+  "name": "Victoria Cinema Modena",
+  "city": "Modena",
+  "area": "Modena",
+  "address": "Via Sergio Ramelli 101",
+  "lat": 44.65871,
+  "lon": 10.92046
+ },
+ {
+  "id": "it-bologna",
+  "name": "The Space Cinema Bologna",
+  "city": "Bologna",
+  "area": "Bologna",
+  "address": "Viale Europa 5",
+  "lat": 44.51119,
+  "lon": 11.37279
+ },
+ {
+  "id": "it-ferrara",
+  "name": "Notorious Cinemas Ferrara",
+  "city": "Ferrara",
+  "area": "Ferrara",
+  "address": "Via Darsena 73",
+  "lat": 44.8369,
+  "lon": 11.60215
+ },
+ {
+  "id": "it-ravenna",
+  "name": "Cinemacity Ravenna",
+  "city": "Ravenna",
+  "area": "Ravenna",
+  "address": "Via Secondo Bini 7",
+  "lat": 44.41836,
+  "lon": 12.17144
+ },
+ {
+  "id": "it-forli",
+  "name": "Multisala Astoria Forlì",
+  "city": "Forlì",
+  "area": "Forlì, Forlì-Cesena",
+  "address": "Viale dell'Appennino 313",
+  "lat": 44.20425,
+  "lon": 12.0285
+ },
+ {
+  "id": "it-rimini",
+  "name": "Multiplex Le Befane",
+  "city": "Rimini",
+  "area": "Rimini",
+  "address": "Via Caduti di Nassiriya 22",
+  "lat": 44.04056,
+  "lon": 12.58569
+ },
+ {
+  "id": "it-massa",
+  "name": "Multisala Splendor Massa",
+  "city": "Massa",
+  "area": "Massa, Massa-Carrara",
+  "address": "Via Dorsale 11",
+  "lat": 44.02763,
+  "lon": 10.10542
+ },
+ {
+  "id": "it-lucca",
+  "name": "Cinema Moderno Lucca",
+  "city": "Lucca",
+  "area": "Lucca",
+  "address": "Via Vittorio Emanuele II 17",
+  "lat": 43.84198,
+  "lon": 10.50014
+ },
+ {
+  "id": "it-pistoia",
+  "name": "Multisala Lux Pistoia",
+  "city": "Pistoia",
+  "area": "Pistoia",
+  "address": "Corso Antonio Gramsci 3",
+  "lat": 43.93086,
+  "lon": 10.91481
+ },
+ {
+  "id": "it-firenze",
+  "name": "UCI Cinemas Firenze",
+  "city": "Firenze",
+  "area": "Firenze",
+  "address": "Via del Cavallaccio",
+  "lat": 43.77225,
+  "lon": 11.18919
+ },
+ {
+  "id": "it-livorno",
+  "name": "The Space Cinema Livorno",
+  "city": "Livorno",
+  "area": "Livorno",
+  "address": "Via Antonio Bacchelli 60",
+  "lat": 43.54764,
+  "lon": 10.33798
+ },
+ {
+  "id": "it-pisa",
+  "name": "Multisala Odeon Pisa",
+  "city": "Pisa",
+  "area": "Pisa",
+  "address": "Piazza San Paolo all'Orto 18",
+  "lat": 43.71801,
+  "lon": 10.40431
+ },
+ {
+  "id": "it-arezzo",
+  "name": "UCI Cinemas Arezzo",
+  "city": "Arezzo",
+  "area": "Arezzo",
+  "address": "Viale Filippo Turati",
+  "lat": 43.47894,
+  "lon": 11.86884
+ },
+ {
+  "id": "it-siena",
+  "name": "Cinema Metropolitan Siena",
+  "city": "Siena",
+  "area": "Siena",
+  "address": "Piazza Giacomo Matteotti 17",
+  "lat": 43.3213,
+  "lon": 11.32926
+ },
+ {
+  "id": "it-grosseto",
+  "name": "The Space Cinema Grosseto",
+  "city": "Grosseto",
+  "area": "Grosseto",
+  "address": "Via Canada 80",
+  "lat": 42.78105,
+  "lon": 11.11331
+ },
+ {
+  "id": "it-prato",
+  "name": "Multiplex Omnia Center",
+  "city": "Prato",
+  "area": "Prato",
+  "address": "Via delle Pleiadi 16",
+  "lat": 43.87404,
+  "lon": 11.06302
+ },
+ {
+  "id": "it-perugia",
+  "name": "UCI Cinemas Perugia",
+  "city": "Perugia",
+  "area": "Perugia",
+  "address": "Strada Centova 1/d",
+  "lat": 43.09666,
+  "lon": 12.35543
+ },
+ {
+  "id": "it-terni",
+  "name": "The Space Cinema Terni",
+  "city": "Terni",
+  "area": "Terni",
+  "address": "Viale Donato Bramante",
+  "lat": 42.57204,
+  "lon": 12.63685
+ },
+ {
+  "id": "it-pesaro",
+  "name": "Multiplex Giometti Pesaro",
+  "city": "Pesaro",
+  "area": "Pesaro, Pesaro e Urbino",
+  "address": "Piazza Marcello Stefanini 5",
+  "lat": 43.90461,
+  "lon": 12.86702
+ },
+ {
+  "id": "it-ancona",
+  "name": "Multiplex Giometti Ancona",
+  "city": "Ancona",
+  "area": "Ancona",
+  "address": "Via Pietro Filonzi 4",
+  "lat": 43.56259,
+  "lon": 13.51189
+ },
+ {
+  "id": "it-macerata",
+  "name": "Multiplex 2000 Macerata",
+  "city": "Macerata",
+  "area": "Macerata",
+  "address": "Via Giovan Battista Velluti",
+  "lat": 43.27801,
+  "lon": 13.50462
+ },
+ {
+  "id": "it-ascoli-piceno",
+  "name": "Multiplex delle Stelle",
+  "city": "Ascoli Piceno",
+  "area": "Ascoli Piceno",
+  "address": "Zona Campolungo",
+  "lat": 42.85786,
+  "lon": 13.70974
+ },
+ {
+  "id": "it-fermo",
+  "name": "Multiplex Super 8",
+  "city": "Fermo",
+  "area": "Fermo",
+  "address": "Via Campiglione",
+  "lat": 43.1749,
+  "lon": 13.6755
+ },
+ {
+  "id": "it-viterbo",
+  "name": "Cine Tuscia Village",
+  "city": "Vitorchiano",
+  "area": "Vitorchiano, Viterbo",
+  "address": "Via Marmolada",
+  "lat": 42.44361,
+  "lon": 12.17382
+ },
+ {
+  "id": "it-rieti",
+  "name": "Multisala Moderno Rieti",
+  "city": "Rieti",
+  "area": "Rieti",
+  "address": "Via Cintia 56",
+  "lat": 42.40258,
+  "lon": 12.85758
+ },
+ {
+  "id": "it-roma",
+  "name": "Cinema Adriano Roma",
+  "city": "Roma",
+  "area": "Roma",
+  "address": "Piazza Cavour 22",
+  "lat": 41.90596,
+  "lon": 12.46981
+ },
+ {
+  "id": "it-latina",
+  "name": "Multisala Oxer",
+  "city": "Latina",
+  "area": "Latina",
+  "address": "Viale Pier Luigi Nervi 124",
+  "lat": 41.45904,
+  "lon": 12.88906
+ },
+ {
+  "id": "it-frosinone",
+  "name": "Dream Cinema Frosinone",
+  "city": "Frosinone",
+  "area": "Frosinone",
+  "address": "Via Giovanni Jacobucci 1",
+  "lat": 41.61743,
+  "lon": 13.33942
+ },
+ {
+  "id": "it-l-aquila",
+  "name": "Movieplex L'Aquila",
+  "city": "L'Aquila",
+  "area": "L'Aquila",
+  "address": "Via Leonardo da Vinci 7",
+  "lat": 42.36652,
+  "lon": 13.37249
+ },
+ {
+  "id": "it-teramo",
+  "name": "Cinema Smeraldo Teramo",
+  "city": "Teramo",
+  "area": "Teramo",
+  "address": "Via Maestri del Lavoro 2",
+  "lat": 42.66111,
+  "lon": 13.71094
+ },
+ {
+  "id": "it-pescara",
+  "name": "Multiplex Arca",
+  "city": "Spoltore",
+  "area": "Spoltore, Pescara",
+  "address": "Via Federico Fellini 2",
+  "lat": 42.45687,
+  "lon": 14.17876
+ },
+ {
+  "id": "it-chieti",
+  "name": "UCI Luxe Megalò",
+  "city": "Chieti",
+  "area": "Chieti",
+  "address": "Centro commerciale Megalò, Via Tirino",
+  "lat": 42.34359,
+  "lon": 14.12701
+ },
+ {
+  "id": "it-campobasso",
+  "name": "Multiplex Maestoso",
+  "city": "Campobasso",
+  "area": "Campobasso",
+  "address": "Contrada Colle delle Api 1",
+  "lat": 41.57878,
+  "lon": 14.67008
+ },
+ {
+  "id": "it-isernia",
+  "name": "Cinema Teatro Il Proscenio",
+  "city": "Isernia",
+  "area": "Isernia",
+  "address": "Via Alcide De Gasperi 23",
+  "lat": 41.59487,
+  "lon": 14.23308
+ },
+ {
+  "id": "it-caserta",
+  "name": "UCI Cinemas Cinepolis Marcianise",
+  "city": "Marcianise",
+  "area": "Marcianise, Caserta",
+  "address": "Centro commerciale Campania, Località Aurno",
+  "lat": 41.0038,
+  "lon": 14.32952
+ },
+ {
+  "id": "it-benevento",
+  "name": "Gaveli Maxicinema",
+  "city": "Benevento",
+  "area": "Benevento",
+  "address": "Contrada Piano Cappelle",
+  "lat": 41.10355,
+  "lon": 14.8256
+ },
+ {
+  "id": "it-napoli",
+  "name": "The Space Cinema Napoli",
+  "city": "Napoli",
+  "area": "Napoli",
+  "address": "Viale Giochi del Mediterraneo 46",
+  "lat": 40.82182,
+  "lon": 14.17671
+ },
+ {
+  "id": "it-avellino",
+  "name": "Movieplex Mercogliano",
+  "city": "Mercogliano",
+  "area": "Mercogliano, Avellino",
+  "address": "Via Nicola Santangelo",
+  "lat": 40.91182,
+  "lon": 14.74868
+ },
+ {
+  "id": "it-salerno",
+  "name": "The Space Cinema Salerno",
+  "city": "Salerno",
+  "area": "Salerno",
+  "address": "Viale Antonio Bandiera",
+  "lat": 40.64782,
+  "lon": 14.82112
+ },
+ {
+  "id": "it-foggia",
+  "name": "La Città del Cinema",
+  "city": "Foggia",
+  "area": "Foggia",
+  "address": "Piazzale Anna De Lauro Matera",
+  "lat": 41.44495,
+  "lon": 15.53789
+ },
+ {
+  "id": "it-bari",
+  "name": "UCI Cinemas Showville Bari",
+  "city": "Bari",
+  "area": "Bari",
+  "address": "Via Mario Giannini 9",
+  "lat": 41.09079,
+  "lon": 16.88759
+ },
+ {
+  "id": "it-taranto",
+  "name": "Cinema Savoia Taranto",
+  "city": "Taranto",
+  "area": "Taranto",
+  "address": "Via Leonida da Taranto 25",
+  "lat": 40.46667,
+  "lon": 17.25146
+ },
+ {
+  "id": "it-brindisi",
+  "name": "Andromeda Maxicinema",
+  "city": "Brindisi",
+  "area": "Brindisi",
+  "address": "Via Bozzano 1",
+  "lat": 40.62865,
+  "lon": 17.94234
+ },
+ {
+  "id": "it-lecce",
+  "name": "The Space Cinema Surbo",
+  "city": "Surbo",
+  "area": "Surbo, Lecce",
+  "address": "Via Rosanna Benzi 5",
+  "lat": 40.3767,
+  "lon": 18.14687
+ },
+ {
+  "id": "it-andria",
+  "name": "Multisala Cinemars",
+  "city": "Andria",
+  "area": "Andria, Barletta-Andria-Trani",
+  "address": "Contrada Barba d'Angelo 21",
+  "lat": 41.24578,
+  "lon": 16.29543
+ },
+ {
+  "id": "it-potenza",
+  "name": "Multicinema Ranieri",
+  "city": "Tito",
+  "area": "Tito, Potenza",
+  "address": "Zona industriale, Tito Scalo",
+  "lat": 40.60706,
+  "lon": 15.71321
+ },
+ {
+  "id": "it-matera",
+  "name": "Red Carpet Matera",
+  "city": "Matera",
+  "area": "Matera",
+  "address": "Via Enzo Ferrari",
+  "lat": 40.68786,
+  "lon": 16.54651
+ },
+ {
+  "id": "it-cosenza",
+  "name": "Andromeda River",
+  "city": "Zumpano",
+  "area": "Zumpano, Cosenza",
+  "address": "Via Beato Francesco Marino 50",
+  "lat": 39.31495,
+  "lon": 16.26352
+ },
+ {
+  "id": "it-catanzaro",
+  "name": "The Space Cinema Catanzaro",
+  "city": "Catanzaro",
+  "area": "Catanzaro",
+  "address": "Parco commerciale Le Fontane",
+  "lat": 38.84348,
+  "lon": 16.64552
+ },
+ {
+  "id": "it-reggio-calabria",
+  "name": "Multisala Lumiere Reggio Calabria",
+  "city": "Reggio Calabria",
+  "area": "Reggio Calabria",
+  "address": "Viale Laboccetta",
+  "lat": 38.08934,
+  "lon": 15.65408
+ },
+ {
+  "id": "it-crotone",
+  "name": "Cinema Teatro Apollo Crotone",
+  "city": "Crotone",
+  "area": "Crotone",
+  "address": "Viale Regina Margherita 7",
+  "lat": 39.08144,
+  "lon": 17.12629
+ },
+ {
+  "id": "it-vibo-valentia",
+  "name": "Cinema Moderno Vibo Valentia",
+  "city": "Vibo Valentia",
+  "area": "Vibo Valentia",
+  "address": "Via Enrico Gagliardi 100",
+  "lat": 38.67384,
+  "lon": 16.10439
+ },
+ {
+  "id": "it-trapani",
+  "name": "Cine Teatro Ariston Trapani",
+  "city": "Trapani",
+  "area": "Trapani",
+  "address": "Corso Italia 4",
+  "lat": 38.01477,
+  "lon": 12.5106
+ },
+ {
+  "id": "it-palermo",
+  "name": "UCI Cinemas Palermo",
+  "city": "Palermo",
+  "area": "Palermo",
+  "address": "Via Filippo Pecoraino",
+  "lat": 38.09021,
+  "lon": 13.4122
+ },
+ {
+  "id": "it-messina",
+  "name": "The Screen Cinemas Messina",
+  "city": "Messina",
+  "area": "Messina",
+  "address": "Centro commerciale Tremestieri, Strada statale 114",
+  "lat": 38.13681,
+  "lon": 15.5217
+ },
+ {
+  "id": "it-agrigento",
+  "name": "Multisala Ciak Agrigento",
+  "city": "Agrigento",
+  "area": "Agrigento",
+  "address": "Via XXV Aprile",
+  "lat": 37.31485,
+  "lon": 13.57068
+ },
+ {
+  "id": "it-caltanissetta",
+  "name": "Multisala Palazzo Moncada",
+  "city": "Caltanissetta",
+  "area": "Caltanissetta",
+  "address": "Salita Matteotti 10",
+  "lat": 37.49103,
+  "lon": 14.06345
+ },
+ {
+  "id": "it-enna",
+  "name": "Multisala Grivi",
+  "city": "Enna",
+  "area": "Enna",
+  "address": "Piazza Arcangelo Ghisleri 5",
+  "lat": 37.56682,
+  "lon": 14.27777
+ },
+ {
+  "id": "it-catania",
+  "name": "UCI Cinemas Catania",
+  "city": "Misterbianco",
+  "area": "Misterbianco, Catania",
+  "address": "Contrada Cubba, Strada provinciale 54",
+  "lat": 37.47671,
+  "lon": 15.0126
+ },
+ {
+  "id": "it-ragusa",
+  "name": "Madison Cinemas Ragusa",
+  "city": "Ragusa",
+  "area": "Ragusa",
+  "address": "Strada provinciale 25, km 3",
+  "lat": 36.88261,
+  "lon": 14.6815
+ },
+ {
+  "id": "it-siracusa",
+  "name": "Eplanet Vasquez Siracusa",
+  "city": "Siracusa",
+  "area": "Siracusa",
+  "address": "Via Filisto 5",
+  "lat": 37.08313,
+  "lon": 15.29306
+ },
+ {
+  "id": "it-sassari",
+  "name": "Cinema Moderno Sassari",
+  "city": "Sassari",
+  "area": "Sassari",
+  "address": "Viale Umberto I 18",
+  "lat": 40.72747,
+  "lon": 8.56377
+ },
+ {
+  "id": "it-nuoro",
+  "name": "Multiplex Prato Nuoro",
+  "city": "Nuoro",
+  "area": "Nuoro",
+  "address": "Prato Sardo, Via Enrico Devoto",
+  "lat": 40.32722,
+  "lon": 9.28064
+ },
+ {
+  "id": "it-cagliari",
+  "name": "Notorious Cinemas Cagliari",
+  "city": "Cagliari",
+  "area": "Cagliari",
+  "address": "Piazza Unione Sarda",
+  "lat": 39.227,
+  "lon": 9.09826
+ },
+ {
+  "id": "it-oristano",
+  "name": "Cinema Ariston Oristano",
+  "city": "Oristano",
+  "area": "Oristano",
+  "address": "Viale Armando Diaz 1",
+  "lat": 39.90787,
+  "lon": 8.58813
+ },
+ {
+  "id": "it-olbia",
+  "name": "Cinema Teatro Olbia",
+  "city": "Olbia",
+  "area": "Olbia, Gallura",
+  "address": "Via delle Terme 2",
+  "lat": 40.92483,
+  "lon": 9.50279
+ },
+ {
+  "id": "it-tortoli",
+  "name": "Cinema Garibaldi Tortolì",
+  "city": "Tortolì",
+  "area": "Tortolì, Ogliastra",
+  "address": "Corso Umberto 59",
+  "lat": 39.92636,
+  "lon": 9.65893
+ },
+ {
+  "id": "it-iglesias",
+  "name": "Madison Cinemas Iglesias",
+  "city": "Iglesias",
+  "area": "Iglesias, Sulcis Iglesiente",
+  "address": "Località Monte Figu",
+  "lat": 39.30583,
+  "lon": 8.5664
+ },
+ {
+  "id": "it-guspini",
+  "name": "CineTeatro Murgia",
+  "city": "Guspini",
+  "area": "Guspini, Medio Campidano",
+  "address": "Via Pio Piras 2",
+  "lat": 39.53874,
+  "lon": 8.62611
+ }
+]

@@ -27,6 +27,8 @@ export interface Theater {
   event?: boolean
   /** listed even outside Brescia while ONLY_BRESCIA is on */
   listed?: boolean
+  /** the main cinema of its province: on the map, in the search and in the pickers, but not in the opening list */
+  main?: boolean
   /** hidden everywhere for now, even with films logged there (the films themselves stay) */
   hidden?: boolean
   /** the screens with their real names and seat counts, when known */
