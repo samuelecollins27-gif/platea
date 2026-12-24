@@ -11,6 +11,11 @@ const hash = typeof location === 'undefined' ? '' : location.hash
 if (/type=recovery/.test(hash) && /access_token=/.test(hash)) { try { sessionStorage.setItem(RECOVERY, '1') } catch { /* private mode */ } }
 const badLink = /error_code=|error=access_denied/.test(hash)
 const inRecovery = () => { try { return sessionStorage.getItem(RECOVERY) === '1' } catch { return false } }
+/** opened from an email link: the address carries the session, which Supabase reads in a moment */
+const fromLink = /access_token=/.test(hash)
+const AUTH = 'platea:auth'
+/** a session saved on this device; also true offline, when it can't be renewed yet */
+export const hasSession = () => { try { return !!localStorage.getItem(AUTH) } catch { return false } }
 /** the app was opened from a link in one of our emails: start on the page where you sign in */
 export const fromEmailLink = () => badLink || inRecovery()
 
@@ -20,7 +25,7 @@ export const fromEmailLink = () => badLink || inRecovery()
  * this device's copy (newest version of each film wins), saves the result on both sides.
  */
 export const client: SupabaseClient | null = SUPABASE_URL && SUPABASE_KEY
-  ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'platea:auth' } })
+  ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: AUTH } })
   : null
 
 export type SyncStatus = 'off' | 'signedOut' | 'confirm' | 'resetSent' | 'syncing' | 'synced' | 'error'
@@ -31,6 +36,8 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
   const [email, setEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
   const [status, setStatus] = useState<SyncStatus>(client ? 'signedOut' : 'off')
+  // false only while the session in an email link is being read
+  const [ready, setReady] = useState(!client || !fromLink)
   const [recovering, setRecovering] = useState(inRecovery)
   const [lastSync, setLastSync] = useState<number | null>(() => Number(localStorage.getItem('platea:lastSync')) || null)
   const [error, setError] = useState(badLink ? 'badLink' : '')
@@ -53,7 +60,7 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     client.auth.getSession().then(({ data: { session } }) => {
       set(session)
       if (session) setStatus('synced')
-    })
+    }).finally(() => setReady(true))
     const { data: sub } = client.auth.onAuthStateChange((e, session) => {
       set(session)
       if (e === 'PASSWORD_RECOVERY') setRecovering(true)
@@ -135,20 +142,43 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
 
   const here = () => location.origin + location.pathname
 
-  /** Signs in; if there is no account for this email yet, creates it. */
+  /** Supabase's message as one of the texts in i18n (t.sync); an unknown one is shown as it is. */
+  const why = (e: { message: string; code?: string }) =>
+    e.code === 'invalid_credentials' || /invalid login credentials/i.test(e.message) ? 'wrongPassword'
+      : e.code === 'user_already_exists' || /already registered/i.test(e.message) ? 'taken'
+        : e.code === 'email_not_confirmed' || /not confirmed/i.test(e.message) ? 'unconfirmed'
+          : e.code === 'email_address_not_authorized' || /not authorized/i.test(e.message) ? 'noEmail'
+            : e.code === 'weak_password' ? 'weakPassword'
+              : /rate limit|security purposes/i.test(e.message) ? 'tooManyEmails'
+                : /failed to fetch|load failed|networkerror/i.test(e.message) ? 'offline' : e.message
+  const clearError = useCallback(() => setError(''), [])
+
   async function signIn(addr: string, password: string) {
-    if (!client) return
+    if (!client) return false
     setError('')
-    const r = await client.auth.signInWithPassword({ email: addr, password })
-    if (!r.error) return true
-    if (!/invalid login credentials/i.test(r.error.message)) { setError(r.error.message); return false }
-    const up = await client.auth.signUp({ email: addr, password, options: { emailRedirectTo: here() } })
+    const { error: e } = await client.auth.signInWithPassword({ email: addr, password })
+    if (e) setError(why(e))
+    return !e
+  }
+
+  /** Creates the account. 'in' = signed in at once; 'confirm' = Supabase wants the email confirmed first. */
+  async function signUp(addr: string, password: string): Promise<'in' | 'confirm' | 'taken' | 'failed'> {
+    if (!client) return 'failed'
+    setError('')
+    const { data: d, error: e } = await client.auth.signUp({ email: addr, password, options: { emailRedirectTo: here() } })
     // for an email that already has an account Supabase answers either with an error or with a user that has no identities
-    const taken = up.error ? /already registered/i.test(up.error.message) : up.data.user?.identities?.length === 0
-    if (taken) { setError('wrongPassword'); return false }
-    if (up.error) { setError(up.error.message); return false }
-    if (!up.data.session) setStatus('confirm')
-    return true
+    const reason = e ? why(e) : d.user?.identities?.length === 0 ? 'taken' : ''
+    if (reason === 'taken') {
+      // the same password: they simply meant to sign in
+      const again = await client.auth.signInWithPassword({ email: addr, password })
+      if (!again.error) return 'in'
+      setError('taken')
+      return 'taken'
+    }
+    if (reason) { setError(reason); return 'failed' }
+    if (d.session) return 'in'
+    setStatus('confirm')
+    return 'confirm'
   }
 
   /** Sends the email with the link to choose a new password. */
@@ -156,7 +186,7 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     if (!client) return
     setError('')
     const { error: e } = await client.auth.resetPasswordForEmail(addr, { redirectTo: here() })
-    if (e) setError(/rate limit|security purposes/i.test(e.message) ? 'tooManyEmails' : e.message)
+    if (e) setError(why(e))
     else setStatus('resetSent')
   }
 
@@ -165,7 +195,7 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     if (!client) return false
     setError('')
     const { error: e } = await client.auth.updateUser({ password })
-    if (e) { setError(/different from the old/i.test(e.message) ? 'samePassword' : e.message); return false }
+    if (e) { setError(/different from the old/i.test(e.message) ? 'samePassword' : why(e)); return false }
     endRecovery()
     return true
   }
@@ -209,6 +239,6 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     dispatch({ type: 'synced', data: emptyData() })
   }
 
-  return { enabled: !!client, email, userId, status, recovering, lastSync, error, signIn, signOut, eraseDevice, resetPassword, setNewPassword, syncNow }
+  return { enabled: !!client, email, userId, status, ready, recovering, lastSync, error, clearError, endRecovery, signIn, signUp, signOut, eraseDevice, resetPassword, setNewPassword, syncNow }
 }
 export type Sync = ReturnType<typeof useSync>
