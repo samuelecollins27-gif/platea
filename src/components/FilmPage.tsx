@@ -19,8 +19,8 @@ interface Props {
   onBack: () => void
   /** a film from a friend's diary: the screenings are theirs */
   theirs?: boolean
-  /** absent for a friend's film (read-only) */
-  onEdit?: () => void
+  /** edits one screening; absent for a friend's film (read-only) */
+  onEdit?: (id: string) => void
   onOpenTheater: (id: string) => void
   onOpenFestival: (id: string) => void
   /** tapping one of your screenings opens it */
@@ -81,16 +81,19 @@ export function FilmPage({ screening, film, others, theaters, theirs, onBack, on
               <b>{fmtDate(o.date, t)}</b>
               <span className="stub-stars amber">{stars(o.rating, t)}</span>
             </div>
-            <div className="sub">
-              {o.festival && <button className="link inline" title={festivalFullName(o.festival)} onClick={() => onOpenFestival(o.festival!)}>{festivalLabel(o)}</button>}
-              {o.festival && th ? ' · ' : null}
-              {th ? <button className="link inline" onClick={() => onOpenTheater(th.id)}>{th.name}</button> : o.festival ? null : t.log.notPlaced}
-              {[o.screen, o.seat ? `${t.log.seat} ${o.seat}` : null, ...formatLabels(o).map((f) => t.formats[f]), isReRelease(o) ? t.log.reRelease : null].filter(Boolean).map((x) => ` · ${x}`).join('')}
+            <div className="visit-foot">
+              <div className="sub">
+                {o.festival && <button className="link inline" title={festivalFullName(o.festival)} onClick={() => onOpenFestival(o.festival!)}>{festivalLabel(o)}</button>}
+                {o.festival && th ? ' · ' : null}
+                {th ? <button className="link inline" onClick={() => onOpenTheater(th.id)}>{th.name}</button> : o.festival ? null : t.log.notPlaced}
+                {[o.screen, o.seat ? `${t.log.seat} ${o.seat}` : null, ...formatLabels(o).map((f) => t.formats[f]), isReRelease(o) ? t.log.reRelease : null].filter(Boolean).map((x) => ` · ${x}`).join('')}
+              </div>
+              {onEdit && others.length > 1 && <button className="link visit-edit" aria-label={t.film.editOne(fmtDate(o.date, t))} onClick={() => onEdit(o.id)}>{t.film.editShort}</button>}
             </div>
           </div>
         )
       })}
-      {onEdit && <button className="btn ghost" onClick={onEdit}>{t.film.edit}</button>}
+      {onEdit && screening && others.length < 2 && <button className="btn ghost" onClick={() => onEdit(screening.id)}>{t.film.edit}</button>}
     </div>
   )
 }
