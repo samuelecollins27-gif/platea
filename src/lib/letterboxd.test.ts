@@ -167,6 +167,11 @@ describe('importing over films already in the diary', () => {
     const patch = run(row(), [{ ...manual, theaterId: null, rating: undefined }]).updates[0].patch
     expect(patch).toMatchObject({ theaterId: 'oz', rating: 4, year: 2026 })
   })
+  it('takes a rewatch from Letterboxd unless it was switched off by hand', () => {
+    const csv = row().replace(',4,,', ',4,Yes,')
+    expect(run(csv, [manual]).updates[0].patch.rewatch).toBe(true)
+    expect(run(csv, [{ ...manual, rewatch: false }]).updates[0].patch.rewatch).toBeUndefined()
+  })
   it('gives the exact day to a film logged with only the year', () => {
     const r = run(row(), [{ ...manual, date: '2026', theaterId: 'oz' }])
     expect(r.kept).toHaveLength(0)

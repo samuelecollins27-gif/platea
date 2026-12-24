@@ -59,6 +59,7 @@ export interface Screening {
   festival?: string
   /** 0.5 to 5, in half stars */
   rating?: number
+  /** already seen before; combines with reRelease */
   rewatch?: boolean
   letterboxdUri?: string
   /** original-language screening (combines with the projection format) */
