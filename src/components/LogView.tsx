@@ -4,7 +4,7 @@ import { nextRating } from '../lib/rating'
 import { useEffect, useRef, useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
-import { PROJECTION_ORDER, formatParts, isReRelease, isYearOnly, looksReRelease, returnLabel, seenBefore, todayISO } from '../lib/format'
+import { PROJECTION_ORDER, formatParts, isPremiere, isReRelease, isYearOnly, looksReRelease, returnLabel, seenBefore, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { FestivalOptions } from './FestivalOptions'
 import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
@@ -56,6 +56,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
     openAir: fp.openAir,
     // null on a new film: worked out from the dates until it is set by hand
     reRelease: existing ? isReRelease(existing) : null as boolean | null,
+    premiere: existing ? isPremiere(existing) : false,
     // null on a new film: on when the diary already has it, until it is set by hand
     rewatch: existing ? !!existing.rewatch : null as boolean | null,
     seat: existing?.seat ?? '',
@@ -89,7 +90,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const [openMap, setOpenMap] = useState('')
   const [editing, setEditing] = useState(false)
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD({ ...d, [k]: v })
-  const reRelease = d.reRelease ?? looksReRelease(d.date, Number(d.year) || undefined, picked?.title === d.title.trim() ? picked.released : undefined)
+  const reRelease = d.reRelease ?? (!d.premiere && looksReRelease(d.date, Number(d.year) || undefined, picked?.title === d.title.trim() ? picked.released : undefined))
   const rewatch = d.rewatch ?? seenBefore({ title: d.title, year: Number(d.year) || undefined, date: d.date }, diary)
   const again = returnLabel({ reRelease, rewatch })
   const theater = theaters.find((x) => x.id === d.theaterId)
@@ -159,6 +160,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
       vo: d.vo,
       openAir: d.openAir,
       reRelease,
+      premiere: d.premiere,
       seat: d.seat.trim() || undefined,
       screen: d.screen.trim() || undefined,
       rating: d.rating || undefined,
@@ -176,7 +178,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const otherDay = d.date !== '' && d.date !== today && d.date !== yesterday
   const thisYear = Number(today.slice(0, 4))
   // what the extra details hold besides hall and seat, summed up at the foot of the ticket
-  const extras = [d.festival ? festivalLabel(d) : '', ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', again ? t.log[again] : ''].filter(Boolean)
+  const extras = [d.festival ? festivalLabel(d) : '', ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.premiere ? t.log.premiere : '', again ? t.log[again] : ''].filter(Boolean)
   const company = taggable([...(existing?.with ?? []), ...d.with.filter((c) => !existing?.with?.some((x) => x.id === c.id))], friends)
   // projections combine (IMAX + 3D); Digitale means none of them
   const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
@@ -342,6 +344,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
             <div className="pills tight">
               <button type="button" className={`pill${d.vo ? ' on' : ''}`} aria-pressed={d.vo} onClick={() => set('vo', !d.vo)}>{t.log.vo}</button>
               <button type="button" className={`pill${d.openAir ? ' on' : ''}`} aria-pressed={d.openAir} onClick={() => set('openAir', !d.openAir)}>{t.formats['Open air']}</button>
+              <button type="button" className={`pill${d.premiere ? ' on' : ''}`} aria-pressed={d.premiere} onClick={() => set('premiere', !d.premiere)}>{t.log.premiere}</button>
               <button type="button" className={`pill${reRelease ? ' on' : ''}`} aria-pressed={reRelease} onClick={() => set('reRelease', !reRelease)}>{t.log.reRelease}</button>
               <button type="button" className={`pill${rewatch ? ' on' : ''}`} aria-pressed={rewatch} onClick={() => set('rewatch', !rewatch)}>{t.log.rewatch}</button>
             </div>

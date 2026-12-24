@@ -75,7 +75,7 @@ describe('yearStats extras', () => {
 describe('films behind a number', () => {
   const list = [
     s({ id: 'a', date: '2026-01-05', rating: 5, vo: true, rewatch: true, reRelease: true }),
-    s({ id: 'b', date: '2026-03-07', rating: 3.5, theaterId: 'oz', title: 'Y' }),
+    s({ id: 'b', date: '2026-03-07', rating: 3.5, theaterId: 'oz', title: 'Y', premiere: true }),
     s({ id: 'c', date: '2026', rating: 5, theaterId: 'oz', tags: ['riedizione'] }),
     s({ id: 'd', date: '2025-01-05', rating: 5 }),
     s({ id: 'e', date: '2026-01-06', theaterId: null }),
@@ -91,7 +91,7 @@ describe('films behind a number', () => {
     st.ratings.forEach((x, value) => expect(n({ kind: 'rating', value })).toBe(x))
     st.theaters.forEach((x) => expect(n({ kind: 'theater', value: x.theater.id })).toBe(x.n))
     st.formats.forEach((x) => expect(n({ kind: 'format', value: x.label })).toBe(x.n))
-    expect([n({ kind: 'films' }), n({ kind: 'rated' }), n({ kind: 'reReleases' }), n({ kind: 'rewatches' })]).toEqual([st.films, st.rated, st.reReleases, st.rewatches])
+    expect([n({ kind: 'films' }), n({ kind: 'rated' }), n({ kind: 'reReleases' }), n({ kind: 'rewatches' }), n({ kind: 'premieres' })]).toEqual([st.films, st.rated, st.reReleases, st.rewatches, 1])
     expect(ids({ kind: 'cinemas' }).length).toBe(st.cinemas)
   })
   it('keeps to the period, latest first', () => {

@@ -5,7 +5,7 @@
  */
 .log-form { display: flex; flex-direction: column; gap: 12px; }
 .log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-.log-head h1 { font-size: 30px; white-space: nowrap; }
+.log-head h1 { font-size: min(30px, 7vw); white-space: nowrap; }
 .log-head .link { padding: 0; white-space: nowrap; }
 
 .log-ticket { --perf: #c9b795; position: relative; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; padding: 14px 16px 0; border-radius: 14px; background: var(--paper); color: var(--ink); color-scheme: light; }
@@ -115,7 +115,7 @@
   .log-form:not(:has(.back)) .log-head { min-height: 28px; }
   .log-form .log-head .link { min-height: 28px; }
   .log-form .log-head .back { min-height: 32px; }
-  .log-head h1 { font-size: 24px; }
+  .log-head h1 { font-size: min(24px, 7vw); }
   .log-ticket { gap: 3px; padding-top: 8px; }
   .lt-poster { width: 68px; }
   .log-ticket .film-hits { left: -82px; }

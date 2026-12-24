@@ -167,6 +167,12 @@ describe('importing over films already in the diary', () => {
     const patch = run(row(), [{ ...manual, theaterId: null, rating: undefined }]).updates[0].patch
     expect(patch).toMatchObject({ theaterId: 'oz', rating: 4, year: 2026 })
   })
+  it('takes a première from its tag, also when added later', () => {
+    const csv = row({ tags: '📽️ oz, o.v., Première' })
+    expect(run(csv, []).kept[0].premiere).toBe(true)
+    expect(patchOf(csv, imported).premiere).toBe(true)
+    expect(patchOf(row(), { ...imported, premiere: true }).premiere).toBeUndefined()
+  })
   it('takes a rewatch from Letterboxd unless it was switched off by hand', () => {
     const csv = row().replace(',4,,', ',4,Yes,')
     expect(run(csv, [manual]).updates[0].patch.rewatch).toBe(true)

@@ -42,6 +42,14 @@ export function isReRelease(s: Pick<Screening, 'reRelease' | 'tags'>): boolean {
   return s.reRelease ?? !!s.tags?.some((t) => RE_RELEASE_TAGS.test(t))
 }
 
+/** Letterboxd tags that mark a première. Expects normalized tags. */
+export const PREMIERE_TAGS = /^((world|italian)[\s._-])?premi[eè]re$/
+
+/** True for a première, from the flag or, for films imported before the flag existed, from the saved tags. */
+export function isPremiere(s: Pick<Screening, 'premiere' | 'tags'>): boolean {
+  return s.premiere ?? !!s.tags?.some((t) => PREMIERE_TAGS.test(t))
+}
+
 /**
  * Guess for a film logged by hand: seen at least two years after it came out.
  * `released` is the full release day, when known; without it the years are compared.
