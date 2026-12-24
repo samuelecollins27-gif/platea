@@ -10,10 +10,17 @@ const GENRES: Record<string, string> = {
   'televisione film': 'TV film', thriller: 'Thriller', western: 'Western',
 }
 
+/** The other way round, for the Irish cinema's English genres in the Italian app. */
+const GENRES_IT: Record<string, string> = {
+  action: 'Azione', adventure: 'Avventura', animation: 'Animazione', biography: 'Biografico', comedy: 'Commedia', concert: 'Concerto', 'music concert': 'Concerto', crime: 'Crime',
+  documentary: 'Documentario', drama: 'Drammatico', family: 'Famiglia', history: 'Storico', music: 'Musica', musical: 'Musicale', mystery: 'Giallo', romance: 'Romantico',
+  'science fiction': 'Fantascienza', 'sci-fi': 'Fantascienza', sport: 'Sportivo', theatre: 'Teatro', war: 'Guerra',
+}
+
 /** The film's first genre, in the app's language. */
 export function genreLabel(genre: string | undefined, lang: Lang): string {
   const first = (genre ?? '').split(',')[0].trim()
-  return lang === 'en' ? GENRES[first.toLowerCase()] ?? first : first
+  return (lang === 'en' ? GENRES : GENRES_IT)[first.toLowerCase()] ?? first
 }
 
 /** The cinema's version label ("O.V. sub ita", "OSPITE IN SALA"), in the app's language. */

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS script without types
-import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents } from './fetch-showtimes.mjs'
+import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo } from './fetch-showtimes.mjs'
 
 describe('programme scraper', () => {
   it('cleans titles and splits the version', () => {
@@ -98,5 +98,22 @@ describe('Padova', () => {
       { title: 'I SWEAR – È PIÙ FORTE DI ME', shows: [{ d: '2026-12-31', t: '09:15', v: 'O.V. sub ita' }, { d: '2026-12-31', t: '18:40' }, { d: '2027-01-01', t: '15:00' }] },
       { title: 'THE DEBUT', shows: [{ d: '2026-12-31', t: '20:30' }] },
     ])
+  })
+})
+
+describe('Mayo Movie World (Castlebar)', () => {
+  const page = (...graph: object[]) => `<script type="application/ld+json">${JSON.stringify({ '@graph': graph })}</script>`
+  const show = (startDate: string, eventStatus = 'https://schema.org/EventScheduled') => ({ '@type': 'ScreeningEvent', name: 'Hexed – Screen 2', startDate, eventStatus })
+  const movie = { '@type': 'Movie', name: 'Hexed', image: ['https://x/p.webp'], duration: 'PT1H45M', genre: ['Animation', 'Family'], director: [{ name: 'A B' }] }
+  it('finds each film page once', () => {
+    expect(mayoFilmPages('href="/movies/hexed-2026?location=all" <loc>https://www.mayomovieworld.ie/movies/hexed-2026</loc><loc>https://www.mayomovieworld.ie/events/rieu-2026</loc><loc>https://www.mayomovieworld.ie/movies/rieu-2026</loc> href="/faq"'))
+      .toEqual(['https://www.mayomovieworld.ie/movies/hexed-2026', 'https://www.mayomovieworld.ie/events/rieu-2026'])
+  })
+  it('reads the shows in Irish time, winter and summer, without cancelled ones', () => {
+    expect(parseMayo(page(movie, show('2027-07-01T19:00:00Z'), show('2026-12-27T13:00:00Z'), show('2026-12-28T13:00:00Z', 'https://schema.org/EventCancelled')))).toEqual({
+      title: 'Hexed', poster: 'https://x/p.webp', director: 'A B', genre: 'Animation, Family', runtime: 105,
+      shows: [{ d: '2026-12-27', t: '13:00' }, { d: '2027-07-01', t: '20:00' }],
+    })
+    expect(parseMayo(page(movie))).toBeNull()
   })
 })
