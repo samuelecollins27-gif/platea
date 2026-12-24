@@ -3,9 +3,10 @@
  * glass; tickets, posters and lists stay solid below. Loaded after index.css.
  *
  * - The surfaces made of glass are listed under GLASS: a new floating control goes there.
- * - What passes underneath is dimmed as well as blurred (--glass-lens), so light words stay readable
+ * - What passes underneath is dimmed as well as blurred (brightness), so light words stay readable
  *   even over a cream ticket. Don't lower the dimming without checking that case.
- * - The -webkit- copy is spelled out (same values): older Safari may ignore a variable there.
+ * - The filter is written out, not kept in a variable: older Safari may ignore one in -webkit-backdrop-filter,
+ *   and the build derives that copy from the plain property.
  * - Never put backdrop-filter on `.top`: the tab bar inside it would stop being fixed to the screen.
  * - Not on things that repeat in a list: each sheet of glass costs the phone a blur while scrolling.
  */
@@ -16,7 +17,6 @@
     --dock-gap: max(12px, calc(env(safe-area-inset-bottom) - 8px));
     /** what the tab bar takes at the foot of the screen */
     --dock: calc(var(--dock-h) + var(--dock-gap));
-    --glass-lens: blur(16px) saturate(190%) brightness(0.4);
     --glass-tint: linear-gradient(180deg, rgba(74, 58, 45, 0.5), rgba(38, 29, 22, 0.56));
     --glass-edge: rgba(255, 238, 214, 0.17);
     /* light caught by the rim: strong at the top left, faint at the bottom right */
@@ -29,10 +29,10 @@
     border: 1px solid var(--glass-edge);
     background: var(--glass-tint);
     -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(0.4);
-    backdrop-filter: var(--glass-lens);
+    backdrop-filter: blur(16px) saturate(190%) brightness(0.4);
     box-shadow: var(--glass-rim), var(--glass-drop);
   }
-  .maplibregl-ctrl-group { background: var(--glass-tint) !important; -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(0.4); backdrop-filter: var(--glass-lens); box-shadow: var(--glass-rim), var(--glass-drop) !important; }
+  .maplibregl-ctrl-group { background: var(--glass-tint) !important; -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(0.4); backdrop-filter: blur(16px) saturate(190%) brightness(0.4); box-shadow: var(--glass-rim), var(--glass-drop) !important; }
 
   /* ---------- header: no bar, the page fades out under the name ---------- */
   .top { background: none; border-bottom: 0; pointer-events: none; }
@@ -105,7 +105,7 @@
 }
 
 /* solid instead of glass: for who asks the phone for less transparency or more contrast, and for old browsers */
-@media (max-width: 860px) and (prefers-reduced-transparency: reduce) { :root { --glass-tint: #2a211a; --glass-lens: none; } }
-@media (max-width: 860px) and (prefers-contrast: more) { :root { --glass-tint: #1c1612; --glass-lens: none; --glass-edge: #a89888; } }
+@media (max-width: 860px) and (prefers-reduced-transparency: reduce) { :root { --glass-tint: #2a211a; } }
+@media (max-width: 860px) and (prefers-contrast: more) { :root { --glass-tint: #1c1612; --glass-edge: #a89888; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { @media (max-width: 860px) { :root { --glass-tint: #2a211a; } } }
 @media (prefers-reduced-motion: reduce) { .tabs::before { transition: none; } .map-toggle:active, .back:active, .theater .back:active { transform: none; } }
