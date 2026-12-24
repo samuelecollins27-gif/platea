@@ -20,6 +20,7 @@ describe('programme labels', () => {
     expect(genreLabel('Fantascienza, Azione', 'en')).toBe('Sci-fi')
     expect(genreLabel('Commedia Romantica', 'en')).toBe('Romantic comedy')
     expect(genreLabel('Fantascienza, Azione', 'it')).toBe('Fantascienza')
+    expect(genreLabel('Adventure, Comedy', 'it')).toBe('Avventura')
     expect(genreLabel(' ', 'en')).toBe('')
   })
   it('translates version labels in English', () => {
