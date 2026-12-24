@@ -57,7 +57,7 @@ const EMOJI_NAMED = /^(📽|🎥|🎬|🎟)[\s\-_:]*(.+)$/u
 
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')
 /** Extra names people use for the built-in cinemas. */
-const ALIASES: Record<string, string> = { moca: 'moca', centroperlenuoveculture: 'moca', morettosottolestelle: 'moretto-stelle', nuovoeden: 'eden', multisalaoz: 'oz', castello: 'arena', arenacastello: 'arena', arcadiadimelzo: 'arcadia', anteo: 'lo-anteo-palazzo-del-cinema-milano', anteocitylife: 'lo-citylife-anteo-milano', beltrade: 'lo-cinema-beltrade-milano' }
+const ALIASES: Record<string, string> = { moca: 'moca', centroperlenuoveculture: 'moca', morettosottolestelle: 'moretto-stelle', nuovoeden: 'eden', multisalaoz: 'oz', castello: 'arena', arenacastello: 'arena', arcadiadimelzo: 'arcadia', anteo: 'lo-anteo-palazzo-del-cinema-milano', anteocitylife: 'lo-citylife-anteo-milano', beltrade: 'lo-cinema-beltrade-milano', castlebar: 'mayomovieworld', mayo: 'mayomovieworld' }
 
 /** The cinema name a tag points at ("📽 oz" → "oz", "cinema-eden" → "eden"), or null. Expects a normalized tag. */
 export function cinemaNameFromTag(tag: string): string | null {

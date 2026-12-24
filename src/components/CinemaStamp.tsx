@@ -3,7 +3,7 @@ import { keyFestival } from '../lib/festivals'
 
 /** Two-letter marks for the Brescia cinemas; others are worked out from the name. */
 const SIGLE: Record<string, string> = {
-  oz: 'OZ', moretto: 'MR', eden: 'NE', sociale: 'CS', moca: 'MO', santagiulia: 'SG', sereno: 'SR', arena: 'AC', 'moretto-stelle': 'MS', arcadia: 'AM', portoastra: 'PA', multiastra: 'MA', rex: 'RX', wiz: 'WZ',
+  oz: 'OZ', moretto: 'MR', eden: 'NE', sociale: 'CS', moca: 'MO', santagiulia: 'SG', sereno: 'SR', arena: 'AC', 'moretto-stelle': 'MS', arcadia: 'AM', portoastra: 'PA', multiastra: 'MA', rex: 'RX', wiz: 'WZ', mayomovieworld: 'MW',
 }
 const FILLER = /^(cinema|cine|teatro|cineteatro|multisala|multiplex|sala|festival|film|mostra|festa|della|delle|del|di|la|il|lo|the|nuovo|spazio|-)$/i
 
