@@ -53,6 +53,9 @@ export function takeOver(userId: string, current: AppData): AppData | null {
   return mine ?? emptyData()
 }
 
+/** An account has been used on this device and its diary is still here. */
+export const hasOwner = () => !!localStorage.getItem(OWNER)
+
 /** After signing out with everything saved in the account: the next diary here starts from nobody's. */
 export function forgetOwner() {
   localStorage.removeItem(OWNER)
