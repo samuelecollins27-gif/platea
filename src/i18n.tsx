@@ -9,7 +9,7 @@ const LANG_KEY = 'platea:lang'
 const it = {
   locale: 'it-IT',
   aria: { sections: 'Sezioni', map: 'Mappa dei tuoi cinema' },
-  storageFull: 'Spazio pieno su questo dispositivo: le ultime modifiche non sono salvate qui. Scarica una copia in «Dati» o togli qualche foto dei cinema.',
+  storageFull: 'Spazio pieno su questo dispositivo: le ultime modifiche non sono salvate qui. Togli qualche foto dei cinema per fare posto.',
   seats: {
     screen: 'SCHERMO',
     pick: 'Scegli sulla pianta',
@@ -423,7 +423,6 @@ const it = {
     eraseConfirmSynced: 'Cancellare il diario da questo dispositivo e uscire? Resta nel tuo account e sugli altri dispositivi.',
     eraseAccount: 'Cancella tutto anche dall’account',
     eraseAccountConfirm: 'Cancellare tutte le visioni ovunque, dal tuo account e da tutti i tuoi dispositivi? Non si può annullare.',
-    introSynced: 'Il diario è già nel tuo account. Se vuoi, tienine anche una copia tua in un file.',
     language: 'Lingua',
   },
   toast: {
@@ -440,7 +439,7 @@ export type Dict = typeof it
 const en: Dict = {
   locale: 'en-GB',
   aria: { sections: 'Sections', map: 'Map of your cinemas' },
-  storageFull: 'This device is out of space: your latest changes are not saved here. Download a backup in «Data» or remove some cinema photos.',
+  storageFull: 'This device is out of space: your latest changes are not saved here. Remove some cinema photos to make room.',
   seats: {
     screen: 'SCREEN',
     pick: 'Pick on the seat map',
@@ -853,7 +852,6 @@ const en: Dict = {
     eraseConfirmSynced: 'Erase the diary from this device and sign out? It stays in your account and on your other devices.',
     eraseAccount: 'Erase everything from the account too',
     eraseAccountConfirm: 'Erase all screenings everywhere, from your account and all your devices? This can’t be undone.',
-    introSynced: 'Your diary is already in your account. You can also keep a copy of your own in a file.',
     language: 'Language',
   },
   toast: {
