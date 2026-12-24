@@ -379,7 +379,7 @@ export default function App() {
           customFestivals={festivalNames}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
-            const from = canTear() ? document.querySelector('.log-form .stub')?.getBoundingClientRect() : undefined
+            const from = canTear() ? document.querySelector('.log-form .log-ticket')?.getBoundingClientRect() : undefined
             if (!from) { afterLog(s); return }
             // folds the keyboard, and Enter can't save the film twice
             ;(document.activeElement as HTMLElement | null)?.blur()
