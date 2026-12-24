@@ -1,6 +1,6 @@
 import type { Theater } from '../types'
 
-/** <option>s for a cinema picker, grouped by town: Brescia first, then the rest of Lombardy A–Z. */
+/** <option>s for a cinema picker, grouped by town: Brescia first, then the rest A–Z. */
 export function CinemaOptions({ theaters }: { theaters: Theater[] }) {
   const byCity = new Map<string, Theater[]>()
   for (const t of theaters) {

@@ -1,5 +1,6 @@
 import type { Theater } from '../types'
 import lombardia from './lombardia.json'
+import province from './province.json'
 
 const commons = (file: string, credit: string, license: string, caption?: string): Theater['photo'] => ({
   url: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1000`,
@@ -79,22 +80,46 @@ const HIDDEN_LOMBARDY = new Set(['lo-cinema-teatro-colonna-brescia'])
 /** Milan cinemas shown to everyone, been there or not (Sam 2026-12-22), like Arcadia. */
 const LISTED_LOMBARDY = new Set(['lo-anteo-palazzo-del-cinema-milano', 'lo-citylife-anteo-milano', 'lo-cinema-beltrade-milano'])
 
-export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id], ...(HIDDEN_LOMBARDY.has(t.id) ? { hidden: true } : {}), ...(LISTED_LOMBARDY.has(t.id) ? { listed: true } : {}) }))
+/** The main cinemas of the Lombardy provinces (Brescia and Milan have theirs above), with the province to show and search by. */
+const LOMBARDY_MAIN: Record<string, Partial<Theater>> = {
+  'lo-uci-cinemas-azzano-san-paolo-azzano-san-paolo': { name: 'UCI Cinemas Orio', address: 'Via Toscana 2', area: 'Azzano San Paolo, Bergamo' },
+  'lo-cinelandia-como-como': {},
+  'lo-anteo-spaziocinema-cremonapo-cremona': {},
+  'lo-cineteatro-palladium-lecco': {},
+  'lo-cinelandia-pieve-fissiraga-pieve-fissiraga': { area: 'Pieve Fissiraga, Lodi' },
+  'lo-cinecity-mantova-mantova': {},
+  'lo-the-space-cinema-vimercate-vimercate': { area: 'Vimercate, Monza e Brianza' },
+  'lo-movie-planet-pavia-san-martino-siccomario': { area: 'San Martino Siccomario, Pavia' },
+  'lo-multisala-starplex-sondrio-sondrio': {},
+  'lo-multiplex-impero-varese-varese': {},
+}
+
+export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id], ...(HIDDEN_LOMBARDY.has(t.id) ? { hidden: true } : {}), ...(LISTED_LOMBARDY.has(t.id) ? { listed: true } : {}), ...(LOMBARDY_MAIN[t.id] ? { ...LOMBARDY_MAIN[t.id], main: true } : {}) }))
+
+/**
+ * The main cinema of every other Italian province (Sam 2026-12-24): the largest one still open in or near the
+ * provincial capital. Chosen from the ComingSoon and MYmovies listings of December 2026; positions checked on
+ * Overture Maps places, house numbers and building outlines.
+ */
+export const PROVINCE_THEATERS: Theater[] = (province as Theater[]).map((t) => ({ ...t, main: true }))
 
 /** For now the app shows only cinemas in the comune of Brescia; set to false to bring back the rest of Lombardy. */
 export const ONLY_BRESCIA = true
 
 /**
  * Whether a cinema appears in lists, search, pickers and on the map: permanent cinemas only (no summer
- * arenas or event spaces) and, while ONLY_BRESCIA is on, only in Brescia. Cinemas you've logged a film at
+ * arenas or event spaces) and, while ONLY_BRESCIA is on, only in Brescia, plus the main one of each province. Cinemas you've logged a film at
  * always stay, so your history keeps its place.
  */
 export function isListed(t: Theater, visited = false): boolean {
   if (t.hidden) return false
-  if (visited || t.custom || t.listed) return true
+  if (visited || t.custom || t.listed || t.main) return true
   if (t.seasonal || t.event) return false
   return !ONLY_BRESCIA || t.city === 'Brescia'
 }
 
 /** Every built-in cinema: Brescia first (the map opens there and name matching prefers them). */
-export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS]
+export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS, ...PROVINCE_THEATERS]
+
+/** From the long lists (Lombardy, provinces), not one of the hand-picked cinemas: their names never match a bare tag. */
+export const fromLongList = (id: string) => /^(lo|it)-/.test(id)

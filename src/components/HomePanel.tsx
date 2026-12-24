@@ -34,7 +34,7 @@ export function HomePanel(p: Props) {
   const [reimport, setReimport] = useState(tagsAreNew)
   const [query, setQuery] = useKept('query', () => '')
   const q = fold(query.trim())
-  // with all of Lombardy loaded, the list shows Brescia until you search for a cinema or a town
+  // the list shows Brescia and the hand-picked cinemas; the main ones of each province come up in the search
   const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id))
   const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
   const notYet = q

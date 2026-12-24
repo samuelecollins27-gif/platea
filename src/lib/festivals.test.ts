@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { festivalLabel, FESTIVAL_PINS, festivalsFromSavedTags, isPlaced, placeKey, resolveFestival } from './festivals'
-import { importDiary } from './letterboxd'
+import { importDiary, plainCinemaTag } from './letterboxd'
 import { yearStats } from './stats'
 import { ALL_THEATERS, isListed } from '../data/theaters'
 import type { Screening } from '../types'
@@ -81,8 +81,17 @@ describe('festivals on films already in the diary', () => {
 })
 
 describe('cinemas shown to everyone', () => {
+  const main = ALL_THEATERS.filter((t) => t.main)
+  it('has the main cinema of all 110 provinces (Brescia, Milan and Padova are hand-picked)', () => {
+    expect(main.length + 3).toBe(110)
+    expect(main.every((t) => isListed(t) && t.lat > 35 && t.lat < 47.2 && t.lon > 6.6 && t.lon < 18.6)).toBe(true)
+    expect(new Set(ALL_THEATERS.map((t) => t.id)).size).toBe(ALL_THEATERS.length)
+  })
+  it('never places a film in one of them from a bare tag', () => {
+    expect(['ariston', 'moderno', 'the space cinema bologna', 'latina'].map((x) => plainCinemaTag(x, ALL_THEATERS))).toEqual([null, null, null, null])
+  })
   it('lists Brescia, Arcadia, the three Milan, the three Padova and the Castlebar cinemas, not the rest of Lombardy', () => {
-    expect(ALL_THEATERS.filter((t) => isListed(t) && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'Cinema Rex', 'CityLife Anteo', 'Mayo Movie World', 'MultiAstra', 'Porto Astra'])
+    expect(ALL_THEATERS.filter((t) => isListed(t) && !t.main && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'Cinema Rex', 'CityLife Anteo', 'Mayo Movie World', 'MultiAstra', 'Porto Astra'])
   })
 })
 

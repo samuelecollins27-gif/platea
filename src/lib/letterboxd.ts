@@ -4,6 +4,7 @@ import { sameFilm } from './titleKey'
 import { safeSet } from './storage'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
+import { fromLongList } from '../data/theaters'
 import type { Screening, Theater } from '../types'
 
 export interface ImportReport {
@@ -73,14 +74,14 @@ const FORMAT_WORDS = new Set(['imax', '3d', '70mm', '35mm', 'open-air', 'arena',
 /**
  * A tag that is only a cinema's name ("eden", "oz", "nuovo eden"), with no 📽️ or "cinema-" in
  * front. Only the cinemas we ship for Brescia and nearby (and ones the user added) count, so
- * ordinary tags don't match one of the hundreds of Lombardy cinemas by chance. Expects a normalized tag.
+ * ordinary tags don't match one of the hundreds of other cinemas by chance. Expects a normalized tag.
  */
 export function plainCinemaTag(tag: string, theaters: Theater[]): string | null {
   if (FORMAT_WORDS.has(tag) || VO_TAGS.test(tag) || RE_RELEASE_TAGS.test(tag) || CINEMA_TAGS.has(tag)) return null
   if (cinemaNameFromTag(tag)) return null
   // …unless it is one of the names above, which can only mean that cinema
   const alias = ALIASES[slug(tag)]
-  return resolveCinema(tag, theaters.filter((t) => !t.id.startsWith('lo-') || t.id === alias))
+  return resolveCinema(tag, theaters.filter((t) => !fromLongList(t.id) || t.id === alias))
 }
 
 /** The cinema a set of tags points at: "📽️ oz" / "cinema-oz" first, then a bare name like "oz". */
@@ -121,7 +122,7 @@ export function resolveCinema(name: string, theaters: Theater[]): string | null 
   if (byId) return byId.id
   // same name in several towns ("Cinema Eden"): the built-in Brescia cinemas come first, then Brescia, then the rest
   const named = theaters.filter((t) => slug(t.name) === k || short(t.name) === ks)
-  const rank = (t: Theater) => (t.id.startsWith('lo-') ? 2 : 0) + (t.city === 'Brescia' ? 0 : 1) + (t.hidden ? 4 : 0)
+  const rank = (t: Theater) => (fromLongList(t.id) ? 2 : 0) + (t.city === 'Brescia' ? 0 : 1) + (t.hidden ? 4 : 0)
   return named.sort((a, b) => rank(a) - rank(b))[0]?.id ?? null
 }
 
