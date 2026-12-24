@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 import { LangProvider } from './i18n'
+import { takeScroll } from './lib/scrollKeep'
+
+takeScroll()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

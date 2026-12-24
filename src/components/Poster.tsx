@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePoster } from '../lib/posters'
 
 /** A film poster, looked up when it scrolls into view. Until then, or if none is found, shows a typeset card with the title. */
-export function Poster({ title, year, src, className = '', lookup = true }: { title: string; year?: number; src?: string; className?: string; lookup?: boolean }) {
+export function Poster({ title, year, src, className = '', lookup = true, eager = false }: { title: string; year?: number; src?: string; className?: string; lookup?: boolean; /** already loaded elsewhere: show it without waiting */ eager?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [visible, setVisible] = useState(false)
   const [failed, setFailed] = useState<string[]>([])
@@ -22,7 +22,7 @@ export function Poster({ title, year, src, className = '', lookup = true }: { ti
     <span ref={ref} className={`poster ${className}${show ? ' has' : ''}${known ? ' known' : ''}`} aria-hidden="true">
       <span className="poster-blank"><b>{title}</b>{year ? <i>{year}</i> : null}</span>
       {/* already in the browser's memory: shown at once, without fading in again */}
-      {show && <img key={url} ref={(el) => { if (el?.complete && el.naturalWidth) setLoaded(url) }} className={loaded === url ? 'in' : ''} src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onLoad={() => setLoaded(url)} onError={() => setFailed((f) => [...f, url])} />}
+      {show && <img key={url} ref={(el) => { if (el?.complete && el.naturalWidth) setLoaded(url) }} className={loaded === url ? 'in' : ''} src={url} alt="" loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} referrerPolicy="no-referrer" onLoad={() => setLoaded(url)} onError={() => setFailed((f) => [...f, url])} />}
     </span>
   )
 }

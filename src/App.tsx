@@ -12,6 +12,7 @@ import { BackupView } from './components/BackupView'
 import { FriendsView } from './components/FriendsView'
 import { FriendPage } from './components/FriendPage'
 import { MapSheet } from './components/MapSheet'
+import { TicketTear, canTear, type Tearing } from './components/TicketTear'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
 import { useSeen } from './lib/filmId'
@@ -21,6 +22,7 @@ import type { AppData, Screening } from './types'
 import { customFestivals, festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
 import { FestivalPage } from './components/FestivalPage'
 import { isListed } from './data/theaters'
+import { keepScroll } from './lib/scrollKeep'
 
 type View =
   | { name: 'map' }
@@ -63,6 +65,8 @@ export default function App() {
   const { t } = useI18n()
   const [view, setView] = useState<View>(() => (fromEmailLink() ? { name: 'data' } : entry()?.v ?? { name: 'map' }))
   const [toast, setToast] = useState('')
+  // the ticket of a film just logged, being torn over the form
+  const [tearing, setTearing] = useState<Tearing | null>(null)
   // a cinema tapped on the map: a card over the map with the films seen there
   const [mapPick, setMapPick] = useState<string | null>(null)
   // the map opens full screen from its corner button; Esc or the close button folds it back
@@ -103,7 +107,8 @@ export default function App() {
   }, [data.screenings, data.theaters, dispatch])
 
   // the phone's (or browser's) back and forward buttons
-  const scrollBack = useRef<number | null>(null)
+  // the app reloads itself for a new version: it opens again where you were
+  const scrollBack = useRef<number | null>(entry()?.y || null)
   /** set from asking the browser to step back until it has: a second quick tap must not step twice */
   const stepping = useRef<ReturnType<typeof setTimeout> | null>(null)
   const stepBack = (steps = 1) => {
@@ -115,16 +120,20 @@ export default function App() {
   const [swipedTo, setSwipedTo] = useState<View | null>(null)
   /** set while stepping back out of a finished edit: the message to show on arrival */
   const leaving = useRef<string | null>(null)
+  /** set while stepping back to the page a film was logged from */
+  const logged = useRef(false)
   const viewRef = useRef(view)
   viewRef.current = view
   useEffect(() => {
     history.scrollRestoration = 'manual'
-    const start = () => history.replaceState({ v: viewRef.current, big: false, pick: null, over: 0, y: 0, prev: entry()?.prev ?? '', kept: entry()?.kept } satisfies Entry, '')
+    const start = () => history.replaceState({ v: viewRef.current, big: false, pick: null, over: 0, y: entry()?.y ?? 0, prev: entry()?.prev ?? '', kept: entry()?.kept } satisfies Entry, '')
     start()
     const onPop = (ev: PopStateEvent) => {
       if (stepping.current !== null) { clearTimeout(stepping.current); stepping.current = null }
       const e = entry()
       const message = leaving.current ?? ''
+      const loggedNow = logged.current
+      logged.current = false
       leaving.current = null
       if (!e?.v) { start(); return }
       scrollBack.current = e.y
@@ -132,10 +141,13 @@ export default function App() {
       setView(e.v)
       setMapBig(e.big)
       setMapPick(e.pick)
-      setToast(message)
+      // back from the log form after saving: the ticket goes on tearing, then says so itself
+      if (!loggedNow) { setTearing(null); setToast(message) }
     }
+    const onHide = () => keepScroll(scrolled())
     window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    window.addEventListener('pagehide', onHide)
+    return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('pagehide', onHide) }
   }, [])
   useLayoutEffect(() => {
     const y = scrollBack.current
@@ -192,6 +204,14 @@ export default function App() {
       stepBack(2)
     } else { go(home, true); setToast(message) }
   }
+  /** a film was logged: its cinema's page takes the place of the form, so that back doesn't return to it */
+  const leaveLog = (s: Tearing['screening']) => {
+    const home = homeOf(s)
+    // opened from that very page: step back to it, or it would be in the history twice
+    if (entry()?.prev === JSON.stringify(home) && stepping.current === null) { logged.current = true; stepBack() } else go(home, true)
+  }
+  const afterLog = (s: Tearing['screening']) => { leaveLog(s); sayLogged(s) }
+  const sayLogged = (s: Tearing['screening']) => setToast(t.toast.saved(s.title, isPlaced(s) ? theaterName(placeKey(s)!) : null))
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -309,9 +329,11 @@ export default function App() {
           customFestivals={festivalNames}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
-            // in place of the form, so that back doesn't return to it
-            go(homeOf(s), true)
-            setToast(t.toast.saved(s.title, isPlaced(s) ? theaterName(placeKey(s)!) : null))
+            const from = canTear() ? document.querySelector('.log-form .stub')?.getBoundingClientRect() : undefined
+            if (!from) { afterLog(s); return }
+            // folds the keyboard, and Enter can't save the film twice
+            ;(document.activeElement as HTMLElement | null)?.blur()
+            setTearing({ screening: s, venue: s.theaterId ? cinemaName(s.theaterId) : undefined, from })
           }}
         />
       )
@@ -512,6 +534,7 @@ export default function App() {
           <div key={viewKey} className={view === swipedTo ? 'still' : 'screen-enter'}>{screen}</div>
         </main>
       </div>
+      {tearing && <TicketTear ticket={tearing} onCovered={() => leaveLog(tearing.screening)} onDone={() => { setTearing(null); sayLogged(tearing.screening) }} />}
     </div>
   )
 }
