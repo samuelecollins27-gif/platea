@@ -113,6 +113,10 @@ describe('correct cinema and only logged screenings', () => {
     expect(again.stale).toEqual([wrong[1].id])
     expect(importDiary(HEAD + '2026-12-01,A,2025,https://boxd.it/m1,,,📽️ oz,2026-12-01\n', 'part.csv', BRESCIA_THEATERS, wrong, id, false).stale).toEqual([])
   })
+  it('places the Castlebar cinema by its town or its name', () => {
+    for (const tag of ['castlebar', 'mayo movie world', '📽️ castlebar', '📽️ mayo'])
+      expect(importDiary(HEAD + `2026-12-01,A,2025,https://boxd.it/m1,,,${tag},2026-12-01\n`, 'diary.csv', BRESCIA_THEATERS, [], id).kept[0]?.theaterId).toBe('mayomovieworld')
+  })
   it('prefers the Brescia cinemas over same-named ones elsewhere', () => {
     for (const [tag, want] of [['eden', 'eden'], ['nuovo eden', 'eden'], ['cinema moretto', 'moretto'], ['sociale', 'sociale'], ['santa giulia', 'santagiulia'], ['sereno', 'sereno'], ['oz', 'oz'], ['wiz', 'wiz'], ['multisala wiz', 'wiz']]) {
       expect(resolveCinema(tag, ALL_THEATERS)).toBe(want)
