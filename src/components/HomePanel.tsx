@@ -106,7 +106,7 @@ export function HomePanel(p: Props) {
           <CinemaStamp theater={x} visited={false} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
-            <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}</span>
+            <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}</span>
             {nowOn(x.id)}
           </span>
         </button>

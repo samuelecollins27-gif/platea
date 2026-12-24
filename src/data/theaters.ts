@@ -22,6 +22,10 @@ export const BRESCIA_THEATERS: Theater[] = [
   { id: 'oz', name: 'Multisala Oz', city: 'Brescia', area: 'Chiesanuova', address: 'Via Sorbanella 12', lat: 45.5235, lon: 10.1781, screens: 10 },
   { id: 'santagiulia', name: 'Cinema Teatro Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.5823, lon: 10.2349, screens: 1, halls: [{ name: 'Sala unica' }] },
   { id: 'sereno', name: 'Cinema Sereno', city: 'Brescia', area: 'Villaggio Sereno', address: 'Traversa XII 158', lat: 45.51058, lon: 10.18694, screens: 1 },
+  // closed since 16 January 2023 with the Freccia Rossa mall (Sam 2026-12-24): kept to log films seen there.
+  // Halls and seats from the operator's sheet on lombardiaspettacolo.com, position from film.it.
+  { id: 'wiz', name: 'Multisala Wiz', city: 'Brescia', area: 'Freccia Rossa', address: 'Viale Italia 31', lat: 45.5345, lon: 10.20714, closed: '2023', screens: 6,
+    halls: [192, 125, 119, 120, 120, 119].map((seats, i) => ({ name: `Sala ${i + 1}`, seats })) },
   { id: 'arena', name: 'Arena Castello', city: 'Brescia', area: 'Castello', address: 'Castello di Brescia', lat: 45.54269, lon: 10.22505, seasonal: true, screens: 1,
     photo: commons('Brescia_Castello_fortificazioni_ingresso_500esco.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Castello di Brescia') },
   { id: 'moca', name: 'MO.CA', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53519, lon: 10.22295, event: true, hidden: true,
