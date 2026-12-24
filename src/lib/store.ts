@@ -140,7 +140,7 @@ function withOwnTouches(t: Theater, other: Theater): Theater {
 function withDetailsOf(s: Screening, other: Screening): Screening {
   const extra: Partial<Screening> = {}
   const take = <K extends keyof Screening>(k: K) => { if (s[k] === undefined && other[k] !== undefined) extra[k] = other[k] }
-  for (const k of ['rating', 'year', 'poster', 'rewatch', 'reRelease', 'vo', 'openAir', 'projections', 'tags', 'lb'] as const) take(k)
+  for (const k of ['rating', 'year', 'poster', 'rewatch', 'reRelease', 'premiere', 'vo', 'openAir', 'projections', 'tags', 'lb'] as const) take(k)
   if (!s.theaterId && !s.festival) take('festival')
   // the seat belongs to a room: only from the same cinema, and not into another screen
   if (s.theaterId === other.theaterId && (!s.screen || !other.screen || s.screen === other.screen)) { take('screen'); take('seat') }

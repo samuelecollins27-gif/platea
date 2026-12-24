@@ -73,6 +73,8 @@ export interface Screening {
   openAir?: boolean
   /** an old film back in cinemas (re-release / riedizione) */
   reRelease?: boolean
+  /** a première: the film's first showing, or a special one ahead of its release */
+  premiere?: boolean
   /** the friends it was seen with */
   with?: Companion[]
   /** Letterboxd tags, kept so films can be placed later when a new cinema matches */

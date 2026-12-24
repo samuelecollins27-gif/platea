@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { fmtDate, stars, useI18n } from '../i18n'
-import { formatLabels, isYearOnly, returnLabel } from '../lib/format'
+import { formatLabels, isPremiere, isYearOnly, returnLabel } from '../lib/format'
 import { festivalFullName, festivalLabel } from '../lib/festivals'
 import { companionsOf } from '../lib/together'
 import type { Friend } from '../lib/friends'
@@ -35,7 +35,7 @@ export function FilmTicket({ screening: o, theater, current, friends, me, onOpen
   const day = fmtDate(o.date, t)
   const [stubLabel, stubMain, stubSub] = o.seat ? [t.log.seat, o.seat, ''] : yearOnly ? [t.film.seenIn, o.date, ''] : [t.film.seenOn, day.replace(/ \d{4}$/, ''), o.date.slice(0, 4)]
   const again = returnLabel(o)
-  const meta = [o.seat ? day : null, o.screen, ...formatLabels(o).map((f) => t.formats[f]), again && t.log[again]].filter(Boolean).join(', ')
+  const meta = [o.seat ? day : null, o.screen, ...formatLabels(o).map((f) => t.formats[f]), isPremiere(o) && t.log.premiere, again && t.log[again]].filter(Boolean).join(', ')
   const company = friends ? companionsOf(o, friends) : []
   return (
     <div className={`fticket${current ? ' on' : ''}${onOpen ? ' tappable' : ''}`} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined}
