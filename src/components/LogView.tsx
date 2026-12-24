@@ -10,6 +10,7 @@ import { FestivalOptions } from './FestivalOptions'
 import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
 import { Stub } from './Stub'
 import { SeatMap } from './SeatMap'
+import { Fold } from './Fold'
 import { FilmSearch } from './FilmSearch'
 import { clearDraft, readDraft, saveDraft } from '../lib/draft'
 import { layoutFor, layoutKey, planFor, planScreens, type Layout } from '../lib/seats'
@@ -184,6 +185,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
     <form className="stack log-form" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
+      <div className="film-field">
       {started && <div className="draft-row"><button type="button" className="link" onClick={() => { setD(blank); setTyping(false); setYearOnly(false); setLastDay(blank.date); setPicked(null); setError(''); clearDraft() }}>{t.log.restart}</button></div>}
       <label className="field">{t.log.film}
         <FilmSearch
@@ -194,6 +196,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
           onPick={(f) => { setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null } : {}) }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
         />
       </label>
+      </div>
       <label className="field">{t.log.cinema}
         <select className="fld" value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '', seat: '' })}>
           {(existing || d.festival) && <option value="">{d.festival ? t.festival.noCinema : t.log.notPlaced}</option>}
@@ -243,7 +246,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
         <span className="more-sum">{!more && extras.length ? extras.join(' · ') : !more ? t.log.moreHint : ''}</span>
         <span className="more-chev" aria-hidden="true">{more ? '−' : '+'}</span>
       </button>
-      {more && (
+      <Fold open={more}>{() => (
         <div className="stack more-box">
           <label className="field">{t.festival.label}
             <select className="fld" value={typing ? '+' : d.festival} onChange={(e) => { setTyping(e.target.value === '+'); pickFestival(e.target.value === '+' ? '' : e.target.value) }}>
@@ -275,8 +278,8 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
           {theater && (
             <div className="seat-block">
               <button type="button" className="chip-btn" aria-expanded={mapOpen} onClick={() => setOpenMap(mapOpen ? '' : mapKey(d.screen))}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
-              {mapOpen && (
-                <>
+              <Fold open={mapOpen}>{() => (
+                <div className="seat-block">
                   <SeatMap
                     layout={layoutFor(theater, d.screen)}
                     plan={plan}
@@ -286,8 +289,8 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
                   />
                   {!plan && editing && <p className="sub small">{t.seats.layoutHint}</p>}
                   {!plan && <button type="button" className="link" onClick={() => setEditing(!editing)}>{editing ? t.seats.doneLayout : t.seats.editLayout}</button>}
-                </>
-              )}
+                </div>
+              )}</Fold>
             </div>
           )}
           <fieldset className="field">
@@ -308,7 +311,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
             </div>
           </fieldset>
         </div>
-      )}
+      )}</Fold>
 
       <Stub screening={{ ...d, reRelease, rewatch, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: stubPoster }} theaterName={theater?.name} lookup={!!existing && d.title === existing.title} />
       {error && <div className="banner error">{error}</div>}

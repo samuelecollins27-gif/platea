@@ -98,8 +98,8 @@
   .btn.ghost, .chip-btn:not(.quiet), .round-btn.open { border-color: var(--glass-edge); background: rgba(255, 238, 214, 0.08); box-shadow: var(--glass-rim); }
   /* two-way switches: the chosen side is a raised drop */
   .friend-tabs, .seg { border-radius: 999px; }
-  .friend-tabs button, .seg button { border-radius: 999px; }
-  .friend-tabs button.on, .seg button.on { background: rgba(255, 238, 214, 0.16); box-shadow: var(--glass-rim); }
+  .friend-tabs::before, .friend-tabs button, .seg button { border-radius: 999px; }
+  .friend-tabs::before, .seg button.on { background: rgba(255, 238, 214, 0.16); box-shadow: var(--glass-rim); }
 
   /* corners that follow the capsules */
   .card, .tile, .row, .row.quiet, .prog-film, .sets, .set summary, .pile, .more-toggle, .drop { border-radius: 20px; }

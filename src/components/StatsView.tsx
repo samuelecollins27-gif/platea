@@ -8,6 +8,7 @@ import { useFilmFacts } from '../lib/filmInfo'
 import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
 import { festivalFullName, isPlaced } from '../lib/festivals'
 import { Poster } from './Poster'
+import { Fold } from './Fold'
 
 const WALL_KEY = 'platea:stats:wall'
 
@@ -224,11 +225,11 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
           <span className="label">{all ? ts.wallAll : ts.wall(year)} <span className="mono">{wall.length}</span></span>
           <span className="wall-toggle">{wallOpen ? ts.hide : ts.show}</span>
         </button>
-        {wallOpen && (
+        <Fold open={wallOpen}>{() => (
           <div className="poster-wall">
             {wall.map((s) => <button key={s.id} type="button" className="poster-btn" onClick={open(s)} aria-label={s.title}><Poster title={s.title} year={s.year} src={s.poster} /></button>)}
           </div>
-        )}
+        )}</Fold>
       </div>
     </div>
   )
