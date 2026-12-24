@@ -290,8 +290,6 @@ button:active, .btn:active, .chip-btn:active, .row:active, .stub:active, .pill:a
 @media (hover: hover) { .pile-ignore:hover { color: #e27b86; background: #2b1a1d; } }
 
 /* Log form */
-.log-form { gap: 12px; }
-.log-form .field legend { margin-bottom: 4px; }
 .pills.tight { gap: 6px; }
 .pills.tight .pill { min-height: 38px; padding: 0 12px; font-size: 13.5px; }
 .pills.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -522,10 +520,6 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 /* the toast stays in view while you scroll; tap to close. It floats over the page, which must not move when it comes and goes */
 .toast-spot { position: sticky; top: 8px; z-index: 15; height: 0; }
 .banner.full { margin-bottom: 14px; }
-/* beside the word "Film", in no space of its own: it comes with the first letter typed */
-.film-field { position: relative; }
-.draft-row { position: absolute; z-index: 1; top: -18px; right: 0; }
-.draft-row .link { padding-bottom: 14px; }
 .toast { display: block; width: 100%; text-align: left; color: var(--text); background: #2b2117; box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.7); }
 @media (min-width: 861px) { .panel { overscroll-behavior: contain; } }
 @media (max-width: 860px) {
@@ -577,18 +571,6 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 }
 
 /* ---------- simpler log form (2026-12-21): essentials first, the rest folded ---------- */
-.date-row { flex-wrap: nowrap; }
-.log-form select.when-fld { height: 44px; min-height: 44px; }
-.year-only { align-self: flex-start; min-height: 40px; }
-.pill-date { flex: 1; min-width: 0; }
-.pill-date .date-show { min-height: 44px; height: 44px; border-radius: 999px; padding: 0 14px; font-size: 14px; background: transparent; color: var(--muted); white-space: nowrap; overflow: hidden; }
-.pill-date.on .date-show { background: var(--amber); border-color: var(--amber); color: var(--ink); font-weight: 600; }
-.more-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--line2); background: none; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
-@media (hover: hover) { .more-toggle:hover { border-color: var(--amber); } }
-.more-toggle[aria-expanded='true'] { border-style: solid; background: var(--surface); }
-.more-sum { flex: 1; min-width: 0; color: var(--muted); font-weight: 400; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.more-chev { font-size: 20px; color: var(--amber); line-height: 1; }
-.more-box { padding: 2px 0 4px; }
 
 /* ---------- stats ---------- */
 .year-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: -4px; }

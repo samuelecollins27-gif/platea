@@ -1,0 +1,132 @@
+/*
+ * "Registra": the form is a cream ticket you fill in, and the whole of it fits one screen.
+ * On the phone it takes exactly the height between the header and the tab bar; whatever would
+ * not fit (hall, seat, festival, projection) opens in a sheet over it, never below it.
+ */
+.log-form { display: flex; flex-direction: column; gap: 12px; }
+.log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.log-head h1 { font-size: 30px; white-space: nowrap; }
+.log-head .link { padding: 0; white-space: nowrap; }
+
+.log-ticket { --perf: #c9b795; position: relative; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; padding: 14px 16px 0; border-radius: 14px; background: var(--paper); color: var(--ink); color-scheme: light; }
+.log-ticket .field { color: var(--ink2); gap: 4px; }
+.log-ticket :focus-visible { outline-color: var(--redink); }
+.log-ticket .fld:focus-visible { outline: none; border-bottom-color: var(--redink); box-shadow: 0 1.5px 0 var(--redink); }
+.lt-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13.5px; line-height: 18px; color: var(--ink2); }
+.lt-label > span { font-size: 12.5px; }
+.lt-label b { color: var(--redink); font-weight: 700; }
+/* the text stays small, the area to tap doesn't */
+.lt-label button { position: relative; border: 0; padding: 0; background: none; color: var(--redink); font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.lt-label button::after { content: ''; position: absolute; inset: -13px -10px -5px; }
+
+.lt-film { display: flex; gap: 14px; }
+.lt-poster { width: 84px; align-self: center; flex-shrink: 0; }
+.lt-poster.empty { aspect-ratio: 2 / 3; border: 1.5px dashed var(--perf); border-radius: 6px; }
+.lt-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.log-ticket .fld { border: 0; border-bottom: 1.5px solid var(--perf); border-radius: 0; background: none; color: var(--ink); padding: 0; min-height: 44px; }
+.log-ticket .film-search .fld { font-size: 20px; font-weight: 800; text-overflow: ellipsis; }
+.log-ticket .fld::placeholder { color: #7a6653; font-weight: 500; opacity: 1; }
+.log-ticket select.fld { -webkit-appearance: none; appearance: none; padding-right: 22px; font-weight: 600; text-overflow: ellipsis; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18' fill='none' stroke='%239a2e3a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6 4-4 4 4M2 12l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 2px center; }
+.log-ticket select option, .log-ticket select optgroup { background: var(--paper); color: var(--ink); }
+/* as tall as the row of days it replaces */
+.log-ticket select.when-fld { height: 42px; min-height: 42px; }
+/* the suggestions take the ticket's full width, under the poster too */
+.log-ticket .film-hits { left: -98px; color-scheme: dark; }
+
+.log-ticket .pills { flex-wrap: nowrap; }
+.log-ticket .pills .pill, .log-ticket .pill-date .date-show { min-height: 42px; height: 42px; padding: 0 14px; border: 1.5px solid var(--perf); border-radius: 999px; font-size: 14.5px; color: var(--ink); }
+.log-ticket .pill-date { flex: 1; min-width: 0; }
+.log-ticket .pill-date .date-show { color: var(--ink2); white-space: nowrap; overflow: hidden; }
+.log-ticket .pill-date .when-fld { min-height: 0; height: 100%; }
+.log-ticket .pill-date:focus-within .date-show { border-color: var(--redink); }
+.log-ticket .pill.on, .log-ticket .pill-date.on .date-show { background: var(--redink); border-color: var(--redink); box-shadow: none; color: #fff6e6; font-weight: 600; }
+
+.log-ticket .stars { gap: 0; margin-left: -6px; }
+.log-ticket .stars button { flex: 0 1 52px; width: auto; height: 44px; border: 0; background: none; color: #cdbb9b; font-size: 34px; line-height: 1; padding: 0; }
+.log-ticket .stars button.on { color: var(--redink); }
+.log-ticket .stars button.half { color: transparent; background: linear-gradient(90deg, var(--redink) 50%, #cdbb9b 50%); -webkit-background-clip: text; background-clip: text; }
+
+.log-form .save-bar { flex: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+
+/* below the perforation: hall, seat and the rest, one tap opens them all */
+.lt-stub { position: relative; display: flex; align-items: center; gap: 14px; margin: 2px -16px 0; padding: 0 16px; min-height: 64px; border: 0; border-top: 2px dashed var(--perf); border-radius: 0 0 14px 14px; background: none; text-align: left; }
+.lt-stub::before, .lt-stub::after { content: ''; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); }
+.lt-stub::before { left: -8px; } .lt-stub::after { right: -8px; }
+.lt-stub:active { transform: none; background: rgba(154, 46, 58, 0.08); }
+.lt-stub > span { display: flex; flex-direction: column; gap: 2px; min-width: 40px; max-width: 30%; }
+.lt-stub > .lt-more { flex: 1; min-width: 0; max-width: none; }
+.lt-stub small { font-size: 13px; color: var(--ink2); }
+.lt-stub b { font-size: 16px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-stub b.hint { font-size: 14px; font-weight: 500; color: var(--ink2); }
+.lt-stub i { font-style: normal; font-size: 26px; line-height: 1; color: var(--redink); }
+
+/* ---------- the details, over the ticket ---------- */
+.log-sheet { width: min(100%, 460px); max-width: none; max-height: min(86dvh, 720px); margin: auto; padding: 0 18px 18px; border: 1px solid var(--line2); border-radius: 26px; background: #1a1511; color: var(--text); overflow-y: auto; overscroll-behavior: contain;
+  opacity: 0; transform: translateY(24px); transition: transform 280ms cubic-bezier(0.22, 0.9, 0.24, 1), opacity 200ms ease, overlay 280ms allow-discrete, display 280ms allow-discrete; }
+.log-sheet[open] { opacity: 1; transform: none; }
+.log-sheet::backdrop { background: rgba(8, 6, 5, 0.66); opacity: 0; transition: opacity 240ms ease, overlay 240ms allow-discrete, display 240ms allow-discrete; }
+.log-sheet[open]::backdrop { opacity: 1; }
+@starting-style {
+  .log-sheet[open] { opacity: 0; transform: translateY(24px); }
+  .log-sheet[open]::backdrop { opacity: 0; }
+}
+.log-sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin: 0 -18px; padding: 14px 18px 10px; background: #1a1511; }
+.log-sheet-head h2 { margin: 0; font-size: 20px; font-weight: 700; outline: none; }
+.log-sheet-head .btn { flex: none; min-height: 44px; padding: 0 20px; }
+
+@media (max-width: 860px) {
+  /* exactly the room between the header and the save button above the tab bar */
+  .panel:has(> * > .log-form) { padding-top: 6px; padding-bottom: calc(var(--dock) + 12px); }
+  .log-form { min-height: calc(100dvh - var(--head) - var(--dock) - 18px); }
+  .log-ticket { flex: 1; }
+  .log-form .save-bar { box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3), var(--glass-drop); bottom: calc(var(--dock) + 12px); }
+  .log-sheet { width: 100%; margin: auto 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 26px 26px 0 0; transform: translateY(100%); opacity: 1; }
+  @starting-style { .log-sheet[open] { opacity: 1; transform: translateY(100%); } }
+}
+/* tall phones: the ticket has room to breathe */
+@media (max-width: 860px) and (min-height: 830px) {
+  .lt-poster { width: 104px; }
+  .lt-fields { gap: 14px; }
+  .log-ticket .film-hits { left: -118px; }
+  .log-ticket .film-search .fld { font-size: 22px; }
+  .log-ticket .field { gap: 7px; }
+  .log-ticket .stars button { height: 50px; font-size: 40px; flex-basis: 58px; }
+  .lt-stub { min-height: 76px; }
+}
+/* short ones (an iPhone SE, or Safari with its bars): labels move beside their controls */
+@media (max-width: 860px) and (max-height: 760px) {
+  .log-ticket { gap: 6px; padding-top: 10px; }
+  .lt-poster { width: 78px; }
+  .log-ticket .film-hits { left: -92px; }
+  .lt-fields { gap: 4px; }
+  .log-ticket .fld { min-height: 40px; }
+  .log-ticket .lt-inline { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .lt-inline .lt-label { flex: 0 1 auto; flex-direction: column; align-items: flex-start; gap: 0; }
+  .lt-inline .lt-label > span { font-size: 11.5px; line-height: 13px; max-width: 92px; }
+  .lt-inline .stars { flex: 0 0 auto; margin: 0 -6px 0 0; }
+  .lt-inline .stars button { flex-basis: 43px; font-size: 32px; }
+  .lt-inline .pills { min-width: 0; }
+  .lt-stub { min-height: 56px; }
+}
+/* the smallest of all: tighter still, nothing taken away but the half-star hint */
+@media (max-width: 860px) and (max-height: 620px) {
+  .log-form { gap: 8px; min-height: calc(100dvh - var(--head) - var(--dock) - 14px); }
+  .panel:has(> * > .log-form) { padding-top: 2px; }
+  .log-form:not(:has(.back)) .log-head { min-height: 28px; }
+  .log-form .log-head .link { min-height: 28px; }
+  .log-form .log-head .back { min-height: 32px; }
+  .log-head h1 { font-size: 24px; }
+  .log-ticket { gap: 3px; padding-top: 8px; }
+  .lt-poster { width: 68px; }
+  .log-ticket .film-hits { left: -82px; }
+  .lt-fields { gap: 0; }
+  .log-ticket .field { gap: 1px; }
+  .log-ticket .fld { min-height: 34px; }
+  .log-ticket .pills .pill, .log-ticket .pill-date .date-show { min-height: 34px; height: 34px; }
+  .log-ticket select.when-fld { height: 34px; min-height: 34px; }
+  .log-ticket .stars button { height: 36px; }
+  .lt-inline .lt-label > span { display: none; }
+  .lt-stub { min-height: 48px; }
+  .log-form .btn.big { min-height: 44px; padding-block: 8px; }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) { .log-sheet { transform: none; } }
