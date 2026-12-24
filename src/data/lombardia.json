@@ -41,8 +41,8 @@
   "city": "Airuno",
   "area": "Airuno",
   "address": "Via Postale Vecchia, 24",
-  "lat": 45.75113,
-  "lon": 9.42598
+  "lat": 45.75042,
+  "lon": 9.42613
  },
  {
   "id": "lo-cine-teatro-della-rosa-albavilla",
@@ -59,8 +59,8 @@
   "city": "Albino",
   "area": "Albino",
   "address": "Via Vittorio Veneto 18",
-  "lat": 45.79613,
-  "lon": 9.83436
+  "lat": 45.75914,
+  "lon": 9.79397
  },
  {
   "id": "lo-cinema-s-fermo-alme",
@@ -77,8 +77,8 @@
   "city": "Alzano Lombardo",
   "area": "Alzano Lombardo",
   "address": "Via Monsignor Santo Balduzzi, 5",
-  "lat": 45.73556,
-  "lon": 9.72948
+  "lat": 45.73482,
+  "lon": 9.72975
  },
  {
   "id": "lo-cineteatro-san-francesco-appiano-gentile",
@@ -311,8 +311,8 @@
   "city": "Bisuschio",
   "area": "Bisuschio",
   "address": "Via Repubblica, 16",
-  "lat": 45.87499,
-  "lon": 8.87273
+  "lat": 45.87473,
+  "lon": 8.87179
  },
  {
   "id": "lo-cinema-teatro-san-giorgio-bisuschio",
@@ -374,8 +374,8 @@
   "city": "Bormio",
   "area": "Bormio",
   "address": "Via Maurizio Quadrio, 9",
-  "lat": 46.46776,
-  "lon": 10.37109
+  "lat": 46.46685,
+  "lon": 10.37957
  },
  {
   "id": "lo-cinema-di-branzi-branzi",
@@ -455,8 +455,8 @@
   "city": "Busto Garolfo",
   "area": "Busto Garolfo",
   "address": "Via Giuseppe Mazzini 27",
-  "lat": 45.54652,
-  "lon": 8.88703
+  "lat": 45.54601,
+  "lon": 8.88737
  },
  {
   "id": "lo-sala-della-comunita-karol-wojtyla-cabiate",
@@ -626,8 +626,8 @@
   "city": "Chiavenna",
   "area": "Chiavenna",
   "address": "V. G. B. Picchi, 2",
-  "lat": 46.3218,
-  "lon": 9.40715
+  "lat": 46.32071,
+  "lon": 9.39787
  },
  {
   "id": "lo-cinema-teatro-bernina-chiesa-in-valmalenco",
@@ -653,8 +653,8 @@
   "city": "Cinisello Balsamo",
   "area": "Cinisello Balsamo",
   "address": "Vicolo Fiume 4",
-  "lat": 45.56528,
-  "lon": 9.26987
+  "lat": 45.55643,
+  "lon": 9.21669
  },
  {
   "id": "lo-cinema-nel-parco-villa-ghirlanda-cinisello-balsa",
@@ -680,8 +680,8 @@
   "city": "Collebeato",
   "area": "Collebeato",
   "address": "Via Giuseppe Borghini 7",
-  "lat": 45.58454,
-  "lon": 10.21422
+  "lat": 45.58532,
+  "lon": 10.2149
  },
  {
   "id": "lo-cinema-teatro-parrocchiale-cologne-cologne",
@@ -752,8 +752,8 @@
   "city": "Cornaredo",
   "area": "Cornaredo",
   "address": "piazzale Don Carlo Aresi, 1",
-  "lat": 45.49636,
-  "lon": 9.02466
+  "lat": 45.49113,
+  "lon": 9.03127
  },
  {
   "id": "lo-cine-teatro-ars-cornate-d-adda",
@@ -932,8 +932,8 @@
   "city": "Erba",
   "area": "Erba",
   "address": "Via A. Diaz, 5",
-  "lat": 45.80954,
-  "lon": 9.22434
+  "lat": 45.8102,
+  "lon": 9.224
  },
  {
   "id": "lo-arcadia-cinema-porte-franche-erbusco",
@@ -1004,8 +1004,8 @@
   "city": "Gargnano",
   "area": "Gargnano",
   "address": "Via Don Primo Adami, 46",
-  "lat": 45.68953,
-  "lon": 10.6641
+  "lat": 45.69041,
+  "lon": 10.66483
  },
  {
   "id": "lo-teatro-salone-pio-xi-gavardo",
@@ -1094,8 +1094,8 @@
   "city": "Inveruno",
   "area": "Inveruno",
   "address": "Via Achille Grandi, 10",
-  "lat": 45.51497,
-  "lon": 8.8506
+  "lat": 45.51442,
+  "lon": 8.85115
  },
  {
   "id": "lo-nuovo-giglio-cinema-teatro-inzago",
@@ -1112,8 +1112,8 @@
   "city": "Lecco",
   "area": "Lecco",
   "address": "Piazza Giuseppe Mazzini, 23",
-  "lat": 45.85147,
-  "lon": 9.39049
+  "lat": 45.85212,
+  "lon": 9.39141
  },
  {
   "id": "lo-cineteatro-palladium-lecco",
@@ -1166,8 +1166,8 @@
   "city": "Lodi",
   "area": "Lodi",
   "address": "Viale Pavia, 4",
-  "lat": 45.30834,
-  "lon": 9.49743
+  "lat": 45.30719,
+  "lon": 9.49579
  },
  {
   "id": "lo-cinema-moderno-lodi-lodi",
@@ -1211,8 +1211,8 @@
   "city": "Lonato del Garda",
   "area": "Lonato del Garda",
   "address": "Via Fornaci dei Gorghi, 4",
-  "lat": 45.42317,
-  "lon": 10.50553
+  "lat": 45.41826,
+  "lon": 10.50678
  },
  {
   "id": "lo-cinema-teatro-crystal-lovere",
@@ -1454,8 +1454,8 @@
   "city": "Milano",
   "area": "Milano",
   "address": "Piazza Riccardo Wagner, 2",
-  "lat": 45.46891,
-  "lon": 9.15703
+  "lat": 45.46836,
+  "lon": 9.15628
  },
  {
   "id": "lo-cineteatro-maria-regina-pacis-milano",
@@ -1580,8 +1580,8 @@
   "city": "Milano",
   "area": "Milano",
   "address": "Viale Vittorio Veneto, 8",
-  "lat": 45.47525,
-  "lon": 9.20427
+  "lat": 45.47584,
+  "lon": 9.20294
  },
  {
   "id": "lo-the-space-cinema-milano-odeon-milano",
@@ -1751,8 +1751,8 @@
   "city": "Ome",
   "area": "Ome",
   "address": "Piazza Aldo Moro 24",
-  "lat": 45.62817,
-  "lon": 10.0754
+  "lat": 45.62406,
+  "lon": 10.12439
  },
  {
   "id": "lo-cineteatro-san-giuseppe-origgio-origgio",
@@ -1814,8 +1814,8 @@
   "city": "Pantigliate",
   "area": "Pantigliate",
   "address": "Piazza Comunale, 12",
-  "lat": 45.43969,
-  "lon": 9.35188
+  "lat": 45.43947,
+  "lon": 9.35391
  },
  {
   "id": "lo-multisala-parona-parona",
@@ -1868,8 +1868,8 @@
   "city": "Pieve Fissiraga",
   "area": "Pieve Fissiraga",
   "address": "Via delle Nazioni Unite 1",
-  "lat": 45.24756,
-  "lon": 9.42747
+  "lat": 45.27581,
+  "lon": 9.45698
  },
  {
   "id": "lo-uci-cinemas-pioltello-pioltello",
@@ -2012,8 +2012,8 @@
   "city": "San Felice del Benaco",
   "area": "San Felice del Benaco",
   "address": "Piazza Municipio 1",
-  "lat": 45.58298,
-  "lon": 10.5509
+  "lat": 45.58448,
+  "lon": 10.54752
  },
  {
   "id": "lo-cinema-multisala-movie-planet-san-giuliano-milan",
@@ -2228,8 +2228,8 @@
   "city": "Stezzano",
   "area": "Stezzano",
   "address": "Via Guzzanica, 62",
-  "lat": 45.64706,
-  "lon": 9.62916
+  "lat": 45.64893,
+  "lon": 9.63936
  },
  {
   "id": "lo-cinema-politeama-suzzara-suzzara",
@@ -2246,8 +2246,8 @@
   "city": "Temù",
   "area": "Temù",
   "address": "Via Saletti 32",
-  "lat": 45.84381,
-  "lon": 10.13569
+  "lat": 46.24778,
+  "lon": 10.47495
  },
  {
   "id": "lo-vos-cinema-ternate",
@@ -2255,8 +2255,8 @@
   "city": "Ternate",
   "area": "Ternate",
   "address": "Via Pacit 30",
-  "lat": 45.79556,
-  "lon": 8.69335
+  "lat": 45.79435,
+  "lon": 8.6941
  },
  {
   "id": "lo-cinema-teatro-mignon-tirano",
@@ -2282,8 +2282,8 @@
   "city": "Toscolano Maderno",
   "area": "Toscolano Maderno",
   "address": "Via Statale Toscolano, 119",
-  "lat": 45.64203,
-  "lon": 10.61176
+  "lat": 45.64214,
+  "lon": 10.6127
  },
  {
   "id": "lo-cinema-teatro-paolo-grassi-4k-tradate",
@@ -2372,8 +2372,8 @@
   "city": "Vanzago",
   "area": "Vanzago",
   "address": "Via Giuseppe Garibaldi 28",
-  "lat": 45.52821,
-  "lon": 9.0006
+  "lat": 45.52728,
+  "lon": 8.99833
  },
  {
   "id": "lo-cinema-nuovo-varese-varese",
