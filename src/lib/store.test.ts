@@ -82,6 +82,9 @@ describe('a film logged by hand and imported from Letterboxd', () => {
     expect(stable(mergeData(d(lb), d(manual)))).toBe(stable(m))
     expect(stable(mergeData(m, d(manual, lb)))).toBe(stable(m))
   })
+  it('never merges two visits of which only the year is known', () => {
+    expect(mergeData(d({ ...manual, date: '2009' }), d({ ...manual, id: 'n', date: '2009' })).screenings).toHaveLength(2)
+  })
   it('leaves films of different years alone', () => {
     expect(mergeData(d({ ...manual, title: 'Dune: Part 3', year: 1984 }), d(lb)).screenings).toHaveLength(2)
   })

@@ -43,7 +43,7 @@ export interface Screening {
   id: string
   title: string
   year?: number
-  /** watched date, YYYY-MM-DD */
+  /** watched date, YYYY-MM-DD, or just YYYY when only the year is remembered */
   date: string
   theaterId: string | null
   /** the main projection format (the first of `projections`, kept for older copies of the app) */

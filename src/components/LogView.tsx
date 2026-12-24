@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
-import { PROJECTION_ORDER, formatParts, isReRelease, todayISO } from '../lib/format'
+import { PROJECTION_ORDER, formatParts, isReRelease, isYearOnly, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { FestivalOptions } from './FestivalOptions'
 import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
@@ -68,6 +68,9 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     else if (from === '') clearDraft()
   }, [d, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
+  // "Ricordo solo l'anno": the date is then just "2009", or '' until a year is chosen
+  const [yearOnly, setYearOnly] = useState(d.date === '' || isYearOnly(d.date))
+  const [lastDay, setLastDay] = useState(yearOnly ? (existing ? '' : todayISO()) : d.date)
   /** the seat map left open, as a mapKey: choosing another hall or cinema closes it by itself */
   const [openMap, setOpenMap] = useState('')
   const [editing, setEditing] = useState(false)
@@ -84,6 +87,15 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     ...(usedScreens.get(d.theaterId) ?? []),
     ...(d.festival && !d.theaterId ? Object.values(festivalById(d.festival)?.halls ?? {}) : []),
   ])]
+
+  /** Switches between the exact day and just the year; the day comes back if it was there. */
+  function toggleYearOnly() {
+    setError('')
+    if (!yearOnly) setLastDay(d.date)
+    // the year of a day already saved is kept; on a new film today's year would only be a guess
+    set('date', yearOnly ? lastDay : existing ? d.date.slice(0, 4) : '')
+    setYearOnly(!yearOnly)
+  }
 
   /** Tap a hall to choose it, again to clear it. Its real plan opens with it; the made-up grid doesn't. */
   function pickScreen(name: string) {
@@ -112,6 +124,11 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
       ;(e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('.film-search input')?.focus()
       return
     }
+    if (!d.date) {
+      setError(yearOnly ? t.log.needYear : t.log.needDate)
+      ;(e.currentTarget as HTMLFormElement).querySelector<HTMLElement>('.when-fld')?.focus()
+      return
+    }
     const year = Number(d.year)
     if (!existing) { saved.current = true; clearDraft() }
     onSave({
@@ -138,6 +155,8 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   const stubPoster = picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined
   const today = todayISO()
   const yesterday = todayISO(1)
+  const otherDay = d.date !== '' && d.date !== today && d.date !== yesterday
+  const thisYear = Number(today.slice(0, 4))
   // what the extra details hold, shown on the closed "Altri dettagli" button
   const extras = [d.festival ? festivalLabel(d) : '', d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', d.reRelease ? t.log.reRelease : ''].filter(Boolean)
   const [more, setMore] = useState(extras.length > 0)
@@ -149,7 +168,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     <form className="stack log-form" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
-      {started && <div className="draft-row"><button type="button" className="link" onClick={() => { setD(blank); setPicked(null); setError(''); clearDraft() }}>{t.log.restart}</button></div>}
+      {started && <div className="draft-row"><button type="button" className="link" onClick={() => { setD(blank); setYearOnly(false); setLastDay(blank.date); setPicked(null); setError(''); clearDraft() }}>{t.log.restart}</button></div>}
       <label className="field">{t.log.film}
         <FilmSearch
           value={d.title}
@@ -166,14 +185,20 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
       </label>
       <fieldset className="field">
         <legend>{t.log.date}</legend>
-        <div className="pills tight date-row">
+        {yearOnly ? (
+          <select className="fld when-fld" aria-label={t.log.yearSeen} value={d.date} onChange={(e) => { setError(''); set('date', e.target.value) }}>
+            <option value="" disabled>{t.log.pickYear}</option>
+            {Array.from({ length: thisYear - 1929 }, (_, i) => String(thisYear - i)).map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+        ) : <div className="pills tight date-row">
           <button type="button" className={`pill${d.date === today ? ' on' : ''}`} aria-pressed={d.date === today} onClick={() => set('date', today)}>{t.log.today}</button>
           <button type="button" className={`pill${d.date === yesterday ? ' on' : ''}`} aria-pressed={d.date === yesterday} onClick={() => set('date', yesterday)}>{t.log.yesterday}</button>
-          <span className={`date-fld pill-date${d.date !== today && d.date !== yesterday ? ' on' : ''}`}>
-            <span className="fld date-show" aria-hidden="true">{d.date !== today && d.date !== yesterday ? fmtDate(d.date, t) : t.log.otherDay}</span>
-            <input className="fld" type="date" aria-label={t.log.date} value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* not supported */ } }} required />
+          <span className={`date-fld pill-date${otherDay ? ' on' : ''}`}>
+            <span className="fld date-show" aria-hidden="true">{otherDay ? fmtDate(d.date, t) : t.log.otherDay}</span>
+            <input className="fld when-fld" type="date" aria-label={t.log.date} value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* not supported */ } }} />
           </span>
-        </div>
+        </div>}
+        <button type="button" className="link year-only" onClick={toggleYearOnly}>{yearOnly ? t.log.knowDay : t.log.onlyYear}</button>
       </fieldset>
       <fieldset className="field">
         <legend>{t.log.rating} <span className="hint">{t.log.ratingHint}</span></legend>

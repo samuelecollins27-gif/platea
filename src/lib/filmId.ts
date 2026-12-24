@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TMDB_KEY } from '../config'
 import type { Screening } from '../types'
-import { todayISO } from './format'
+import { isYearOnly, todayISO } from './format'
 import { safeSet } from './storage'
 import { sameFilm } from './titleKey'
 
@@ -87,7 +87,7 @@ export function useSeen(screenings: Screening[], titles: string[]): (title: stri
     if (!open.length) return
     // a film still showing was seen lately; older visits don't need a lookup each
     const since = todayISO(540)
-    const jobs = [...open.map((title) => filmId(title)), ...byDate.filter((s) => s.date >= since).map((s) => filmId(s.title, s.year))]
+    const jobs = [...open.map((title) => filmId(title)), ...byDate.filter((s) => s.date >= (isYearOnly(s.date) ? since.slice(0, 4) : since)).map((s) => filmId(s.title, s.year))]
     let alive = true
     Promise.all(jobs).then(() => alive && found((n) => n + 1))
     return () => { alive = false }

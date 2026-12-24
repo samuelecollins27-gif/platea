@@ -6,6 +6,9 @@ export function todayISO(daysAgo = 0): string {
 
 import type { Format, Screening } from '../types'
 
+/** True when only the year of the screening is remembered ("2009"). */
+export const isYearOnly = (date: string) => /^\d{4}$/.test(date)
+
 /** Projection format plus language / open-air flags. Older entries stored VO or Open air as the format itself. */
 export function formatParts(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & { projections?: Format[]; tags?: string[] }): { projection: Format; projections: Format[]; vo: boolean; openAir: boolean } {
   const legacyVo = s.format === 'VO', legacyAir = s.format === 'Open air'
