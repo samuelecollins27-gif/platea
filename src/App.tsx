@@ -348,7 +348,7 @@ export default function App() {
           theaters={view.friendId ? friendMap?.all ?? data.theaters : data.theaters}
           theirs={!!view.friendId}
           onBack={() => goBack(from ?? { name: 'map' })}
-          onEdit={view.friendId ? undefined : () => go({ name: 'edit', id: s.id })}
+          onEdit={view.friendId ? undefined : (id) => go({ name: 'edit', id })}
           onOpenFestival={(id) => (view.friendId ? from?.name === 'friend' && go({ ...from, tab: undefined, theaterId: festivalKey(id) }) : go({ name: 'festival', id }))}
           onOpenTheater={(id) => (view.friendId && from?.name === 'friend' ? go({ ...from, tab: undefined, theaterId: id }) : go({ name: 'theater', id }))}
         />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useI18n, type Lang } from '../i18n'
 import { tmdbRuntime } from './tmdb'
+import { sameTitle } from './titleKey'
 
 /**
  * Film facts for the film page, from Wikipedia and Wikidata: plot summary (in the app's language when
@@ -16,7 +17,9 @@ export interface FilmInfo {
   wikiUrl?: string
 }
 
-const KEY = 'platea:filminfo:v2'
+// v3: v2 could hold a sequel's facts (e.g. Beyond the Spider-Verse for Across)
+const KEY = 'platea:filminfo:v3'
+try { localStorage.removeItem('platea:filminfo:v2') } catch { /* no storage */ }
 const cacheGet = (k: string): FilmInfo | null | undefined => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}')[k] } catch { return undefined } }
 const cacheSet = (k: string, v: FilmInfo | null) => {
   try { const all = JSON.parse(localStorage.getItem(KEY) ?? '{}'); all[k] = v; localStorage.setItem(KEY, JSON.stringify(all)) } catch { /* storage full */ }
@@ -29,21 +32,33 @@ const WD = (params: Record<string, string>) =>
 
 const BAD = /^(list of|lista di)|\((soundtrack|novel|album|romanzo|colonna sonora|franchise|serie)/i
 
-type Claim = { mainsnak?: { datavalue?: { value: unknown } } }
+type Claim = { rank?: string; mainsnak?: { datavalue?: { value: unknown } } }
 type Entity = { claims?: Record<string, Claim[]>; sitelinks?: Record<string, { title: string }> }
-const ids = (claims: Claim[] | undefined) => (claims ?? []).map((c) => (c.mainsnak?.datavalue?.value as { id?: string })?.id).filter((x): x is string => !!x)
+/** Wikidata keeps wrong or outdated values marked "deprecated" (a sequel's old release date): never use them. */
+const valid = (claims: Claim[] | undefined) => (claims ?? []).filter((c) => c.rank !== 'deprecated')
+const ids = (claims: Claim[] | undefined) => valid(claims).map((c) => (c.mainsnak?.datavalue?.value as { id?: string })?.id).filter((x): x is string => !!x)
 
 /** Wikidata classes that mean "this item is a film" (film, feature, animated, TV, short, documentary, 3D…). */
 const FILM_CLASSES = new Set(['Q11424', 'Q24869', 'Q202866', 'Q506240', 'Q24862', 'Q93204', 'Q226730', 'Q229390', 'Q20650540', 'Q17517379', 'Q130232', 'Q1054574', 'Q7510990'])
-const years = (e: Entity) => (e.claims?.P577 ?? []).map((c) => Number(String((c.mainsnak?.datavalue?.value as { time?: string })?.time ?? '').slice(1, 5))).filter((n) => n > 1800)
+const years = (e: Entity) => valid(e.claims?.P577).map((c) => Number(String((c.mainsnak?.datavalue?.value as { time?: string })?.time ?? '').slice(1, 5))).filter((n) => n > 1800)
 
 /** Only accept an item that is really a film, and (when we know it) from about the right year. */
 export function isFilm(e: Entity | undefined, year?: number): boolean {
   if (!e?.claims) return false
-  const film = ids(e.claims.P31).some((c) => FILM_CLASSES.has(c)) || (e.claims.P57?.length ?? 0) > 0
+  const film = ids(e.claims.P31).some((c) => FILM_CLASSES.has(c)) || ids(e.claims.P57).length > 0
   if (!film) return false
   const ys = years(e)
   return !year || !ys.length || ys.some((y) => Math.abs(y - year) <= 1)
+}
+
+/**
+ * The candidate that is this film: a film from about the right year, preferring the one with this very
+ * title, then this very year, then the search's order. A search for a film often lists its sequel first.
+ */
+export function pickEntity(order: string[], ents: Record<string, Entity>, title: string, year?: number): string | undefined {
+  const score = (e: Entity) =>
+    (Object.values(e.sitelinks ?? {}).some((l) => sameTitle(l.title, title)) ? 2 : 0) + (year && years(e).includes(year) ? 1 : 0)
+  return order.filter((q) => isFilm(ents[q], year)).sort((a, b) => score(ents[b]) - score(ents[a]))[0]
 }
 
 type Hit = { qid: string; thumb?: string }
@@ -57,20 +72,21 @@ async function lookup(title: string, year: number | undefined, uiLang: Lang): Pr
   // 1. candidate articles: English and Italian Wikipedia, full title and the part before a subtitle
   const short = title.split(/\s[-–:]\s|:\s/)[0].trim()
   const queries = [...new Set([title, short])].map((x) => `${x} ${year ?? ''} film`.replace(/\s+/g, ' '))
-  const lists = await Promise.all(queries.flatMap((q) => [search('en', q), search('it', q)]).map((p) => p.catch(() => [] as Hit[])))
+  const lists = await Promise.all(queries.flatMap((q) => [search('en', q), search('it', q)]).map((p) => p.catch(() => null)))
+  if (lists.every((l) => !l)) throw new Error('offline') // no answer at all: don't remember it as "not found"
   const hits = new Map<string, Hit>()
-  for (const h of lists.flat()) hits.set(h.qid, { qid: h.qid, thumb: hits.get(h.qid)?.thumb ?? h.thumb })
+  for (const h of lists.flatMap((l) => l ?? [])) hits.set(h.qid, { qid: h.qid, thumb: hits.get(h.qid)?.thumb ?? h.thumb })
   if (!hits.size) return null
-  // 2. keep the first candidate that Wikidata says is a film from that year (never a random article)
+  // 2. keep the best candidate that Wikidata says is a film from that year (never a random article)
   const order = [...hits.keys()].slice(0, 20)
   const ents = ((await WD({ action: 'wbgetentities', ids: order.join('|'), props: 'claims|sitelinks', sitefilter: 'itwiki|enwiki' })).entities ?? {}) as Record<string, Entity>
-  const qid = order.find((q) => isFilm(ents[q], year))
+  const qid = pickEntity(order, ents, title, year)
   if (!qid) return null
   const e = ents[qid]
   const claims = e.claims ?? {}
   const directorIds = ids(claims.P57).slice(0, 3)
   const countryIds = ids(claims.P495).slice(0, 3)
-  const durations = (claims.P2047 ?? []).map((c: Claim) => Number((c.mainsnak?.datavalue?.value as { amount?: string })?.amount)).filter((n: number) => n > 0)
+  const durations = valid(claims.P2047).map((c) => Number((c.mainsnak?.datavalue?.value as { amount?: string })?.amount)).filter((n: number) => n > 0)
   const other: Lang = uiLang === 'it' ? 'en' : 'it'
   let directors: string[] = [], countries: string[] = []
   if (directorIds.length || countryIds.length) {
