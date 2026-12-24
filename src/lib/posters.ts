@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { TMDB_KEY } from '../config'
+import { sameTitle } from './titleKey'
 
 /**
  * Film posters looked up on TMDb (real posters), else Wikipedia (the lead image of the film's article),
@@ -7,10 +8,23 @@ import { TMDB_KEY } from '../config'
  * at a time so a big Letterboxd import doesn't flood Wikipedia.
  */
 // v2: TMDb first; v1 only had Wikipedia and remembered many misses
-const KEY = 'platea:posters:v2'
+// v3: Wikipedia posters are asked again, as v2 could hold a sequel's; TMDb ones carry over
+const KEY = 'platea:posters:v3'
+const OLD = 'platea:posters:v2'
 type Cache = Record<string, string | ''>
 let mem: Cache | null = null
-const read = (): Cache => (mem ??= (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } })())
+const load = (): Cache => {
+  try {
+    const now = localStorage.getItem(KEY)
+    if (now) return JSON.parse(now)
+    const old = JSON.parse(localStorage.getItem(OLD) ?? '{}') as Cache
+    localStorage.removeItem(OLD)
+    const kept = Object.fromEntries(Object.entries(old).filter(([, src]) => src.startsWith('https://image.tmdb.org/')))
+    localStorage.setItem(KEY, JSON.stringify(kept))
+    return kept
+  } catch { return {} }
+}
+const read = (): Cache => (mem ??= load())
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(read())) } catch { /* storage full: keep in memory */ } }
 
 const inflight = new Map<string, Promise<string>>()
@@ -21,13 +35,15 @@ const release = () => { running--; queue.shift()?.() }
 
 const BAD = /^(list of|lista di)|\((soundtrack|novel|album|romanzo|colonna sonora|franchise|serie)/i
 
-async function search(lang: 'en' | 'it', q: string): Promise<string> {
+async function search(lang: 'en' | 'it', q: string, title: string): Promise<string> {
   const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&gsrsearch=${encodeURIComponent(q)}&prop=pageimages&pilicense=any&piprop=thumbnail&pithumbsize=342`
   const r = await fetch(url)
   if (!r.ok) throw new Error(String(r.status))
   const j = await r.json()
   const pages = Object.values(j.query?.pages ?? {}) as { index: number; title: string; thumbnail?: { source: string } }[]
-  const best = pages.sort((a, b) => a.index - b.index).find((p) => !BAD.test(p.title))
+  const films = pages.sort((a, b) => a.index - b.index).filter((p) => !BAD.test(p.title))
+  // the article with this very title first: a sequel often tops the search
+  const best = films.find((p) => sameTitle(p.title, title)) ?? films[0]
   return best?.thumbnail?.source ?? ''
 }
 
@@ -67,8 +83,8 @@ export function findPoster(title: string, year?: number): Promise<string> {
       try {
         let failed = false
         let src = await tmdb(title, year).catch(() => { failed = true; return '' })
-        if (!src) src = await search('en', `${title} ${year ?? ''} film`)
-        if (!src) src = await search('it', `${title} film ${year ?? ''}`)
+        if (!src) src = await search('en', `${title} ${year ?? ''} film`, title)
+        if (!src) src = await search('it', `${title} film ${year ?? ''}`, title)
         if (!src && failed) return '' // TMDb unreachable: don't remember the miss
         read()[k] = src
         save()
