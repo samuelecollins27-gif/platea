@@ -15,7 +15,7 @@ const inRecovery = () => { try { return sessionStorage.getItem(RECOVERY) === '1'
 const fromLink = /access_token=/.test(hash)
 const AUTH = 'platea:auth'
 /** a session saved on this device; also true offline, when it can't be renewed yet */
-export const hasSession = () => { try { return !!localStorage.getItem(AUTH) } catch { return false } }
+const hasSession = () => { try { return !!localStorage.getItem(AUTH) } catch { return false } }
 /** the app was opened from a link in one of our emails: start on the page where you sign in */
 export const fromEmailLink = () => badLink || inRecovery() || !!codeSentTo()
 
@@ -51,6 +51,8 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
   const [resetEmail, setResetEmail] = useState(codeSentTo)
   // false only while the session in an email link is being read
   const [ready, setReady] = useState(!client || !fromLink)
+  // kept in state: when Supabase drops an expired session, the app must notice and ask to sign in again
+  const [session, setSession] = useState(hasSession)
   const [recovering, setRecovering] = useState(inRecovery)
   const [lastSync, setLastSync] = useState<number | null>(() => Number(localStorage.getItem('platea:lastSync')) || null)
   const [error, setError] = useState(badLink ? 'badLink' : '')
@@ -65,10 +67,11 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
 
   useEffect(() => {
     if (!client) return
-    const set = (session: { user: { id: string; email?: string } } | null) => {
-      user.current = session?.user.id ?? null
-      setEmail(session?.user.email ?? null)
+    const set = (now: { user: { id: string; email?: string } } | null) => {
+      user.current = now?.user.id ?? null
+      setEmail(now?.user.email ?? null)
       setUserId(user.current)
+      setSession(hasSession())
     }
     client.auth.getSession().then(({ data: { session } }) => {
       set(session)
@@ -251,6 +254,7 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     await client?.auth.signOut({ scope: 'local' })
     setEmail(null)
     setUserId(null)
+    setSession(hasSession())
     setLastSync(null)
     setStatus(client ? 'signedOut' : 'off')
     setError('')
@@ -278,6 +282,6 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     dispatch({ type: 'synced', data: emptyData() })
   }
 
-  return { enabled: !!client, email, userId, status, ready, recovering, lastSync, error, clearError, endRecovery, signIn, signUp, resetEmail, endReset, enterCode, signOut, eraseDevice, resetPassword, setNewPassword, syncNow }
+  return { enabled: !!client, email, userId, status, ready, session, recovering, lastSync, error, clearError, endRecovery, signIn, signUp, resetEmail, endReset, enterCode, signOut, eraseDevice, resetPassword, setNewPassword, syncNow }
 }
 export type Sync = ReturnType<typeof useSync>
