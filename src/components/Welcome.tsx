@@ -59,7 +59,7 @@ export function Welcome({ sync, films, returning, note, onSkip, onClose }: Props
   const choosing = !!sync.email && sync.recovering
   const waiting = !choosing && sync.status === 'resetSent'
   const title = choosing ? g.newPasswordTitle : waiting ? g.codeTitle : mode === 'create' ? g.createTitle : g.loginTitle
-  const text = choosing ? t.sync.newPasswordIntro : waiting ? g.codeText(sync.resetEmail) : mode === 'create' ? (films ? g.createTextFilms(films) : g.createText) : g.loginText
+  const text = choosing ? t.sync.newPasswordIntro : waiting ? g.codeText(sync.resetEmail) : mode === 'create' ? (films ? g.createTextFilms(films) : g.createText) : films ? g.loginTextFilms(films) : g.loginText
   return (
     <div className="gate">
       <div className="gate-top">

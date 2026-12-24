@@ -62,8 +62,16 @@ const scroller = () => document.querySelector('.panel')
 const scrolled = () => scroller()?.scrollTop || window.scrollY
 const scrollTo = (y: number) => { scroller()?.scrollTo(0, y); window.scrollTo(0, y) }
 
-/** set when someone chose to use Platea without an account */
+/** set when someone chose to use Platea without an account, with how many films were here then ("films:9") */
 const NO_ACCOUNT = 'platea:noAccount'
+/**
+ * That choice holds, except once there is something to lose: whoever skipped before logging any film
+ * (or before the welcome screen said that films are kept) is asked again the next time the app opens.
+ */
+const skipHolds = (films: number) => {
+  const saved = localStorage.getItem(NO_ACCOUNT)
+  return !!saved && (films === 0 || Number(saved.split(':')[1]) > 0)
+}
 
 const EMPTY_COUNTS = new Map<string, number>()
 
@@ -93,7 +101,7 @@ export default function App() {
   const showtimes = useShowtimes()
   const sync = useSync(data, dispatch)
   const friends = useFriends(sync.userId)
-  const [noAccount, setNoAccount] = useState(() => !!localStorage.getItem(NO_ACCOUNT))
+  const [noAccount, setNoAccount] = useState(() => skipHolds(data.screenings.length))
   // shown on the welcome screen after signing out
   const [goodbye, setGoodbye] = useState('')
   const choosingPassword = !!sync.userId && sync.recovering
@@ -525,7 +533,7 @@ export default function App() {
         returning={hasOwner() || !!goodbye}
         note={goodbye}
         onSkip={() => {
-          safeSet(NO_ACCOUNT, '1')
+          safeSet(NO_ACCOUNT, `films:${data.screenings.length}`)
           setNoAccount(true)
           setGoodbye('')
           sync.clearError(); sync.endReset()
