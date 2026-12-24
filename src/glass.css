@@ -5,6 +5,7 @@
  * - The surfaces made of glass are listed under GLASS: a new floating control goes there.
  * - What passes underneath is dimmed as well as blurred (--glass-lens), so light words stay readable
  *   even over a cream ticket. Don't lower the dimming without checking that case.
+ * - The -webkit- copy is spelled out (same values): older Safari may ignore a variable there.
  * - Never put backdrop-filter on `.top`: the tab bar inside it would stop being fixed to the screen.
  * - Not on things that repeat in a list: each sheet of glass costs the phone a blur while scrolling.
  */
@@ -27,11 +28,11 @@
   .tabs, .map-toggle, .map-sheet, .maplibregl-ctrl-group, .back, .theater .back, .toast, .bulk-bar, .film-hits {
     border: 1px solid var(--glass-edge);
     background: var(--glass-tint);
-    -webkit-backdrop-filter: var(--glass-lens);
+    -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(0.4);
     backdrop-filter: var(--glass-lens);
     box-shadow: var(--glass-rim), var(--glass-drop);
   }
-  .maplibregl-ctrl-group { background: var(--glass-tint) !important; -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens); box-shadow: var(--glass-rim), var(--glass-drop) !important; }
+  .maplibregl-ctrl-group { background: var(--glass-tint) !important; -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(0.4); backdrop-filter: var(--glass-lens); box-shadow: var(--glass-rim), var(--glass-drop) !important; }
 
   /* ---------- header: no bar, the page fades out under the name ---------- */
   .top { background: none; border-bottom: 0; pointer-events: none; }
