@@ -34,7 +34,7 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
   // close on a tap outside
   useEffect(() => {
     if (!open) return
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); setQuery('') } }
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
@@ -43,6 +43,8 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
     onPick(f)
     setOpen(false)
     setHits([])
+    // drops a search still on its way, which would open the list again
+    setQuery('')
   }
 
   function key(e: React.KeyboardEvent) {
@@ -82,7 +84,9 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
               role="option"
               aria-selected={i === active}
               className={i === active ? 'on' : undefined}
-              onPointerDown={(e) => { e.preventDefault(); pick(f) }}
+              // on click, not on touch: a finger that scrolls the list must not choose a film
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => { e.preventDefault(); pick(f) }}
               onMouseEnter={() => setActive(i)}
             >
               {f.small ? <img src={f.small} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden" }} /> : <span className="film-hit-noposter" />}

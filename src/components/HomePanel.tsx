@@ -75,7 +75,7 @@ export function HomePanel(p: Props) {
 
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
       {visited.map((x) => (
-        <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
+        <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <CinemaStamp theater={x} visited />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
@@ -88,7 +88,7 @@ export function HomePanel(p: Props) {
 
       {festivals.size > 0 && <h2 className="label">{t.festival.yours}</h2>}
       {[...festivals].sort((a, b) => b[1].length - a[1].length).map(([id, films]) => (
-        <button key={id} className="row" onClick={() => p.onOpenFestival(id)} onPointerEnter={() => p.onHover(festivalKey(id))} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(festivalKey(id))} onBlur={() => p.onHover(null)}>
+        <button key={id} className="row" onClick={() => p.onOpenFestival(id)} onPointerEnter={(e) => e.pointerType === 'mouse' && p.onHover(festivalKey(id))} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(festivalKey(id))} onBlur={() => p.onHover(null)}>
           <CinemaStamp theater={festivalPlace(id)} visited />
           <span className="row-text">
             <span className="row-title">{festivalFullName(id)}</span>
@@ -102,7 +102,7 @@ export function HomePanel(p: Props) {
       <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
         placeholder={elsewhere ? t.home.searchCinemas(elsewhere) : t.home.searchBrescia} aria-label={t.home.searchAria} />
       {notYet.map((x) => (
-        <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={() => p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
+        <button key={x.id} className="row quiet" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <CinemaStamp theater={x} visited={false} />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
@@ -113,7 +113,7 @@ export function HomePanel(p: Props) {
       ))}
       {otherFestivals.length > 0 && <h2 className="label">{festivals.size ? t.festival.notYet : t.festival.label}</h2>}
       {otherFestivals.map((f) => (
-        <button key={f.id} className="row quiet" onClick={() => p.onOpenFestival(f.id)} onPointerEnter={() => p.onHover(festivalKey(f.id))} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(festivalKey(f.id))} onBlur={() => p.onHover(null)}>
+        <button key={f.id} className="row quiet" onClick={() => p.onOpenFestival(f.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && p.onHover(festivalKey(f.id))} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(festivalKey(f.id))} onBlur={() => p.onHover(null)}>
           <CinemaStamp theater={festivalPlace(f.id)} visited={false} />
           <span className="row-text">
             <span className="row-title">{f.fullName}</span>

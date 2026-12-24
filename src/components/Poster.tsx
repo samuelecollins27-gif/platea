@@ -5,7 +5,8 @@ import { usePoster } from '../lib/posters'
 export function Poster({ title, year, src, className = '', lookup = true, eager = false }: { title: string; year?: number; src?: string; className?: string; lookup?: boolean; /** already loaded elsewhere: show it without waiting */ eager?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [visible, setVisible] = useState(false)
-  const [failedUrl, setFailedUrl] = useState('')
+  const [failed, setFailed] = useState<string[]>([])
+  const [loaded, setLoaded] = useState('')
   useEffect(() => {
     const el = ref.current
     if (!el || visible) return
@@ -13,11 +14,15 @@ export function Poster({ title, year, src, className = '', lookup = true, eager 
     io.observe(el)
     return () => io.disconnect()
   }, [visible])
-  const url = usePoster(title, year, src, visible && lookup)
-  const failed = !!url && failedUrl === url
+  const url = usePoster(title, year, src && failed.includes(src) ? undefined : src, visible && lookup)
+  const show = !!url && !failed.includes(url)
+  // an image known from the start: the typeset card only appears if it is slow to arrive
+  const [known] = useState(show)
   return (
-    <span ref={ref} className={`poster ${className}${url && !failed ? ' has' : ''}`} aria-hidden="true">
-      {url && !failed ? <img src={url} alt="" loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} /> : <span className="poster-blank"><b>{title}</b>{year ? <i>{year}</i> : null}</span>}
+    <span ref={ref} className={`poster ${className}${show ? ' has' : ''}${known ? ' known' : ''}`} aria-hidden="true">
+      <span className="poster-blank"><b>{title}</b>{year ? <i>{year}</i> : null}</span>
+      {/* already in the browser's memory: shown at once, without fading in again */}
+      {show && <img key={url} ref={(el) => { if (el?.complete && el.naturalWidth) setLoaded(url) }} className={loaded === url ? 'in' : ''} src={url} alt="" loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} referrerPolicy="no-referrer" onLoad={() => setLoaded(url)} onError={() => setFailed((f) => [...f, url])} />}
     </span>
   )
 }
