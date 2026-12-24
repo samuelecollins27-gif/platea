@@ -353,6 +353,8 @@ button.seat { cursor: pointer; }
 button.seat:hover { background: #5a4a3e; }
 .seat.on { background: var(--amber); box-shadow: 0 0 0 2px rgba(244, 169, 64, 0.35), 0 0 12px rgba(244, 169, 64, 0.6); }
 .seat-aisle { display: block; }
+.seat-gap { min-height: 8px; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: var(--muted); }
+.seat-gap:not(:empty) { padding: 8px 0 2px; }
 .seat-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .seat-edit .chip-btn { min-height: 32px; min-width: 32px; padding: 0 10px; }
 .seat-edit b { color: var(--text); min-width: 18px; text-align: center; }

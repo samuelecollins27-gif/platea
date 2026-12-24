@@ -1,5 +1,6 @@
 import type { Theater } from '../types'
 import plans from '../data/seatmaps.json'
+import { HAND_PLANS } from '../data/handPlans'
 
 /** A screen's seating (made-up grid): rows lettered from the front (A), seats numbered from the left. */
 export interface Layout { rows: number; seats: number }
@@ -22,13 +23,14 @@ export const seatName = (row: number, seat: number, wheel?: boolean) => `${ROWS[
 /** Key a layout is stored under: the screen name, or "" for a cinema with one screen. */
 export const layoutKey = (screen: string | undefined) => (screen ?? '').trim().toLowerCase()
 
-/** A real seating plan (from the cinema's booking system): rows from the screen back, each
+/** A real seating plan (from the cinema's booking system or its own map): rows from the screen back, a row
+ *  with no seats being a cross aisle, each
  *  seat as [column from the left, seat number, kind] — kind D wheelchair space (no number),
  *  A companion seat, R reserved, absent = standard. */
 export interface Plan { name: string; cols: number; rows: [string, (number | string)[][]][] }
 type PlanSeat = { col: number; num: number; kind?: string }
 
-const PLANS = plans as unknown as Record<string, Record<string, Plan>>
+const PLANS = { ...(plans as unknown as Record<string, Record<string, Plan>>), ...HAND_PLANS }
 
 /** The real plan of a screen, when we have it. A cinema with one screen has it under "". */
 export function planFor(theaterId: string | null | undefined, screen: string | undefined): Plan | null {
