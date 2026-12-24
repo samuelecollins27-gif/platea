@@ -46,3 +46,5 @@ npm run build   # static site in dist/
 ```
 
 Stack: Vite, React, TypeScript, MapLibre GL, JSZip, Supabase (sync and friends).
+
+Cinemas without a photo show a stock one (src/lib/backdrops.ts): Flickr photos under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), cropped and toned, credited on the page.
