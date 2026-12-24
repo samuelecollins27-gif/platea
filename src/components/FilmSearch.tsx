@@ -5,12 +5,15 @@ import { searchFilms, tmdbEnabled, type FilmHit } from '../lib/tmdb'
 interface Props {
   value: string
   placeholder?: string
+  /** its name for screen readers, where no visible label says it */
+  label?: string
+  autoFocus?: boolean
   onChange: (title: string) => void
   onPick: (film: FilmHit) => void
 }
 
 /** The «Film» field: free text, with TMDb suggestions (poster, title, year) when configured. */
-export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
+export function FilmSearch({ value, placeholder, label, autoFocus, onChange, onPick }: Props) {
   const { t, lang } = useI18n()
   const [hits, setHits] = useState<FilmHit[]>([])
   const [open, setOpen] = useState(false)
@@ -61,6 +64,9 @@ export function FilmSearch({ value, placeholder, onChange, onPick }: Props) {
         className="fld"
         value={value}
         placeholder={placeholder}
+        aria-label={label}
+        autoFocus={autoFocus}
+        enterKeyHint="done"
         autoComplete="off"
         role="combobox"
         aria-expanded={open}

@@ -22,10 +22,13 @@ export const LICENSE_URL = 'https://creativecommons.org/licenses/by/2.0/'
 /** Stock photos from Flickr (via Google's Open Images), all CC BY 2.0, cropped and toned to suit the app. */
 const photo = (src: string, credit: string, path: string): Backdrop => ({ src, credit, page: `https://www.flickr.com/photos/${path}` })
 
+/** an empty cinema seen from the seats: the background of Registra */
+export const SCREEN_PHOTO = photo(schermo, 'Kevin Hutchinson', 'hutchike/4544347986')
+
 const ROOMS = [
   photo(salaRossa, 'Peter_Peter', 'peter_peter/440891815'),
   photo(poltroneBuio, 'Tay Nascimento', 'tay/5018479649'),
-  photo(schermo, 'Kevin Hutchinson', 'hutchike/4544347986'),
+  SCREEN_PHOTO,
   photo(poltroneLegno, 'Wikimania2009', 'wikimania2009/3856979327'),
 ]
 const CURTAINS = [
