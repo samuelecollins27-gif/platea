@@ -1,6 +1,6 @@
 import type { Screening, Theater } from '../types'
 import type { FilmInfo } from './filmInfo'
-import { formatParts, isReRelease, isYearOnly } from './format'
+import { formatParts, isPremiere, isReRelease, isYearOnly } from './format'
 
 export interface YearStats {
   films: number
@@ -28,6 +28,7 @@ export interface YearStats {
   last: Screening | null
   reReleases: number
   rewatches: number
+  premieres: number
 }
 
 /** A real cinema screening: logged with a date (or at least the year) and placed in a cinema we know or at a festival. */
@@ -72,7 +73,7 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
   const fests = new Map<string, { n: number; years: Set<string> }>()
   const weekdays = new Array(7).fill(0)
   const ratings = new Array(10).fill(0)
-  let rSum = 0, rN = 0, reReleases = 0, rewatches = 0
+  let rSum = 0, rN = 0, reReleases = 0, rewatches = 0, premieres = 0
   for (const s of list) {
     const wd = weekdayOf(s), m = monthOf(s), r = ratingOf(s)
     if (wd !== null) weekdays[wd]++
@@ -80,6 +81,7 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
     if (r !== null) ratings[r]++
     if (isReRelease(s)) reReleases++
     if (s.rewatch) rewatches++
+    if (isPremiere(s)) premieres++
     for (const f of statFormats(s)) formats.set(f, (formats.get(f) ?? 0) + 1)
     // a festival isn't a cinema: only a known cinema counts as one
     if (s.theaterId && ids.has(s.theaterId)) perTheater.set(s.theaterId, (perTheater.get(s.theaterId) ?? 0) + 1)
@@ -112,6 +114,7 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
     last: edge(sorted, 'last'),
     reReleases,
     rewatches,
+    premieres,
   }
 }
 
@@ -147,7 +150,7 @@ function statFormats(s: Screening): string[] {
 
 /** A number tapped in the statistics. `value` counts from 0 like the arrays of YearStats. */
 export type StatPick =
-  | { kind: 'films' | 'cinemas' | 'hours' | 'rated' | 'reReleases' | 'rewatches' }
+  | { kind: 'films' | 'cinemas' | 'hours' | 'rated' | 'reReleases' | 'rewatches' | 'premieres' }
   | { kind: 'rating' | 'month' | 'weekday'; value: number }
   | { kind: 'theater' | 'format' | 'director'; value: string }
 
@@ -159,6 +162,7 @@ export function pickedFilms(pick: StatPick, st: Pick<YearStats, 'list' | 'theate
     case 'films': return only(() => true)
     case 'reReleases': return only(isReRelease)
     case 'rewatches': return only((s) => !!s.rewatch)
+    case 'premieres': return only(isPremiere)
     case 'rating': return only((s) => ratingOf(s) === pick.value)
     case 'month': return only((s) => monthOf(s) === pick.value)
     case 'weekday': return only((s) => weekdayOf(s) === pick.value)

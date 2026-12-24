@@ -1,4 +1,4 @@
-import { PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isReRelease, isYearOnly, projectionsFromTags } from './format'
+import { PREMIERE_TAGS, PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isPremiere, isReRelease, isYearOnly, projectionsFromTags } from './format'
 import { festivalFromTag, festivalFromTags, hallFromTags } from './festivals'
 import { sameFilm } from './titleKey'
 import { safeSet } from './storage'
@@ -159,6 +159,8 @@ function changesFrom(row: Screening, old: Screening, theaters: Theater[]): Parti
   if (isOpenAir(tags) !== isOpenAir(before) && isOpenAir(tags) !== is.openAir) patch.openAir = isOpenAir(tags)
   const again = tags.some((t) => RE_RELEASE_TAGS.test(t))
   if (again !== before.some((t) => RE_RELEASE_TAGS.test(t)) && again !== isReRelease(old)) patch.reRelease = again
+  const premiere = tags.some((t) => PREMIERE_TAGS.test(t))
+  if (premiere !== before.some((t) => PREMIERE_TAGS.test(t)) && premiere !== isPremiere(old)) patch.premiere = premiere
   const extra = projectionsFromTags(tags).filter((f) => !projectionsFromTags(before).includes(f) && !is.projections.includes(f))
   if (extra.length && old.projections) { patch.projections = PROJECTION_ORDER.filter((f) => is.projections.includes(f) || extra.includes(f)); patch.format = patch.projections[0] }
   // films from before `lb` existed: the edit form always leaves a projections list, so one that the tags don't explain means edited here
@@ -282,6 +284,7 @@ export function importDiary(
       openAir: isOpenAir(tags) || undefined,
       vo: isVO(tags) || undefined,
       reRelease: tags.some((t) => RE_RELEASE_TAGS.test(t)) || undefined,
+      premiere: tags.some((t) => PREMIERE_TAGS.test(t)) || undefined,
       rating: Number.isFinite(rating) && rating > 0 ? rating : undefined,
       rewatch: iRewatch >= 0 ? row[iRewatch]?.trim().toLowerCase() === 'yes' : undefined,
       letterboxdUri,

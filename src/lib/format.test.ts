@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { looksReRelease, returnLabel, seenBefore } from './format'
+import { isPremiere, looksReRelease, returnLabel, seenBefore } from './format'
 
 test('a film seen two years or more after its release looks like a re-release', () => {
   expect(looksReRelease('2026-12-24', 1999)).toBe(true)
@@ -57,4 +57,12 @@ test('rewatch and re-release combine into one label', () => {
   expect(returnLabel({ rewatch: true })).toBe('rewatch')
   expect(returnLabel({ reRelease: true })).toBe('reRelease')
   expect(returnLabel({})).toBe(null)
+})
+
+test('a première comes from the flag, else from the Letterboxd tags', () => {
+  expect(isPremiere({ premiere: true })).toBe(true)
+  expect(isPremiere({ tags: ['première'] })).toBe(true)
+  expect(isPremiere({ tags: ['world premiere'] })).toBe(true)
+  expect(isPremiere({ premiere: false, tags: ['premiere'] })).toBe(false)
+  expect(isPremiere({ tags: ['prima fila'] })).toBe(false)
 })

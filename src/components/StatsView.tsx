@@ -132,8 +132,9 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
             {tops.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><b>{s.title}</b><small>{fmtDate(s.date, t)}</small></span></button>)}
           </div>
         </>}
-        {(st.reReleases > 0 || st.rewatches > 0) && (
+        {(st.premieres > 0 || st.reReleases > 0 || st.rewatches > 0) && (
           <div className="chips">
+            {st.premieres > 0 && <button type="button" className="chip" onClick={pick({ kind: 'premieres' })}>{ts.premieres(st.premieres)} ›</button>}
             {st.reReleases > 0 && <button type="button" className="chip" onClick={pick({ kind: 'reReleases' })}>{ts.reReleases(st.reReleases)} ›</button>}
             {st.rewatches > 0 && <button type="button" className="chip" onClick={pick({ kind: 'rewatches' })}>{ts.rewatches(st.rewatches)} ›</button>}
           </div>
