@@ -736,3 +736,5 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .data .build { text-align: center; font-size: 12.5px; }
 @media (prefers-reduced-motion: reduce) { .set-body { animation: none; } }
 .gate-code:not(:placeholder-shown) { font-size: 24px; font-weight: 700; letter-spacing: 5px; }
+
+.fest-years { margin-top: 0; }
