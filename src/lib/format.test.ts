@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { looksReRelease } from './format'
+import { looksReRelease, returnLabel, seenBefore } from './format'
 
 test('a film seen two years or more after its release looks like a re-release', () => {
   expect(looksReRelease('2026-12-24', 1999)).toBe(true)
@@ -29,4 +29,32 @@ test('nothing is guessed without a year or a date', () => {
   expect(looksReRelease('2026-12-24')).toBe(false)
   expect(looksReRelease('', 1999)).toBe(false)
   expect(looksReRelease('2026-12-24', 19)).toBe(false)
+})
+
+test('a film already in the diary on an earlier day was seen before', () => {
+  const diary = [{ title: 'Paris, Texas', year: 1984, date: '2024-05-01' }]
+  expect(seenBefore({ title: 'paris texas', year: 1984, date: '2026-12-24' }, diary)).toBe(true)
+  expect(seenBefore({ title: 'Paris, Texas', date: '2026-12-24' }, diary)).toBe(true)
+  expect(seenBefore({ title: 'Paris, Texas', year: 1984, date: '2024-05-01' }, diary)).toBe(false)
+  expect(seenBefore({ title: 'Paris, Texas', year: 1984, date: '2023-05-01' }, diary)).toBe(false)
+  expect(seenBefore({ title: 'Paris', date: '2026-12-24' }, diary)).toBe(false)
+  expect(seenBefore({ title: '', date: '2026-12-24' }, diary)).toBe(false)
+})
+
+test('a remake with the same title was not seen before', () => {
+  expect(seenBefore({ title: 'Suspiria', year: 2018, date: '2018-12-30' }, [{ title: 'Suspiria', year: 1977, date: '2017-01-01' }])).toBe(false)
+})
+
+test('with only a year, the film must have been seen in an earlier year', () => {
+  const diary = [{ title: 'Alien', year: 1979, date: '2009' }]
+  expect(seenBefore({ title: 'Alien', year: 1979, date: '2009-06-01' }, diary)).toBe(false)
+  expect(seenBefore({ title: 'Alien', year: 1979, date: '2010' }, diary)).toBe(true)
+})
+
+test('rewatch and re-release combine into one label', () => {
+  expect(returnLabel({ rewatch: true, reRelease: true })).toBe('rewatchReRelease')
+  expect(returnLabel({ rewatch: true, tags: ['re release'] })).toBe('rewatchReRelease')
+  expect(returnLabel({ rewatch: true })).toBe('rewatch')
+  expect(returnLabel({ reRelease: true })).toBe('reRelease')
+  expect(returnLabel({})).toBe(null)
 })
