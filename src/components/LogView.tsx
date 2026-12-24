@@ -1,3 +1,4 @@
+import { nextRating } from '../lib/rating'
 import { useEffect, useRef, useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
@@ -107,8 +108,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   }
 
   function rate(n: number) {
-    // tap a star to set it; tap the same star again for a half star; again to clear
-    set('rating', d.rating === n ? n - 0.5 : d.rating === n - 0.5 ? 0 : n)
+    set('rating', nextRating(d.rating, n))
   }
 
   /** At a festival the film leaves the preselected cinema, unless that is in the festival's town. */
