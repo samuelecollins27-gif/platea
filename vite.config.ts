@@ -11,12 +11,12 @@ const versionFile: Plugin = {
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD }) }) },
 }
 
-/** sw.js keeps every file of this build on the device, so the app opens offline (scripts/sw-template.js) */
+/** sw.js keeps every file of this build on the device, so the app opens offline (scripts/sw-template.js); the stock photos of cinemas are kept once seen */
 const offline: Plugin = {
   name: 'offline',
   enforce: 'post',
   generateBundle(_, bundle) {
-    const built = Object.keys(bundle).filter((f) => /^assets\//.test(f) && !f.endsWith('.map'))
+    const built = Object.keys(bundle).filter((f) => /^assets\//.test(f) && !/\.(map|webp)$/.test(f))
     const files = ['./', ...built, ...readdirSync('public')].sort()
     const version = createHash('sha256').update(BUILD + files.join()).digest('hex').slice(0, 10)
     const source = readFileSync('scripts/sw-template.js', 'utf8').replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files))
