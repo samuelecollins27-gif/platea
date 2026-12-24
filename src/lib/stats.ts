@@ -1,4 +1,5 @@
 import type { Screening, Theater } from '../types'
+import type { FilmInfo } from './filmInfo'
 import { formatParts, isReRelease, isYearOnly } from './format'
 
 export interface YearStats {
@@ -34,6 +35,23 @@ export function isCounted(s: Screening, theaterIds: Set<string>): boolean {
   return (!!s.festival || (!!s.theaterId && theaterIds.has(s.theaterId))) && (isYearOnly(s.date) || /^\d{4}-\d{2}-\d{2}/.test(s.date))
 }
 
+/** Monday = 0; null when the day isn't known */
+function weekdayOf(s: Screening): number | null {
+  if (isYearOnly(s.date)) return null
+  const wd = new Date(`${s.date.slice(0, 10)}T12:00:00`).getDay()
+  return Number.isNaN(wd) ? null : (wd + 6) % 7
+}
+
+/** January = 0; null when the day isn't known */
+function monthOf(s: Screening): number | null {
+  if (isYearOnly(s.date)) return null
+  const m = Number(s.date.slice(5, 7)) - 1
+  return m >= 0 && m < 12 ? m : null
+}
+
+/** The bucket of a rating, half a star = 0, five stars = 9; null without one */
+const ratingOf = (s: Screening): number | null => (s.rating ? Math.min(9, Math.max(0, Math.round(s.rating * 2) - 1)) : null)
+
 /** The first or last film of a list sorted by date. Films with only a year give way to the dated ones of the same year. */
 function edge(sorted: Screening[], which: 'first' | 'last'): Screening | null {
   const year = sorted.at(which === 'first' ? 0 : -1)?.date.slice(0, 4)
@@ -56,13 +74,10 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
   const ratings = new Array(10).fill(0)
   let rSum = 0, rN = 0, reReleases = 0, rewatches = 0
   for (const s of list) {
-    if (!isYearOnly(s.date)) {
-      const wd = new Date(`${s.date.slice(0, 10)}T12:00:00`).getDay()
-      if (!Number.isNaN(wd)) weekdays[(wd + 6) % 7]++
-      const m = Number(s.date.slice(5, 7)) - 1
-      if (m >= 0 && m < 12) months[m]++
-    }
-    if (s.rating) ratings[Math.min(9, Math.max(0, Math.round(s.rating * 2) - 1))]++
+    const wd = weekdayOf(s), m = monthOf(s), r = ratingOf(s)
+    if (wd !== null) weekdays[wd]++
+    if (m !== null) months[m]++
+    if (r !== null) ratings[r]++
     if (isReRelease(s)) reReleases++
     if (s.rewatch) rewatches++
     for (const f of statFormats(s)) formats.set(f, (formats.get(f) ?? 0) + 1)
@@ -128,4 +143,36 @@ export function topRated(list: Screening[]): Screening[] {
 function statFormats(s: Screening): string[] {
   const p = formatParts(s)
   return [...p.projections, ...(p.vo ? ['VO'] : []), ...(p.openAir ? ['Open air'] : [])]
+}
+
+/** A number tapped in the statistics. `value` counts from 0 like the arrays of YearStats. */
+export type StatPick =
+  | { kind: 'films' | 'cinemas' | 'hours' | 'rated' | 'reReleases' | 'rewatches' }
+  | { kind: 'rating' | 'month' | 'weekday'; value: number }
+  | { kind: 'theater' | 'format' | 'director'; value: string }
+
+/** The films behind a number of the statistics, latest first (longest first for the hours), in groups where that helps. */
+export function pickedFilms(pick: StatPick, st: Pick<YearStats, 'list' | 'theaters'>, info: (s: Screening) => FilmInfo | null | undefined): { key: string; films: Screening[] }[] {
+  const latest = [...st.list].reverse()
+  const only = (test: (s: Screening) => boolean) => [{ key: '', films: latest.filter(test) }].filter((g) => g.films.length)
+  switch (pick.kind) {
+    case 'films': return only(() => true)
+    case 'reReleases': return only(isReRelease)
+    case 'rewatches': return only((s) => !!s.rewatch)
+    case 'rating': return only((s) => ratingOf(s) === pick.value)
+    case 'month': return only((s) => monthOf(s) === pick.value)
+    case 'weekday': return only((s) => weekdayOf(s) === pick.value)
+    case 'theater': return only((s) => s.theaterId === pick.value)
+    case 'format': return only((s) => statFormats(s).includes(pick.value))
+    case 'director': return only((s) => !!info(s)?.directors.includes(pick.value))
+    case 'cinemas': return st.theaters.map(({ theater }) => ({ key: theater.id, films: latest.filter((s) => s.theaterId === theater.id) }))
+    case 'rated': return [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((r) => ({ key: String(r), films: latest.filter((s) => ratingOf(s) === r) })).filter((g) => g.films.length)
+    case 'hours': {
+      const min = (s: Screening) => info(s)?.runtime ?? 0
+      return [
+        { key: 'known', films: latest.filter(min).sort((a, b) => min(b) - min(a)) },
+        { key: 'unknown', films: latest.filter((s) => !min(s)) },
+      ].filter((g) => g.films.length)
+    }
+  }
 }
