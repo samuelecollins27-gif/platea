@@ -14,6 +14,7 @@ import { DataView } from './components/DataView'
 import { Welcome } from './components/Welcome'
 import { FriendsView } from './components/FriendsView'
 import { FriendPage } from './components/FriendPage'
+import { TabBar } from './components/TabBar'
 import { MapSheet } from './components/MapSheet'
 import { TicketTear, canTear, type Tearing } from './components/TicketTear'
 import { useFriends, loadFriendDiary } from './lib/friends'
@@ -595,14 +596,7 @@ export default function App() {
     <div className={`app${mapOnPhone ? ' with-map' : ''}${mapBig ? ' map-big' : ''}`}>
       <header className="top">
         <div className="brand"><span className="logo">Platea</span></div>
-        <nav className="tabs" aria-label={t.aria.sections}>
-          {TABS.map((tab) => (
-            <button key={tab.name} className={activeTab === tab.name ? 'on' : ''} aria-current={activeTab === tab.name ? 'page' : undefined} onClick={() => go({ name: tab.name })}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={tab.icon} /></svg>
-              <span>{t.tabs[tab.name]}</span>
-            </button>
-          ))}
-        </nav>
+        <TabBar tabs={TABS.map((tab) => ({ ...tab, label: t.tabs[tab.name] }))} active={activeTab} label={t.aria.sections} onPick={(name) => go({ name })} />
       </header>
       <div className="body">
         <section className="map-pane" aria-label={t.aria.map}>
