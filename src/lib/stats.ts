@@ -100,6 +100,18 @@ export function yearStats(year: number | 'all', screenings: Screening[], theater
   }
 }
 
+/** Films over the year before, which may have none; null when nothing earlier is logged to compare with. */
+export function overLastYear(year: number, perYear: Map<number, number>): number | null {
+  if (![...perYear.keys()].some((y) => y < year)) return null
+  return (perYear.get(year) ?? 0) - (perYear.get(year - 1) ?? 0)
+}
+
+/** Films to fill the "moments" with when their order isn't known: those with only a year, not already shown. */
+export function undatedMoments(st: Pick<YearStats, 'list'>, shown: (Screening | null | undefined)[], slots = 3): Screening[] {
+  const taken = new Set(shown.filter(Boolean).map((s) => s!.id))
+  return st.list.filter((s) => isYearOnly(s.date) && !taken.has(s.id)).slice(0, Math.max(0, slots - taken.size))
+}
+
 /** Special formats only: digital is the standard and isn't counted. */
 function statFormats(s: Screening): string[] {
   const p = formatParts(s)

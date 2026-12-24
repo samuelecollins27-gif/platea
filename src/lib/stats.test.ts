@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { yearStats } from './stats'
+import { overLastYear, undatedMoments, yearStats } from './stats'
 import { BRESCIA_THEATERS } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -36,6 +36,18 @@ describe('films with only the year', () => {
     expect(st(2009, { date: '2009' }, { date: '2009-03-02' }).first?.date).toBe('2009-03-02')
     expect(st('all', { date: '2003' }, { date: '2009-03-02' }).first?.date).toBe('2003')
     expect(st('all', { date: '2003' }, { date: '2003' }, { date: '2009-03-02' }).first).toBeNull()
+  })
+})
+
+describe('years with few details', () => {
+  it('compare with the year before even when it has no films, not when nothing is earlier', () => {
+    const n = new Map([[2011, 3], [2013, 2], [2014, 1]])
+    expect([2011, 2013, 2014].map((y) => overLastYear(y, n))).toEqual([null, 2, -1])
+  })
+  it('fill the moments with films of unknown date, without repeating any', () => {
+    const list = [s({ id: 'a', date: '2013' }), s({ id: 'b', date: '2013' }), s({ id: 'c', date: '2013' }), s({ id: 'd', date: '2013-05-01' })]
+    expect(undatedMoments({ list }, [null, null, undefined]).map((x) => x.id)).toEqual(['a', 'b', 'c'])
+    expect(undatedMoments({ list }, [list[3], list[3], list[0]]).map((x) => x.id)).toEqual(['b'])
   })
 })
 

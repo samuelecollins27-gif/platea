@@ -53,13 +53,13 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   }))
   // a new log left halfway (another tab, the back button, a reload) comes back as it was
   const from = prefill ? `${prefill.title}|${prefill.date}` : ''
-  type Draft = { d: typeof blank; picked: { title: string; poster?: string } | null }
+  type Draft = { d: typeof blank; picked: { title: string; poster?: string; year?: string } | null }
   const [draft] = useState(() => (existing ? null : readDraft<Draft>(from)))
   const [d, setD] = useState({ ...blank, ...draft?.d, ...(draft && openedAt && openedAt !== draft.d.theaterId ? { theaterId: openedAt, festival: '', screen: '', seat: '' } : {}), ...(draft && openedFestival && openedFestival !== draft.d.festival ? { festival: openedFestival, theaterId: '', screen: '', seat: '' } : {}) })
   const [typing, setTyping] = useState(false)
   const poster = existing?.poster ?? prefill?.poster
   // film chosen from the search: its poster is kept while the title stays the same
-  const [picked, setPicked] = useState<{ title: string; poster?: string } | null>(draft?.picked ?? null)
+  const [picked, setPicked] = useState<{ title: string; poster?: string; year?: string } | null>(draft?.picked ?? null)
   const started = !existing && JSON.stringify({ ...d, theaterId: '' }) !== JSON.stringify({ ...blank, theaterId: '' })
   const saved = useRef(false)
   useEffect(() => {
@@ -173,8 +173,9 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
         <FilmSearch
           value={d.title}
           placeholder={t.log.filmPlaceholder}
-          onChange={(v) => set('title', v)}
-          onPick={(f) => { setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year }); setPicked({ title: f.title, poster: f.poster }) }}
+          // another title: the year that came with the chosen film goes too
+          onChange={(v) => setD({ ...d, title: v, year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year })}
+          onPick={(f) => { setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined }) }}
         />
       </label>
       <label className="field">{t.log.cinema}

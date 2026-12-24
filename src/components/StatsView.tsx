@@ -2,7 +2,7 @@ import { safeSet } from '../lib/storage'
 import { useState } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
-import { isCounted, yearStats } from '../lib/stats'
+import { isCounted, overLastYear, undatedMoments, yearStats } from '../lib/stats'
 import { useFilmFacts } from '../lib/filmInfo'
 import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
 import { festivalFullName, isPlaced } from '../lib/festivals'
@@ -35,7 +35,9 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
   const inPeriod = (s: Screening) => all || s.date.startsWith(String(year))
   const waiting = theirs ? 0 : screenings.filter((s) => !isPlaced(s) && inPeriod(s)).length
   const st = yearStats(year, screenings, theaters)
-  const prev = !all && years.includes(year - 1) ? yearStats(year - 1, screenings, theaters).films : null
+  const perYearN = new Map<number, number>()
+  for (const s of counted) { const y = Number(s.date.slice(0, 4)); perYearN.set(y, (perYearN.get(y) ?? 0) + 1) }
+  const more = all ? null : overLastYear(year, perYearN)
 
   // real running times (Wikidata, else TMDb) and directors (cached on the device, filled in the background)
   const facts = useFilmFacts(st.list)
@@ -64,6 +66,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
   const weekdayLabels = [...t.weekdays.slice(1), t.weekdays[0]]
   const best = st.list.filter((s) => s.rating).sort((a, b) => b.rating! - a.rating! || b.date.localeCompare(a.date))[0]
   const { first, last } = st
+  const others = undatedMoments(st, [first, last, best])
   const undated = st.films - st.dated
   const wall = [...st.list].reverse()
   const open = (s: Screening) => () => onOpenFilm(s.id)
@@ -93,7 +96,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
       <div className="tiles">
         <div className="tile">
           <b className="amber big">{st.films}</b><span>{ts.films}</span>
-          {prev !== null && <span className="tile-note">{ts.vsLast(st.films - prev, (year as number) - 1)}</span>}
+          {more !== null && <span className="tile-note">{ts.vsLast(more, (year as number) - 1)}</span>}
           {waiting > 0 && <span className="tile-note">{ts.waiting(waiting)}</span>}
         </div>
         <div className="tile"><b className="big">{st.cinemas}</b><span>{ts.cinemas}</span></div>
@@ -113,6 +116,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
           {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{ts.first}</i><b>{first.title}</b><small>{fmtDate(first.date, t)}</small></span></button>}
           {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{ts.last}</i><b>{last.title}</b><small>{fmtDate(last.date, t)}</small></span></button>}
           {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{ts.best}</i><b>{best.title}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
+          {others.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><i>{ts.seenIn(s.date)}</i><b>{s.title}</b>{s.rating ? <small className="amber">{stars(s.rating, t)}</small> : null}</span></button>)}
         </div>
         {(st.reReleases > 0 || st.rewatches > 0) && (
           <div className="chips">
@@ -144,9 +148,10 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
         ))}
       </div>}
 
-      <div className="card">
+      {/* a year with no film whose day is known has nothing to show month by month */}
+      {(all || st.dated > 0) && <div className="card">
         <span className="label">{all ? ts.perYear : ts.perMonth(year)}</span>
-        {(all || st.dated > 0) && <div className="bars">
+        <div className="bars">
           {bars.map((n, i) => (
             <div key={i} className={`bar-col${i > thisMonth ? ' future' : ''}`}>
               <span>{n || ''}</span>
@@ -154,10 +159,10 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, th
               <span className={i === busiestI && bars.length > 1 ? 'hi' : ''}>{barLabels[i]}</span>
             </div>
           ))}
-        </div>}
+        </div>
         {!all && undated > 0 && <span className="sub">{ts.yearOnly(undated)}</span>}
         {bars.length > 1 && bars[busiestI] > 0 && <span className="sub">{all ? ts.busiestYear : ts.busiest}: <b>{all ? asc[busiestI] : t.months[busiestI]}</b> · {ts.nFilms(bars[busiestI])}</span>}
-      </div>
+      </div>}
 
       {st.dated > 0 && <div className="card">
         <span className="label">{ts.perWeekday}</span>
