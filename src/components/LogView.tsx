@@ -168,7 +168,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     <form className="stack log-form" onSubmit={submit}>
       {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
       <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
-      {started && <div className="draft-row"><button type="button" className="link" onClick={() => { setD(blank); setYearOnly(false); setLastDay(blank.date); setPicked(null); setError(''); clearDraft() }}>{t.log.restart}</button></div>}
+      {started && <div className="draft-row"><button type="button" className="link" onClick={() => { setD(blank); setTyping(false); setYearOnly(false); setLastDay(blank.date); setPicked(null); setError(''); clearDraft() }}>{t.log.restart}</button></div>}
       <label className="field">{t.log.film}
         <FilmSearch
           value={d.title}
@@ -178,7 +178,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
         />
       </label>
       <label className="field">{t.log.cinema}
-        <select className="fld" value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '' })}>
+        <select className="fld" value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '', seat: '' })}>
           {(existing || d.festival) && <option value="">{d.festival ? t.festival.noCinema : t.log.notPlaced}</option>}
           <CinemaOptions theaters={sorted} />
         </select>

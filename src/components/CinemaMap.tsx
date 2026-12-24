@@ -156,9 +156,18 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
 
   useEffect(() => { highlight(hoverId) }, [hoverId])
 
+  // glides to a cinema once, when it is chosen: not again each time the diary changes or syncs
+  const shown = useRef<string | null>(null)
   useEffect(() => {
     const t = theaters.find((x) => x.id === selectedId)
-    if (t && map.current) map.current.easeTo({ center: [t.lon, t.lat], zoom: Math.max(map.current.getZoom(), 14.5), duration: 900, essential: true })
+    if (!t) { shown.current = null; return }
+    const m = map.current
+    if (!m || shown.current === selectedId) return
+    shown.current = selectedId
+    // the map may have just opened full screen; the card at the bottom must not cover the pin
+    m.resize()
+    const card = box.current?.parentElement?.querySelector<HTMLElement>('.map-sheet')?.offsetHeight ?? 0
+    m.easeTo({ center: [t.lon, t.lat], offset: [0, -card / 2], zoom: Math.max(m.getZoom(), 14.5), duration: 900, essential: true })
   }, [selectedId, theaters])
 
   /** Lights up the pin of the hovered cinema, or the bubble it is grouped in. */
