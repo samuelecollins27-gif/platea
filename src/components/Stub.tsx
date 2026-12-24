@@ -12,9 +12,11 @@ interface Props {
   lookup?: boolean
   /** the same ticket was just on screen: draw its poster at once */
   eager?: boolean
+  /** a word more next to the year, e.g. the running time */
+  note?: string
 }
 
-export function Stub({ screening: s, theaterName, onClick, lookup = true, eager }: Props) {
+export function Stub({ screening: s, theaterName, onClick, lookup = true, eager, note }: Props) {
   const { t } = useI18n()
   // at a festival the ticket is headed by it, then the venue: "Venezia 2025 · Sala Grande"
   const fest = festivalLabel(s)
@@ -28,7 +30,7 @@ export function Stub({ screening: s, theaterName, onClick, lookup = true, eager 
         {venue && <div className="stub-venue">{venue}</div>}
         <div className="stub-title">{s.title || t.filmTitle}</div>
         <div className="stub-meta">
-          {s.year ? `${s.year} · ` : ''}<span className="stub-stars">{stars(s.rating, t)}</span>
+          {s.year ? `${s.year} · ` : ''}{note ? `${note} · ` : ''}<span className="stub-stars">{stars(s.rating, t)}</span>
         </div>
         <div className="stub-mono">{[fmtDate(s.date, t), screen, ...formatLabels(s).map((f) => t.formats[f]), again && t.log[again]].filter(Boolean).join(' · ')}</div>
       </div>

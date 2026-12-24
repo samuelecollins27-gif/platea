@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overLastYear, topRated, undatedMoments, yearStats } from './stats'
+import { overLastYear, pickedFilms, topRated, type StatPick, undatedMoments, yearStats } from './stats'
 import { BRESCIA_THEATERS } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -69,5 +69,37 @@ describe('yearStats extras', () => {
     expect(st.rated).toBe(2)
     expect(st.theaters.map((x) => [x.theater.id, x.n])).toEqual([['oz', 2], ['eden', 1]])
     expect(st.home?.theater.id).toBe('oz')
+  })
+})
+
+describe('films behind a number', () => {
+  const list = [
+    s({ id: 'a', date: '2026-01-05', rating: 5, vo: true, rewatch: true, reRelease: true }),
+    s({ id: 'b', date: '2026-03-07', rating: 3.5, theaterId: 'oz', title: 'Y' }),
+    s({ id: 'c', date: '2026', rating: 5, theaterId: 'oz', tags: ['riedizione'] }),
+    s({ id: 'd', date: '2025-01-05', rating: 5 }),
+    s({ id: 'e', date: '2026-01-06', theaterId: null }),
+  ]
+  const facts = (x: Screening) => (x.title === 'Y' ? { title: 'Y', directors: ['Lynch'], countries: [], runtime: 90 } : x.id === 'a' ? { title: 'X', directors: ['Leone'], countries: [], runtime: 120 } : null)
+  const st = yearStats(2026, list, BRESCIA_THEATERS)
+  const ids = (p: StatPick) => pickedFilms(p, st, facts).map((g) => g.films.map((x) => x.id))
+
+  it('always matches the number shown', () => {
+    const n = (p: StatPick) => ids(p).flat().length
+    st.months.forEach((x, value) => expect(n({ kind: 'month', value })).toBe(x))
+    st.weekdays.forEach((x, value) => expect(n({ kind: 'weekday', value })).toBe(x))
+    st.ratings.forEach((x, value) => expect(n({ kind: 'rating', value })).toBe(x))
+    st.theaters.forEach((x) => expect(n({ kind: 'theater', value: x.theater.id })).toBe(x.n))
+    st.formats.forEach((x) => expect(n({ kind: 'format', value: x.label })).toBe(x.n))
+    expect([n({ kind: 'films' }), n({ kind: 'rated' }), n({ kind: 'reReleases' }), n({ kind: 'rewatches' })]).toEqual([st.films, st.rated, st.reReleases, st.rewatches])
+    expect(ids({ kind: 'cinemas' }).length).toBe(st.cinemas)
+  })
+  it('keeps to the period, latest first', () => {
+    expect(ids({ kind: 'films' })).toEqual([['b', 'a', 'c']])
+    expect(ids({ kind: 'rating', value: 9 })).toEqual([['a', 'c']])
+  })
+  it('finds a director, and puts the longest film first with the unknown ones apart', () => {
+    expect(ids({ kind: 'director', value: 'Lynch' })).toEqual([['b']])
+    expect(ids({ kind: 'hours' })).toEqual([['a', 'b'], ['c']])
   })
 })

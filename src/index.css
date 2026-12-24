@@ -631,6 +631,22 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .trow .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
 .trow .track i { display: block; height: 100%; background: var(--amber); border-radius: 4px; }
 
+/* every number opens its films */
+button.tile, button.bar-col, button.trow, button.hbar, button.row-line, button.chip { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.tile { position: relative; background: var(--surface); }
+button.tile:not(:disabled)::after { content: '›'; position: absolute; top: 8px; right: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
+button.tile:disabled, button.bar-col:disabled { cursor: default; opacity: 1; }
+button.tile:disabled:active, button.bar-col:disabled:active { transform: none; }
+button.bar-col { min-width: 0; padding: 0; font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: center; }
+button.trow { width: 100%; min-height: 44px; justify-content: center; }
+button.hbar { width: 100%; min-height: 40px; padding: 0; font-size: 14.5px; }
+button.hbar .mono { width: 40px; white-space: nowrap; }
+button.row-line { width: 100%; min-height: 44px; align-items: center; padding: 4px 0; font-size: 15px; border-bottom: 1px solid var(--line); }
+button.row-line:last-child { border-bottom: 0; }
+button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber); color: var(--amber); font-size: 14px; font-weight: 600; }
+.stat-films h1::first-letter { text-transform: uppercase; }
+.stat-films h1 + .sub { margin: 4px 0 0; }
+
 /* ---------- card over the map: films seen at the tapped cinema ---------- */
 .map-sheet { position: absolute; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 6; max-width: 520px; margin: 0 auto;
   padding: 14px 14px 12px; border-radius: 14px; border: 1px solid #3a302a; background: rgba(21, 17, 14, 0.94); color: var(--text);
