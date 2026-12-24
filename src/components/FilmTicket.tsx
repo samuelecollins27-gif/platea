@@ -14,6 +14,8 @@ interface Props {
   current?: boolean
   /** your friends, to name who you saw it with; absent on a friend's ticket */
   friends?: Friend[]
+  /** on a friend's ticket: your account, to say it was seen with you */
+  me?: string | null
   onOpenFriend?: (id: string, username: string) => void
   onOpen?: (id: string) => void
   onEdit?: (id: string) => void
@@ -23,7 +25,7 @@ interface Props {
 }
 
 /** One screening as a big ticket: where, when and your rating; the seat (or the day) on the stub. */
-export function FilmTicket({ screening: o, theater, current, friends, onOpenFriend, onOpen, onEdit, onRate, onOpenTheater, onOpenFestival }: Props) {
+export function FilmTicket({ screening: o, theater, current, friends, me, onOpenFriend, onOpen, onEdit, onRate, onOpenTheater, onOpenFestival }: Props) {
   const { t } = useI18n()
   // a film already rated can't be re-rated by a stray tap (that's in the edit form), but a rating given here can be corrected
   const [rating, setRating] = useState(false)
@@ -50,6 +52,7 @@ export function FilmTicket({ screening: o, theater, current, friends, onOpenFrie
             ))}
           </span>
         )}
+        {!friends && !!me && o.with?.some((c) => c.id === me) && <span className="fticket-meta"><b>{t.film.withYou}</b></span>}
         {canRate ? (
           <div className="fticket-rate" role="group" aria-label={t.film.rate}>
             <span className="fticket-meta">{r ? t.film.rateHalf : t.film.rate}</span>

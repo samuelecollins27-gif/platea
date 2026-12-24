@@ -27,6 +27,8 @@ interface Props {
   onRate?: (id: string, rating: number | undefined) => void
   /** your friends, to show who you saw it with; absent for a friend's film */
   friends?: Friend[]
+  /** your account, to say "with you" on a friend's film they tagged you on */
+  me?: string | null
   onOpenFriend?: (id: string, username: string) => void
   onOpenTheater: (id: string) => void
   onOpenFestival: (id: string) => void
@@ -37,7 +39,7 @@ interface Props {
 }
 
 /** A film's page: poster and credits, a ticket for each of your screenings, then the plot. */
-export function FilmPage({ screening, film, others, theaters, theirs, friends, onOpenFriend, onBack, onEdit, onRate, onOpenTheater, onOpenFestival, onOpenVisit, children }: Props) {
+export function FilmPage({ screening, film, others, theaters, theirs, friends, me, onOpenFriend, onBack, onEdit, onRate, onOpenTheater, onOpenFestival, onOpenVisit, children }: Props) {
   const { t } = useI18n()
   const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
     screening ?? { title: film?.title ?? '', year: film?.year ?? others[0]?.year, poster: film?.poster ?? others[0]?.poster, theaterId: null, letterboxdUri: others[0]?.letterboxdUri }
@@ -64,7 +66,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, o
       {(theirs ? others.length > 0 : others.length > 1) && <h2 className="label">{others.length > 1 ? (theirs ? t.film.theyTimes : t.film.seenTimes)(others.length) : t.film.theirScreening}</h2>}
       {others.map((o) => (
         <FilmTicket key={o.id} screening={o} theater={theater(o.theaterId)} current={others.length > 1 && o.id === s.id}
-          friends={friends} onOpenFriend={onOpenFriend} onOpen={onOpenVisit} onEdit={others.length > 1 ? onEdit : undefined} onRate={onRate} onOpenTheater={onOpenTheater} onOpenFestival={onOpenFestival} />
+          me={me} friends={friends} onOpenFriend={onOpenFriend} onOpen={onOpenVisit} onEdit={others.length > 1 ? onEdit : undefined} onRate={onRate} onOpenTheater={onOpenTheater} onOpenFestival={onOpenFestival} />
       ))}
       {onEdit && screening && others.length < 2 && <button className="link film-edit" onClick={() => onEdit(screening.id)}>{t.film.edit}</button>}
       {children}
