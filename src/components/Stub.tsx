@@ -2,10 +2,10 @@ import { fmtDate, stars, useI18n } from '../i18n'
 import type { Screening } from '../types'
 import { festivalLabel } from '../lib/festivals'
 import { Poster } from './Poster'
-import { formatLabels, returnLabel } from '../lib/format'
+import { formatLabels, isPremiere, returnLabel } from '../lib/format'
 
 interface Props {
-  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen' | 'poster' | 'vo' | 'openAir' | 'reRelease' | 'rewatch' | 'tags' | 'projections' | 'festival'>
+  screening: Pick<Screening, 'title' | 'year' | 'date' | 'format' | 'seat' | 'rating' | 'screen' | 'poster' | 'vo' | 'openAir' | 'reRelease' | 'premiere' | 'rewatch' | 'tags' | 'projections' | 'festival'>
   theaterName?: string
   onClick?: () => void
   /** look the poster up on Wikipedia when it isn't saved (off while typing a title) */
@@ -32,7 +32,7 @@ export function Stub({ screening: s, theaterName, onClick, lookup = true, eager,
         <div className="stub-meta">
           {s.year ? `${s.year} · ` : ''}{note ? `${note} · ` : ''}<span className="stub-stars">{stars(s.rating, t)}</span>
         </div>
-        <div className="stub-mono">{[fmtDate(s.date, t), screen, ...formatLabels(s).map((f) => t.formats[f]), again && t.log[again]].filter(Boolean).join(' · ')}</div>
+        <div className="stub-mono">{[fmtDate(s.date, t), screen, ...formatLabels(s).map((f) => t.formats[f]), isPremiere(s) && t.log.premiere, again && t.log[again]].filter(Boolean).join(' · ')}</div>
       </div>
       <div className="stub-seat">
         <span>{t.seat}</span>
