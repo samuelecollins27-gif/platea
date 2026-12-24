@@ -3,6 +3,8 @@ import type { Screening, Theater } from '../types'
 import { fmtDate, stars, useI18n } from '../i18n'
 import { formatLabels, isReRelease, isYearOnly } from '../lib/format'
 import { festivalFullName, festivalLabel } from '../lib/festivals'
+import { companionsOf } from '../lib/together'
+import type { Friend } from '../lib/friends'
 import { nextRating } from '../lib/rating'
 
 interface Props {
@@ -10,6 +12,9 @@ interface Props {
   theater?: Theater
   /** the one this page opened from, when there are several */
   current?: boolean
+  /** your friends, to name who you saw it with; absent on a friend's ticket */
+  friends?: Friend[]
+  onOpenFriend?: (id: string, username: string) => void
   onOpen?: (id: string) => void
   onEdit?: (id: string) => void
   onRate?: (id: string, rating: number | undefined) => void
@@ -18,7 +23,7 @@ interface Props {
 }
 
 /** One screening as a big ticket: where, when and your rating; the seat (or the day) on the stub. */
-export function FilmTicket({ screening: o, theater, current, onOpen, onEdit, onRate, onOpenTheater, onOpenFestival }: Props) {
+export function FilmTicket({ screening: o, theater, current, friends, onOpenFriend, onOpen, onEdit, onRate, onOpenTheater, onOpenFestival }: Props) {
   const { t } = useI18n()
   // a film already rated can't be re-rated by a stray tap (that's in the edit form), but a rating given here can be corrected
   const [rating, setRating] = useState(false)
@@ -28,6 +33,7 @@ export function FilmTicket({ screening: o, theater, current, onOpen, onEdit, onR
   const day = fmtDate(o.date, t)
   const [stubLabel, stubMain, stubSub] = o.seat ? [t.log.seat, o.seat, ''] : yearOnly ? [t.film.seenIn, o.date, ''] : [t.film.seenOn, day.replace(/ \d{4}$/, ''), o.date.slice(0, 4)]
   const meta = [o.seat ? day : null, o.screen, ...formatLabels(o).map((f) => t.formats[f]), isReRelease(o) ? t.log.reRelease : null].filter(Boolean).join(', ')
+  const company = friends ? companionsOf(o, friends) : []
   return (
     <div className={`fticket${current ? ' on' : ''}${onOpen ? ' tappable' : ''}`} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined}
       onClick={onOpen ? (e) => { if (!(e.target as HTMLElement).closest('button')) onOpen(o.id) } : undefined}
@@ -36,6 +42,13 @@ export function FilmTicket({ screening: o, theater, current, onOpen, onEdit, onR
         {o.festival && <button className="fticket-place" title={festivalFullName(o.festival)} onClick={() => onOpenFestival(o.festival!)}>{festivalLabel(o)}</button>}
         {theater ? <button className={`fticket-place${o.festival ? ' second' : ''}`} onClick={() => onOpenTheater(theater.id)}>{theater.name}</button> : o.festival ? null : <span className="fticket-place">{t.log.notPlaced}</span>}
         {meta && <span className="fticket-meta">{meta}</span>}
+        {company.length > 0 && (
+          <span className="fticket-meta fticket-with">{t.film.with}{' '}
+            {company.map((c, i) => (
+              <span key={c.id}>{c.friend && onOpenFriend ? <button type="button" onClick={() => onOpenFriend(c.id, c.name)}>@{c.name}</button> : `@${c.name}`}{i < company.length - 1 ? ', ' : ''}</span>
+            ))}
+          </span>
+        )}
         {canRate ? (
           <div className="fticket-rate" role="group" aria-label={t.film.rate}>
             <span className="fticket-meta">{r ? t.film.rateHalf : t.film.rate}</span>

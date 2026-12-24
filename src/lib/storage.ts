@@ -4,6 +4,8 @@ import { emptyData, mergeData } from './store'
 export const DATA_KEY = 'platea:data:v1'
 const OWNER = 'platea:owner'
 const STASH = 'platea:stash:'
+/** your friends' usernames, so the list shows at once (see lib/friends) */
+export const FRIENDS_KEY = 'platea:friends'
 const NOTES = 'platea:notes-archive'
 /** looked up again when missing: the first thing to go when the device is full */
 const CACHES = ['platea:posters:v3', 'platea:posters:v2', 'platea:posters:v1', 'platea:filminfo:v3', 'platea:filminfo:v2', 'platea:plot:v1', 'platea:filmids:v1']
@@ -60,10 +62,11 @@ export const hasOwner = () => !!localStorage.getItem(OWNER)
 export function forgetOwner() {
   localStorage.removeItem(OWNER)
   localStorage.removeItem('platea:lastSync')
+  localStorage.removeItem(FRIENDS_KEY)
 }
 
 /** Everything about a diary goes, on this device only; the language and other settings stay. */
 export function eraseDeviceKeys() {
   const all = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
-  for (const k of all) if (k.startsWith(STASH) || [OWNER, NOTES, 'platea:lastSync', 'platea:lastBackup'].includes(k)) localStorage.removeItem(k)
+  for (const k of all) if (k.startsWith(STASH) || [OWNER, NOTES, FRIENDS_KEY, 'platea:lastSync', 'platea:lastBackup'].includes(k)) localStorage.removeItem(k)
 }

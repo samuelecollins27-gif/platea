@@ -1,3 +1,5 @@
+import { taggable, toggleCompanion } from '../lib/together'
+import type { Friend } from '../lib/friends'
 import { nextRating } from '../lib/rating'
 import { useEffect, useRef, useState } from 'react'
 import { CinemaOptions } from './CinemaOptions'
@@ -17,6 +19,8 @@ interface Props {
   /** screens already used at each cinema, offered as quick picks */
   usedScreens: Map<string, string[]>
   existing?: Screening
+  /** your friends, to tag who you saw it with */
+  friends: Friend[]
   defaultTheaterId?: string
   /** the festival this form was opened from */
   openedFestival?: string
@@ -33,7 +37,7 @@ interface Props {
   onLayout: (theaterId: string, screen: string, l: Layout) => void
 }
 
-export function LogView({ theaters, usedScreens, existing, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, friends, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital', vo: prefill?.vo })
@@ -52,6 +56,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
     seat: existing?.seat ?? '',
     screen: existing?.screen ?? '',
     rating: existing?.rating ?? 0,
+    with: existing?.with ?? [],
   }))
   // a new log left halfway (another tab, the back button, a reload) comes back as it was
   const from = prefill ? `${prefill.title}|${prefill.date}` : ''
@@ -148,6 +153,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
       seat: d.seat.trim() || undefined,
       screen: d.screen.trim() || undefined,
       rating: d.rating || undefined,
+      with: d.with.length ? d.with : undefined,
       rewatch: existing?.rewatch,
       letterboxdUri: existing?.letterboxdUri,
       poster: picked?.poster && d.title.trim() === picked.title ? picked.poster : d.title.trim() === (existing?.title ?? prefill?.title) ? poster : undefined,
@@ -162,6 +168,7 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
   // what the extra details hold, shown on the closed "Altri dettagli" button
   const extras = [d.festival ? festivalLabel(d) : '', d.screen, d.seat, ...d.projections.map((f) => t.formats[f]), d.vo ? 'VO' : '', d.openAir ? t.formats['Open air'] : '', reRelease ? t.log.reRelease : ''].filter(Boolean)
   const [more, setMore] = useState(extras.length > 0)
+  const company = taggable([...(existing?.with ?? []), ...d.with.filter((c) => !existing?.with?.some((x) => x.id === c.id))], friends)
   // projections combine (IMAX + 3D); Digitale means none of them
   const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
   const toggleProjection = (f: Format) => set('projections', f === 'Digital' ? [] : on(f) ? d.projections.filter((x) => x !== f) : PROJECTION_ORDER.filter((x) => x === f || d.projections.includes(x)))
@@ -211,6 +218,18 @@ export function LogView({ theaters, usedScreens, existing, defaultTheaterId, ope
           ))}
         </div>
       </fieldset>
+
+      {company.length > 0 && (
+        <fieldset className="field">
+          <legend>{t.log.with}</legend>
+          <div className="pills tight scroll">
+            {company.map((c) => {
+              const on = d.with.some((x) => x.id === c.id)
+              return <button type="button" key={c.id} className={`pill${on ? ' on' : ''}`} aria-pressed={on} onClick={() => set('with', toggleCompanion(d.with, c))}>@{c.name}</button>
+            })}
+          </div>
+        </fieldset>
+      )}
 
       <button type="button" className="more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
         <span>{t.log.more}</span>

@@ -41,6 +41,9 @@ export interface Theater {
   updatedAt?: number
 }
 
+/** a friend you saw a film with: their account, and their username when you tagged them */
+export interface Companion { id: string; name: string }
+
 export interface Screening {
   id: string
   title: string
@@ -67,6 +70,8 @@ export interface Screening {
   openAir?: boolean
   /** an old film back in cinemas (re-release / riedizione) */
   reRelease?: boolean
+  /** the friends it was seen with */
+  with?: Companion[]
   /** Letterboxd tags, kept so films can be placed later when a new cinema matches */
   tags?: string[]
   /** rating and date as Letterboxd last had them, to tell a change made there from one made here */
