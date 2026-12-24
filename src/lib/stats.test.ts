@@ -23,6 +23,22 @@ describe('yearStats formats', () => {
   })
 })
 
+describe('films with only the year', () => {
+  const st = (year: number | 'all', ...x: Partial<Screening>[]) => yearStats(year, x.map(s), BRESCIA_THEATERS)
+  it('count in the year and in the total, not by month or weekday', () => {
+    const y = st(2009, { date: '2009', rating: 4 }, { date: '2009-03-02' }, { date: '2010' })
+    expect(y).toMatchObject({ films: 2, dated: 1, rated: 1, cinemas: 1 })
+    expect(y.months).toEqual([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    expect(y.weekdays).toEqual([1, 0, 0, 0, 0, 0, 0])
+    expect(st('all', { date: '2009' }, { date: '2009-03-02' }, { date: '2010' }).films).toBe(3)
+  })
+  it('are the first or last film only when that is certain', () => {
+    expect(st(2009, { date: '2009' }, { date: '2009-03-02' }).first?.date).toBe('2009-03-02')
+    expect(st('all', { date: '2003' }, { date: '2009-03-02' }).first?.date).toBe('2003')
+    expect(st('all', { date: '2003' }, { date: '2003' }, { date: '2009-03-02' }).first).toBeNull()
+  })
+})
+
 describe('yearStats extras', () => {
   it('counts weekdays from Monday, ratings in half stars and ranks cinemas', () => {
     // 2026-12-21 is a Monday, 2026-12-27 a Sunday
