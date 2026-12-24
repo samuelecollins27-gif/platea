@@ -12,7 +12,10 @@
  */
 @media (max-width: 860px) {
   :root {
-    --head: calc(54px + env(safe-area-inset-top));
+    /** air above the header's contents, and what it adds to the header (see the foot of this file) */
+    --haze: 0px;
+    --haze-grow: 0px;
+    --head: calc(54px + var(--haze-grow) + env(safe-area-inset-top));
     --dock-h: 64px;
     --dock-gap: max(12px, calc(env(safe-area-inset-bottom) - 8px));
     /** what the tab bar takes at the foot of the screen */
@@ -35,7 +38,8 @@
   .maplibregl-ctrl-group { background: var(--glass-tint) !important; -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(0.4); backdrop-filter: blur(16px) saturate(190%) brightness(0.4); box-shadow: var(--glass-rim), var(--glass-drop) !important; }
 
   /* ---------- header: no bar, the page fades out under the name ---------- */
-  .top { background: none; border-bottom: 0; pointer-events: none; }
+  .top { height: var(--head); padding-top: calc(env(safe-area-inset-top) + var(--haze)); background: none; border-bottom: 0; pointer-events: none; }
+  .toast-spot { top: calc(8px + var(--head)); }
   .top .tabs { pointer-events: auto; }
   .top::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -18px; background: linear-gradient(rgba(18, 15, 13, 0.94) 30%, rgba(18, 15, 13, 0.7) 65%, transparent); }
   .logo { text-shadow: 0 1px 10px rgba(18, 15, 13, 0.8); }
@@ -116,3 +120,17 @@
 @media (max-width: 860px) and (prefers-contrast: more) { :root { --glass-tint: #1c1612; --glass-edge: #a89888; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { @media (max-width: 860px) { :root { --glass-tint: #2a211a; } } }
 @media (prefers-reduced-motion: reduce) { .tabs.held { transform: none; } .map-toggle:active, .back:active, .theater .back:active { transform: none; } }
+
+/*
+ * Opened from the iPhone's home screen, iOS 26 blurs the page under the clock and about 32px below it, over
+ * anything there (measured on Sam's screenshots; it did so with an opaque header too). No CSS turns it
+ * off while the page runs under the status bar, so what must stay sharp starts lower.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 860px) and (display-mode: standalone) {
+    :root { --haze: 20px; --haze-grow: 10px; }
+    .map-big .map-toggle { top: calc(32px + env(safe-area-inset-top)); }
+    .map-big .maplibregl-ctrl-top-right { top: calc(20px + env(safe-area-inset-top)); }
+    .gate-top { padding-top: 24px; }
+  }
+}
