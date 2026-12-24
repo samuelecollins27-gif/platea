@@ -385,7 +385,7 @@ button.seat { cursor: pointer; }
 
 /* film search (Registra) */
 .film-search { position: relative; }
-.film-hits { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: #1c1713; border: 1px solid #3a302a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); max-height: 320px; overflow-y: auto; }
+.film-hits { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: #1c1713; border: 1px solid #3a302a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }
 .film-hits li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 7px; cursor: pointer; }
 .film-hits li.on { background: #2e2620; }
 .film-hits img, .film-hit-noposter { width: 30px; height: 45px; object-fit: cover; border-radius: 3px; background: #2a231e; display: block; }
