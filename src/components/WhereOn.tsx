@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
+import { matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import { todayISO } from '../lib/format'
-import { fold, km, showsByDay, type NowFilm, type Point } from '../lib/nowShowing'
+import { plain, km, showsByDay, type NowFilm, type Point } from '../lib/nowShowing'
 import { versionLabel } from '../lib/programmeText'
 import type { Show, Showtimes } from '../lib/showtimes'
 import { dayLabel } from './Programme'
@@ -48,12 +49,12 @@ export function WhereOn({ film, showtimes, theaters, home, onOpenTheater }: Prop
 
   if (!days.length) return <p className="sub">{t.where.over}</p>
 
-  const q = fold(query)
+  const q = plain(query)
   const places = (byDay.get(day) ?? []).flatMap(({ theaterId, shows }) => {
     const th = theaters.find((x) => x.id === theaterId)
     return th ? [{ th, shows, far: km(from ?? home, th) }] : []
   }).sort((a, b) => a.far - b.far)
-  const found = q ? places.filter(({ th }) => fold(`${th.name} ${th.city} ${th.area}`).includes(q)) : places
+  const found = q ? places.filter(({ th }) => matches(q, `${th.name} ${th.city} ${th.area}`)) : places
   const list = all || q ? found : found.slice(0, FIRST)
   // cinemas that only publish today's times: on another day they may well have it too
   const unsure = day === today ? 0 : (byDay.get(today) ?? []).filter((x) => showtimes.cinemas[x.theaterId]?.todayOnly).length

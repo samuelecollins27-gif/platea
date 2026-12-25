@@ -65,15 +65,15 @@ export function findNow(films: NowFilm[], title: string): NowFilm | undefined {
 }
 
 /** Lower case without accents and punctuation, for searching. */
-export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+export const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** Films whose title (Italian or original) or director has every word typed, the ones starting with it first. */
 export function searchNow(films: NowFilm[], query: string): NowFilm[] {
-  const words = fold(query).split(' ').filter(Boolean)
+  const words = plain(query).split(' ').filter(Boolean)
   if (!words.length) return []
-  const start = (f: NowFilm) => Number(fold(f.title).startsWith(words.join(' ')))
+  const start = (f: NowFilm) => Number(plain(f.title).startsWith(words.join(' ')))
   return films.filter((f) => {
-    const all = ` ${fold([f.title, f.original, f.director].filter(Boolean).join(' '))}`
+    const all = ` ${plain([f.title, f.original, f.director].filter(Boolean).join(' '))}`
     return words.every((w) => all.includes(` ${w}`))
   }).sort((a, b) => start(b) - start(a))
 }

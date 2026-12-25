@@ -1,5 +1,5 @@
-import { fold } from '../lib/cinemaSearch'
 import { useState } from 'react'
+import { matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
@@ -8,7 +8,7 @@ import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } fro
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
-import { fold, searchNow, showsByDay, type NowFilm } from '../lib/nowShowing'
+import { plain, searchNow, showsByDay, type NowFilm } from '../lib/nowShowing'
 import { NowStrip } from './NowStrip'
 import { Poster } from './Poster'
 
@@ -41,15 +41,15 @@ export function HomePanel(p: Props) {
   for (const s of p.screenings) if (s.festival) festivals.set(s.festival, [...(festivals.get(s.festival) ?? []), s])
   const [reimport, setReimport] = useState(tagsAreNew)
   const [query, setQuery] = useKept('query', () => '')
-  const q = fold(query.trim())
+  const q = plain(query.trim())
   // the list shows Brescia and the hand-picked cinemas; the main ones of each province come up in the search
   const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id))
   const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
   const notYet = notYetAll.filter(near)
   const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12) : []
-  const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => fold(`${x.name} ${x.city} ${x.area}`).includes(q)).slice(0, 60) : []
+  const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).slice(0, 60) : []
   const elsewhere = notYetAll.length - notYetAll.filter(near).length
-  const otherFestivals = FESTIVALS.filter((f) => (q ? fold(`${f.fullName} ${f.city}`).includes(q) : !festivals.has(f.id)))
+  const otherFestivals = FESTIVALS.filter((f) => (q ? matches(q, `${f.fullName} ${f.city}`) : !festivals.has(f.id)))
   const today = todayISO()
   const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
   const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
