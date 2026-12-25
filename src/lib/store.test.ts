@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { withDefaults, emptyData, mergeData, reducer, stable } from './store'
+import { withDefaults, emptyData, mergeData, reducer, stable, validate } from './store'
 import { ALL_THEATERS } from '../data/theaters'
+import type { Screening } from '../types'
 
 describe('withDefaults', () => {
   const oz = ALL_THEATERS.find((t) => t.id === 'oz')!
@@ -116,5 +117,22 @@ describe('a film logged by hand and imported from Letterboxd', () => {
   })
   it('leaves films of different years alone', () => {
     expect(mergeData(d({ ...manual, title: 'Dune: Part 3', year: 1984 }), d(lb)).screenings).toHaveLength(2)
+  })
+})
+
+describe('damaged films', () => {
+  const ok: Screening = { id: 'a', title: 'A', date: '2026-01-01', theaterId: 'oz', format: 'Digital', source: 'manual' }
+  it('drops what is not a film and gives the rest a title and a date, so no screen breaks', () => {
+    const d = validate({ version: 1, theaters: [], screenings: [ok, null, { title: 'no id' }, { id: 'b', theaterId: 'oz' }] })
+    expect(d.screenings[0]).toBe(ok)
+    expect(d.screenings.map((s) => [s.id, s.title, s.date])).toEqual([['a', 'A', '2026-01-01'], ['b', '', '']])
+  })
+})
+
+describe('erasing everything from the account', () => {
+  it('takes away the photo of a cinema too, instead of getting it back from the cloud', () => {
+    const cloud = { ...emptyData(), theaters: emptyData().theaters.map((t) => (t.id === 'oz' ? { ...t, userPhoto: 'data:x', updatedAt: 5 } : t)) }
+    const erased = reducer(cloud, { type: 'replaceAll', data: emptyData() })
+    expect(mergeData(erased, cloud).theaters.find((t) => t.id === 'oz')?.userPhoto).toBeUndefined()
   })
 })

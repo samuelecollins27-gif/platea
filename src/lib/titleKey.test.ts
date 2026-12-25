@@ -21,3 +21,9 @@ it('spots re-releases from the Letterboxd tag', async () => {
   expect(isReRelease({ tags: ['re-release'] })).toBe(true)
   expect(isReRelease({ tags: ['release'] })).toBe(false)
 })
+
+it('tells apart titles in other scripts', () => {
+  expect(sameFilm('千と千尋の神隠し', 'もののけ姫')).toBe(false)
+  expect(sameFilm('Сталкер', 'Солярис')).toBe(false)
+  expect(sameFilm('もののけ姫', ' もののけ姫 ')).toBe(true)
+})

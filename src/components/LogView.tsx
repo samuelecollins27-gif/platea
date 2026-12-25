@@ -75,7 +75,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital', vo: prefill?.vo })
   const firstTheater = defaultTheaterId ?? (sorted.find((x) => x.city === 'Brescia') ?? sorted[0])?.id ?? ''
-  const [blank] = useState(() => ({
+  const [blank, setBlank] = useState(() => ({
     title: existing?.title ?? prefill?.title ?? '',
     year: existing?.year ? String(existing.year) : '',
     date: existing?.date ?? prefill?.date ?? todayISO(),
@@ -105,6 +105,19 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const [picked, setPicked] = useState<{ title: string; poster?: string; year?: string; released?: string } | null>(draft?.picked ?? null)
   const started = !existing && JSON.stringify({ ...d, theaterId: '' }) !== JSON.stringify({ ...blank, theaterId: '' })
   const saved = useRef(false)
+  // left open and empty since yesterday: "today" moves on with the calendar
+  useEffect(() => {
+    if (existing || prefill?.date || started) return
+    const onFront = () => {
+      const now = todayISO()
+      if (document.visibilityState !== 'visible' || blank.date === now) return
+      setBlank((b) => ({ ...b, date: now }))
+      setD((x) => ({ ...x, date: now }))
+      setLastDay(now)
+    }
+    document.addEventListener('visibilitychange', onFront)
+    return () => document.removeEventListener('visibilitychange', onFront)
+  }, [existing, prefill?.date, started, blank.date])
   useEffect(() => {
     if (existing || saved.current) return
     if (started) saveDraft(from, { d, picked: picked ?? (prefill?.poster ? { title: prefill.title ?? '', poster: prefill.poster } : null) })
@@ -185,7 +198,8 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
       title: d.title.trim(),
       year: Number.isFinite(year) && year > 1800 ? year : undefined,
       date: d.date,
-      theaterId: d.theaterId || null,
+      // '' remembers that the cinema was taken off by hand, so the saved tags don't put it back
+      theaterId: d.theaterId || (existing && existing.theaterId !== null ? '' : null),
       // '' remembers that it was taken off by hand, so the saved tags don't put it back
       festival: resolveFestival(d.festival, customFestivals) || (existing?.festival !== undefined ? '' : undefined),
       format: d.projections[0] ?? 'Digital',

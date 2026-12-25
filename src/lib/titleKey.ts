@@ -10,7 +10,7 @@ const WORDS: Record<string, string> = { parte: 'part', capitolo: 'chapter', epis
  * Letterboxd's "Dune: Part Three" both become "dune part 3".
  */
 export function titleKey(title: string): string {
-  return title
+  const key = title
     .toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/&/g, ' and ')
@@ -19,6 +19,8 @@ export function titleKey(title: string): string {
     .split(' ')
     .map((w) => NUMBERS[w] ?? WORDS[w] ?? w)
     .join(' ')
+  // nothing left of a title in another script (千と千尋…): it stands as written, or all of them would be one film
+  return key || title.trim().toLowerCase()
 }
 
 /**
