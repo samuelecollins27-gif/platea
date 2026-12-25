@@ -285,7 +285,7 @@ button:active, .btn:active, .chip-btn:active, .row:active, .stub:active, .pill:a
 .pile-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pile-title .year { font-weight: 400; color: var(--muted); font-size: 13px; }
 .pile-meta { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pile-select { width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font-size: 14px; padding: 0 6px; }
+.pile-select { cursor: pointer; width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font-size: 14px; padding: 0 6px; }
 .pile-ignore { width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; color: var(--muted); font-size: 14px; }
 @media (hover: hover) { .pile-ignore:hover { color: #e27b86; background: #2b1a1d; } }
 
