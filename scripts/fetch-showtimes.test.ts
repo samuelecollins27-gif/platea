@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS script without types
-import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo, parseComingSoonTickets, tidy } from './fetch-showtimes.mjs'
+import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo, parseComingSoonTickets, tidy, kept } from './fetch-showtimes.mjs'
 
 describe('programme scraper', () => {
   it('cleans titles and splits the version', () => {
@@ -152,5 +152,16 @@ describe('Mayo Movie World (Castlebar)', () => {
       shows: [{ d: '2026-12-27', t: '13:00' }, { d: '2027-07-01', t: '20:00' }],
     })
     expect(parseMayo(page(movie))).toBeNull()
+  })
+})
+
+describe('kept', () => {
+  const live = { updated: 'x', cinemas: { oz: { url: 'u', at: 'x', films: [{ title: 'Hexe', shows: [{ d: '2026-12-24', t: '21:00' }, { d: '2026-12-26', t: '18:00' }] }] } } }
+  it('takes over the programme online, without the days gone by', () => {
+    expect(kept(live, '2026-12-25')).toEqual({ updated: 'x', cinemas: { oz: { url: 'u', at: 'x', films: [{ title: 'Hexe', shows: [{ d: '2026-12-26', t: '18:00' }] }] } } })
+  })
+  it('refuses an empty one, so the site is never published without a programme', () => {
+    expect(() => kept({ cinemas: {} })).toThrow()
+    expect(() => kept(null)).toThrow()
   })
 })
