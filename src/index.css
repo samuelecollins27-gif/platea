@@ -24,7 +24,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .muted { color: var(--muted); }
 .body { flex: 1; min-height: 0; display: flex; }
 .map-pane { position: relative; flex: 1; min-width: 0; }
-.map-pane .cinema-map { position: absolute; inset: 0; background: #15110e; }
+.map-pane .cinema-map { position: absolute; inset: 0; background: #1e1813; }
 /* positioned, so the hidden file fields inside scroll with it instead of stretching the page */
 .panel { position: relative; width: 420px; flex-shrink: 0; overflow-y: auto; padding: 22px 22px 40px; border-left: 1px solid var(--line); background: var(--bg); scrollbar-width: thin; scrollbar-color: #3a302a transparent; }
 .tabs { display: flex; gap: 4px; }
@@ -47,18 +47,23 @@ code { font-family: var(--mono); font-size: 0.92em; }
   .panel { width: auto; border-left: 0; padding: 18px 16px 100px; overflow: visible; }
 }
 
-/* ---------- map pins ---------- */
-.pin { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; }
-.pin-dot { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; background: var(--bg); border: 2px solid #8e8174; color: transparent; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
-.pin.visited .pin-dot { background: var(--amber); border-color: #15110e; color: var(--ink); box-shadow: 0 0 0 5px rgba(244, 169, 64, 0.22), 0 2px 10px rgba(0, 0, 0, 0.6); }
-.pin.cluster .pin-dot { border-style: double; border-width: 4px; }
-.pin.cluster:not(.visited) .pin-dot { color: var(--text); }
-.pin.cluster .pin-label { color: var(--muted); font-weight: 400; }
-.pin.selected .pin-dot { outline: 3px solid var(--text); outline-offset: 2px; }
-.pin-label { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; text-shadow: 0 0 3px #15110e, 0 0 6px #15110e, 0 0 10px #15110e; }
-.pin:not(.visited) .pin-label { color: #b5a79a; font-weight: 400; }
+/* ---------- map pins: a ticket with the number of films where you've been, a small ring where you haven't ---------- */
+.pin { position: relative; display: grid; place-items: center; min-width: 44px; height: 44px; background: none; border: 0; padding: 0; cursor: pointer; }
+.pin-dot { position: relative; width: 11px; height: 11px; border-radius: 50%; background: #1e1813; border: 2px solid #a8978a; color: transparent; font-size: 0; line-height: 1; }
+.pin.visited .pin-dot, .pin.cluster .pin-dot { width: auto; min-width: 34px; height: 25px; padding: 0 10px; display: grid; place-items: center; border: 0; border-radius: 3px; background: var(--amber); color: var(--ink); font-weight: 800; font-size: 16px; font-stretch: 85%; font-variant-numeric: tabular-nums;
+  --notch: radial-gradient(circle 4.5px at 0 50%, transparent 96%, #000) left / 51% 100% no-repeat, radial-gradient(circle 4.5px at 100% 50%, transparent 96%, #000) right / 51% 100% no-repeat; -webkit-mask: var(--notch); mask: var(--notch); }
+.pin.cluster:not(.visited) .pin-dot { background: #cbbcad; }
+/* close in, the ticket stands above its lit building */
+.close-up .pin.lit .pin-dot, .close-up .pin.lit .pin-label { translate: 0 -30px; }
+/* several cinemas close together: a second ticket behind the first */
+.pin.cluster::before { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 25px; margin: -12.5px 0 0 -17px; border-radius: 3px; background: #a8691f; transform: rotate(-14deg); }
+.pin.cluster:not(.visited)::before { background: #7d7065; }
+.pin.selected .pin-dot { background: var(--text); border-color: var(--text); }
+.pin-label { position: absolute; left: calc(100% - 1px); top: 50%; transform: translateY(-50%); font-size: 14px; font-weight: 700; font-stretch: 88%; color: var(--text); white-space: nowrap; text-shadow: 0 0 2px #1e1813, 0 0 2px #1e1813, 0 0 5px #1e1813; }
+.pin.flip .pin-label { left: auto; right: calc(100% - 1px); }
+.pin:not(.visited):not(.cluster) .pin-label { left: 32px; color: #cbbcad; font-weight: 500; font-size: 13px; }
+.pin.flip:not(.visited):not(.cluster) .pin-label { left: auto; right: 32px; }
 .zoomed-out .pin:not(.visited):not(.selected):not(.cluster) .pin-label { display: none; }
-.zoomed-out .pin:not(.visited):not(.cluster) .pin-dot { width: 18px; height: 18px; margin: 0 7px; }
 .pin:focus-visible .pin-label { display: inline; color: var(--amber); }
 @media (hover: hover) { .pin:hover .pin-label { display: inline; color: var(--amber); } }
 .maplibregl-ctrl-group { background: var(--surface) !important; border: 1px solid var(--line2); }
@@ -285,7 +290,7 @@ button:active, .btn:active, .chip-btn:active, .row:active, .stub:active, .pill:a
 .pile-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pile-title .year { font-weight: 400; color: var(--muted); font-size: 13px; }
 .pile-meta { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pile-select { width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font-size: 14px; padding: 0 6px; }
+.pile-select { cursor: pointer; width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); color: var(--text); font-size: 14px; padding: 0 6px; }
 .pile-ignore { width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; color: var(--muted); font-size: 14px; }
 @media (hover: hover) { .pile-ignore:hover { color: #e27b86; background: #2b1a1d; } }
 
@@ -379,7 +384,7 @@ button.fticket-place { padding: 4px 0; margin: -4px 0; }
 .seatmap { display: flex; flex-direction: column; gap: 10px; padding: 14px 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .seat-screen { align-self: center; width: 78%; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: var(--muted); padding-bottom: 6px; border-bottom: 3px solid var(--paper); border-radius: 0 0 50% 50% / 0 0 10px 10px; box-shadow: 0 8px 18px -10px rgba(243, 230, 207, 0.6); margin-bottom: 6px; }
 .seat-rows { display: flex; flex-direction: column; gap: 4px; }
-.seat-row { display: grid; grid-template-columns: 14px 1fr 14px; align-items: center; gap: 6px; }
+.seat-row { display: grid; grid-template-columns: var(--seat-label, 14px) 1fr var(--seat-label, 14px); align-items: center; gap: 6px; }
 .seat-label { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: center; }
 .seat-line { display: grid; gap: 3px; }
 .seat { display: block; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px 3px 5px 5px; background: #3a302a; }
@@ -398,6 +403,9 @@ button.seat { cursor: pointer; }
 /* real seating plans */
 .seatmap.real .seat-line { gap: 2px; }
 .seatmap.real .seat { border-radius: 2px 2px 4px 4px; }
+.seatmap.wide .seat-rows { position: relative; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; }
+.seatmap.wide .seat-row { min-width: calc(var(--cols) * 16px + 52px); }
+.seatmap.wide .seat-label { position: sticky; left: 0; right: 0; z-index: 1; align-self: stretch; display: grid; place-items: center; background: var(--surface); box-shadow: 0 0 0 2px var(--surface); }
 .seat.wheel { background: transparent; box-shadow: inset 0 0 0 1px #6a7fa0; border-radius: 50%; }
 @media (hover: hover) { button.seat.wheel:not(.on):hover { background: #2c3446; } }
 .seat.wheel.on { background: var(--amber); box-shadow: 0 0 0 2px rgba(244, 169, 64, 0.35), 0 0 12px rgba(244, 169, 64, 0.6); }
@@ -429,7 +437,7 @@ button.seat { cursor: pointer; }
 /* map pins: echo the hovered card */
 .pin-dot { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
 .pin.hover { z-index: 5; }
-.pin.hover .pin-dot { transform: scale(1.18); border-color: var(--amber); box-shadow: 0 0 0 6px rgba(244, 169, 64, 0.3), 0 2px 12px rgba(0, 0, 0, 0.6); }
+.pin.hover .pin-dot { transform: scale(1.18); border-color: var(--amber); }
 .pin.hover .pin-label { display: inline; color: var(--amber); }
 .maplibregl-marker:has(.pin.hover) { z-index: 5; }
 
@@ -657,12 +665,12 @@ button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber);
 .map-sheet-year { flex: 0 0 auto; align-self: flex-start; writing-mode: vertical-rl; transform: rotate(180deg); height: 114px; text-align: center; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--amber); }
 
 /* ---------- festivals: a rounded square where cinemas have a circle ---------- */
-.pin.festival .pin-dot { border-radius: 9px; }
+.pin.festival .pin-dot { border-radius: 3px; }
+.pin.festival.visited .pin-dot { -webkit-mask: none; mask: none; border-radius: 7px; }
 .fest-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .fest-row b { display: block; font-size: 15px; }
 .fest-row small, .fest-row .mono { color: var(--muted); font-size: 12.5px; }
 .fest-row .mono { flex-shrink: 0; }
-.zoomed-out .pin.festival:not(.visited):not(.cluster) .pin-dot { border-radius: 5px; }
 
 .banner.reimport { display: flex; align-items: flex-start; gap: 8px; border-color: var(--line2); background: var(--surface); }
 .reimport button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

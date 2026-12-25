@@ -8,7 +8,8 @@ import { FilmTicket } from './FilmTicket'
 import { FilmPlot } from './FilmPlot'
 import { SeatView } from './SeatView'
 import { SeatMap } from './SeatMap'
-import { layoutFor, parseSeat, planFor } from '../lib/seats'
+import { usePlans } from '../lib/plans'
+import { layoutFor, placeSeat, planFor } from '../lib/seats'
 
 interface Props {
   /** the screening this page opened from; absent for a film from a cinema's programme */
@@ -43,6 +44,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
   const { t } = useI18n()
   const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
     screening ?? { title: film?.title ?? '', year: film?.year ?? others[0]?.year, poster: film?.poster ?? others[0]?.poster, theaterId: null, letterboxdUri: others[0]?.letterboxdUri }
+  const plans = usePlans(s.seat ? s.theaterId : null)
   const { info, loading } = useFilmInfo(s.title, s.year)
   const plot = useFilmPlot(s.title, s.year)
   const poster = s.poster ?? info?.poster
@@ -72,10 +74,10 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
       {children}
       {/* a Wikipedia summary only when TMDb has no plot: it is mostly about how the film was made */}
       {plot ? <FilmPlot text={plot.text} /> : plot === undefined || loading ? <p className="sub film-wait">{t.film.loading}</p> : info?.summary ? <FilmPlot text={info.summary} /> : <p className="sub">{t.film.noInfo}</p>}
-      {parseSeat(s.seat) && (() => {
+      {(plans === 'none' || plans === 'ready') && (() => {
         const layout = layoutFor(theater(s.theaterId), s.screen)
         const plan = planFor(s.theaterId, s.screen)
-        return (
+        return placeSeat(s.seat, layout, plan) && (
           <details className="film-seat">
             <summary><span>{theirs ? t.seats.titleTheirs : t.seats.title}</span><span>{t.seats.seat(s.seat!)}</span></summary>
             <SeatView seat={s.seat!} layout={layout} plan={plan} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
