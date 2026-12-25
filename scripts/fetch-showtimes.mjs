@@ -1,11 +1,13 @@
-// Fetches this week's programme for the Brescia cinemas and writes public/showtimes.json:
+// Fetches the programme of the cinemas shown in the app and writes public/showtimes.json:
 // Moretto, Oz and Sociale from ilregnodelcinema.com; Nuovo Eden, Arcadia Melzo and Porto Astra from Webtic;
-// MultiAstra and Mayo Movie World from their own sites; Sereno, Santa Giulia and Rex from listing sites.
+// MultiAstra and Mayo Movie World from their own sites; Sereno, Santa Giulia and Rex from listing sites;
+// the main cinema of every province from Webtic or ComingSoon (scripts/venues.mjs).
 // Run by the deploy workflow before each build and on a
 // schedule, so the site always ships a fresh copy. Never fails the build: a
-// cinema whose page can't be read is just left out.
+// cinema whose page can't be read keeps the programme published last time, or is left out.
 import { writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { COMINGSOON_PAGES, WEBTIC_IDS } from './venues.mjs'
 
 const BASE = 'https://www.ilregnodelcinema.com'
 export const SOURCES = {
@@ -21,7 +23,8 @@ const decode = (s) => s
 const text = (s) => decode(s.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim()
 const field = (block, cls) => {
   const m = block.match(new RegExp(`<div class="${cls}">([\\s\\S]*?)</div>`))
-  return m ? text(m[1]).replace(/^[^:]+:\s*/, '') : undefined
+  // "Regia: …" loses its label; a title keeps its colon ("JUMANJI: OPEN WORLD")
+  return m ? text(cls === 'titolo' ? m[1] : m[1].replace(/<strong>[^<]*:\s*<\/strong>/, '')) : undefined
 }
 
 /** "17/12" → "2026-12-17", picking the year that puts the date closest to `now`. */
@@ -87,12 +90,34 @@ export const WEBTIC_VENUES = {
   // Arcadia Melzo sells through Webtic too (venue 5085); its own site lists the same shows
   arcadia: { local: 5085, url: 'https://www.arcadiacinema.com/melzo' },
   portoastra: { local: 5082, url: 'https://portoastra.it/' },
+  ...Object.fromEntries(Object.entries(WEBTIC_IDS).map(([id, venue]) => [id, { local: Number(venue.split('/')[1]), url: `https://www.webtic.it/app/shopping/loadLocal/${venue}` }])),
 }
 
 /** "Essi Vivono (O.V.)", "Essi Vivono 4k" → title "Essi Vivono" and the version label. */
 export function webticVersion(title, props = []) {
   const fmt = [], lang = []
-  let t = title
+  let t = title.replace(/\s+-\s+Op$/i, '')
+  /** takes a label out of the title and notes it */
+  const take = (re, label, into = fmt) => { if (re.test(t)) { t = t.replace(re, ' ').trim(); if (label && !into.includes(label)) into.push(label) } }
+  // the chains' prefixes: "(Sala XL) …", "4senses- …", "Atmos - …", "Anteprima - …"
+  take(/^\(\s*sala xl\s*\)/i, 'Sala XL')
+  take(/^4\s?senses\b\s*-?/i, '4senses')
+  take(/^atmos\b\s*-?/i, 'Atmos')
+  take(/^(?:anteprima|premiere)\s*-/i, 'Anteprima')
+  take(/^cinegenitori\s*-/i, 'Cinegenitori')
+  take(/\s-\s*ospite in sala\s*$/i, 'Ospite in sala')
+  take(/\bsala isens\w*/i, 'iSense')
+  take(/\(\s*(?:riedizione|ed\.?\s*rest\.?)\s*\)/i, 'Riedizione')
+  take(/\s\(?v\.?m\.?\s*1[48]\)?\s*$/i)
+  take(/\(?\b3d\b\)?/i, '3D')
+  take(/\bimax\b/i, 'IMAX')
+  // the language, before or after the title: "(JP) …", "… (De)", "V.O. sott. ita - …"
+  take(/\(\s*it[a]?\s*\)/i)
+  take(/\(\s*de\s*\)/i, 'in tedesco', lang)
+  take(/\(\s*lingua originale\s*\)/i, 'O.V.', lang)
+  if (props.includes('O.V.')) take(/\(\s*(?:en|jp|kor|hi|fr|es)\s*\)/i, 'O.V.', lang)
+  else take(/\(\s*en\s*\)/i, 'in inglese', lang)
+  take(/^\(?v\.\s?o\.?\)?\s*sott?\.?\s*ita\.?\s*-?/i, 'O.V. sub ita', lang)
   if (/\b70\s?mm\b/i.test(t)) fmt.push('70mm')
   // Arcadia: "70mm Energia - Dune - Parte Tre", "Energia Doomsday Infinity Vision"
   if (/^(?:\(\S+\)\s*)?(?:70\s?mm\s+)?energia\b/i.test(t)) fmt.push('Energia')
@@ -101,7 +126,7 @@ export function webticVersion(title, props = []) {
   if (/\b4k\b/i.test(t)) fmt.push('4K')
   if (/\binfinity vision\b/i.test(t)) fmt.push('Infinity Vision')
   if (!lang.length && (/\(\s*v\.?\s*o\.?\s*\)|\(\s*o\.?\s*v\.?\s*\)/i.test(t) || props.includes('O.V.'))) lang.push('O.V.')
-  if (props.includes('SUB-IT')) lang.push('sub ita')
+  if (props.includes('SUB-IT') && !lang.some((l) => /sub ita|tedesco/.test(l))) lang.push('sub ita')
   t = t.replace(/\(\s*(?:o\.?\s*v|v\.?\s*o)\.?\s*\)/gi, '').replace(/\b4k\b/gi, '').replace(/\b70\s?mm\b/gi, '')
     .replace(/^\s*energia\b\s*-?\s*/i, '').replace(/\binfinity vision\b/gi, '').replace(/^\s*-\s*/, '').replace(/\s{2,}/g, ' ').trim()
   const tags = [...fmt, ...lang]
@@ -115,15 +140,20 @@ export function withAccents(title, original = '') {
   return /[aeiou]'(?=\s|$)/i.test(title) && bare(title) === bare(original) ? original : title
 }
 
+/** Theatres on Webtic also sell plays and concerts: only what is shown on a screen counts (opera live from the Met too). */
+const onScreen = (e) => !e.Type || /cinema/i.test(e.Type) || (/lirico/i.test(e.Type) && /\blive\b/i.test(e.Category ?? ''))
+
 /** Webtic getFullScheduling → films. The same film in other versions (O.V., 4K, 70mm) is one entry,
  *  named after its plainest version. */
 export function parseWebtic(json) {
   const events = json?.DS?.Scheduling?.Events ?? []
   const byFilm = new Map()
   for (const e of events) {
+    if (!onScreen(e)) continue
     const { title: raw, version } = webticVersion(e.Title, e.Properties ?? [])
     const title = withAccents(raw, e.OriginalTitle)
-    const key = (e.OriginalTitle || title).toLowerCase().trim()
+    const original = (e.OriginalTitle ?? '').replace(/\s+/g, ' ').trim()
+    const key = (original || title).toLowerCase()
     const shows = []
     for (const day of e.Days ?? []) for (const p of day.Performances ?? []) {
       const [d, time] = String(p.StartTime).split('T')
@@ -133,7 +163,8 @@ export function parseWebtic(json) {
     const [h, m] = String(e.Duration ?? '').split(':').map(Number)
     const film = byFilm.get(key)
     // the fewer labels, the plainer the version ("Radio Praga - Le Onde Della Libertà", not "Radio Praga")
-    const rank = version ? version.split(' ').length : 0
+    // (a title cut at Webtic's 40 characters comes last)
+    const rank = (version ? version.split(' ').length : 0) + (e.Title.length >= 40 ? 10 : 0)
     if (film) {
       film.shows.push(...shows)
       if (rank < film.rank) { film.title = title; film.rank = rank }
@@ -142,6 +173,7 @@ export function parseWebtic(json) {
     byFilm.set(key, {
       title,
       rank,
+      ...(original && original.toLowerCase() !== title.toLowerCase() ? { original } : {}),
       ...(e.Picture ? { poster: `https://secure.webtic.it/api/${e.Picture}` } : {}),
       director: e.Director || undefined,
       genre: e.Category ? e.Category.toLowerCase().replace(/(^|, )\p{L}/gu, (c) => c.toUpperCase()) : undefined,
@@ -283,7 +315,11 @@ export function parseMyMovies(html, now = new Date()) {
   return films
 }
 
-/** A ComingSoon cinema page: one card per film with today's times ("Sala 1 | V.O. … 19.30 / 6,00€"). */
+/** What a ComingSoon label says about the version ("Sala 8 | Posti 92 | V.O."), without the hall, always first, and its seats. */
+const comingSoonVersion = (label) => label.split('|').slice(1).map((x) => x.trim().replace(/^\((.*)\)$/, '$1')).filter((x) => x && !/^posti\b/i.test(x)).join(' ')
+
+/** A ComingSoon cinema page: one card per film with today's times ("Sala 1 | V.O. … 16.30 / 6,00€ - 19.30 / 6,00€"),
+ *  and the page with its other days, where the cinema sells online (`tickets`). */
 export function parseComingSoon(html, now = new Date()) {
   const d = romeDay(now)
   const films = []
@@ -291,85 +327,130 @@ export function parseComingSoon(html, now = new Date()) {
     const title = decode(block.match(/class="tit_olo h1">([^<]+)</)?.[1] ?? '').trim()
     if (!title) continue
     const shows = []
-    for (const m of block.matchAll(/<span>\s*<i class="fx"><\/i>([^<]*)<\/span>\s*<span><i class="fx clock"><\/i>\s*(\d{1,2})[.:](\d{2})/g)) {
-      const v = m[1].split('|').map((x) => x.trim()).filter((x) => x && !/^(sala|posti)\b/i.test(x)).join(' ')
-      shows.push({ d, t: `${m[2].padStart(2, '0')}:${m[3]}`, ...(v ? { v } : {}) })
+    for (const m of block.matchAll(/<span>\s*<i class="fx"><\/i>([^<]*)<\/span>\s*<span><i class="fx clock"><\/i>([^<]*)/g)) {
+      const v = comingSoonVersion(m[1])
+      for (const [, h, min] of m[2].matchAll(/(\d{1,2})[.:](\d{2})\s*(?:\/|-|$)/g)) shows.push({ d, t: `${h.padStart(2, '0')}:${min}`, ...(v ? { v } : {}) })
     }
-    if (!shows.length) continue
+    const tickets = block.match(/href="(\/cinema\/[^"]+\/ticket\/\?idf=\d+)"/)?.[1]
+    if (!shows.length && !tickets) continue
     const poster = block.match(/<img src="(https:\/\/mr\.comingsoon\.it\/imgdb\/locandine\/[^"]+)"/)?.[1]
+    const original = decode(block.match(/class=['"]sottotitolo h3['"]>\s*\(([^<]*)\)\s*</)?.[1] ?? '').trim()
     films.push({
       title,
+      ...(original && original.toLowerCase() !== title.toLowerCase() ? { original } : {}),
       ...(poster ? { poster } : {}),
       genre: block.match(/<b>Genere:<\/b>\s*<span>([^<]+)</)?.[1],
       runtime: Number(block.match(/<b>Durata:<\/b>\s*<span>(\d+)/)?.[1]) || undefined,
       shows: shows.sort((a, b) => a.t.localeCompare(b.t)),
+      ...(tickets ? { tickets } : {}),
     })
   }
   return films
 }
 
+const MONTHS = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC']
+
+/** A film's ticket page on ComingSoon: a heading per version, under it the days, each with its times. */
+export function parseComingSoonTickets(html, now = new Date()) {
+  const shows = []
+  for (const part of html.slice(html.indexOf('id="salaFilmList"')).split('<p class="h1">').slice(1)) {
+    const { version } = webticVersion(decode(part.slice(0, part.indexOf('<'))).trim())
+    for (const day of part.split('class="calendar-icon').slice(1)) {
+      const month = MONTHS.indexOf(day.match(/class="month">\s*(\w{3})/)?.[1]?.toUpperCase()) + 1
+      const dd = day.match(/class="day">\s*(\d{1,2})/)?.[1]
+      if (!month || !dd) continue
+      const d = isoDay(`${dd}/${month}`, now)
+      for (const [, h, min] of day.matchAll(/<button class="btn-fab[^>]*>\s*(\d{1,2})[:.](\d{2})\s*</g)) shows.push({ d, t: `${h.padStart(2, '0')}:${min}`, ...(version ? { v: version } : {}) })
+    }
+  }
+  return shows
+}
+
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
 
+async function page(url, headers = { 'User-Agent': BROWSER_UA, 'Accept-Language': 'it-IT,it;q=0.9' }) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(20000) })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.text()
+}
+
+/** A cinema's page on ComingSoon and, one at a time, its films' ticket pages for the days after today. */
+async function fetchComingSoon(url) {
+  const today = romeDay()
+  const films = []
+  let ahead = false
+  for (const { tickets, ...film } of parseComingSoon(await page(url))) {
+    if (tickets) {
+      try {
+        film.shows.push(...parseComingSoonTickets(await page(new URL(tickets, url).href)).filter((s) => s.d > today))
+        ahead = true
+      } catch (e) {
+        console.warn(`${tickets}: skipped (${e.message})`)
+      }
+    }
+    if (film.shows.length) films.push(film)
+  }
+  return { films, ...(ahead ? {} : { todayOnly: true }) }
+}
+
 async function fetchListing(sources) {
+  let failed
   for (const s of sources) {
     try {
-      const res = await fetch(s.url, { headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'it-IT,it;q=0.9' } })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const html = await res.text()
-      const films = s.kind === 'mymovies' ? parseMyMovies(html) : parseComingSoon(html)
-      if (films.length) return { url: s.url, films }
+      const prog = s.kind === 'mymovies' ? { films: parseMyMovies(await page(s.url)), todayOnly: true } : await fetchComingSoon(s.url)
+      if (prog.films.length) return { url: s.url, ...prog }
     } catch (e) {
+      failed = e
       console.warn(`${s.url}: skipped (${e.message})`)
     }
   }
+  if (failed) throw failed
   return { url: sources[0].url, films: [] }
 }
 
+/** Each show once (two halls can start the same film together), in order; past days dropped. */
+export function tidy(films, today = romeDay()) {
+  return films.map((f) => {
+    const once = new Map(f.shows.filter((s) => s.d >= today).map((s) => [`${s.d} ${s.t} ${s.v ?? ''}`, s]))
+    return { ...f, shows: [...once.values()].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)) }
+  }).filter((f) => f.shows.length)
+}
+
+const LIVE = 'https://samuelecollins27-gif.github.io/platea/showtimes.json'
+/** A deploy for new code, soon after the last reading, doesn't read ComingSoon's many pages again. */
+const FRESH_FOR = 4 * 3600 * 1000
+
 async function main() {
   const out = { updated: new Date().toISOString(), source: BASE, cinemas: {} }
-  for (const [id, url] of Object.entries(SOURCES)) {
+  const last = await fetch(LIVE, { signal: AbortSignal.timeout(20000) }).then((r) => r.json()).then((j) => j.cinemas ?? {}).catch(() => ({}))
+  /** one cinema: what it publishes now, or what it published last time when it can't be read */
+  async function add(id, url, read, reuse = false) {
+    const old = last[id]
+    if (reuse && process.env.GITHUB_EVENT_NAME === 'push' && old?.at && Date.now() - Date.parse(old.at) < FRESH_FOR) {
+      out.cinemas[id] = { ...old, films: tidy(old.films) }
+      return
+    }
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'Platea (personal cinema diary)' } })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const films = parseProgramme(await res.text())
-      out.cinemas[id] = { url, films }
-      console.log(`${id}: ${films.length} films`)
+      const prog = await read()
+      out.cinemas[id] = { url, at: out.updated, ...prog, films: tidy(prog.films) }
+      console.log(`${id}: ${prog.films.length} films`)
     } catch (e) {
-      console.warn(`${id}: skipped (${e.message})`)
+      const films = old ? tidy(old.films) : []
+      if (films.length) out.cinemas[id] = { ...old, films }
+      console.warn(`${id}: ${films.length ? 'kept from last time' : 'skipped'} (${e.message})`)
     }
   }
-  for (const [id, v] of Object.entries(WEBTIC_VENUES)) {
-    try {
-      const res = await fetch(`${WEBTIC}?wtid=getFullScheduling&trackid=25&localid=${v.local}`)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const films = parseWebtic(await res.json())
-      out.cinemas[id] = { url: v.url, films }
-      console.log(`${id}: ${films.length} films`)
-    } catch (e) {
-      console.warn(`${id}: skipped (${e.message})`)
-    }
-  }
-  try {
-    const res = await fetch(MULTIASTRA, { headers: { 'User-Agent': 'Platea (personal cinema diary)' } })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const films = parseMultiAstra(await res.text())
-    out.cinemas.multiastra = { url: MULTIASTRA, films }
-    console.log(`multiastra: ${films.length} films`)
-  } catch (e) {
-    console.warn(`multiastra: skipped (${e.message})`)
-  }
-  try {
-    const films = await fetchMayo()
-    out.cinemas.mayomovieworld = { url: MAYO, films }
-    console.log(`mayomovieworld: ${films.length} films`)
-  } catch (e) {
-    console.warn(`mayomovieworld: skipped (${e.message})`)
-  }
-  for (const [id, sources] of Object.entries(LISTINGS)) {
-    const prog = await fetchListing(sources)
-    out.cinemas[id] = prog
-    console.log(`${id}: ${prog.films.length} films`)
-  }
+  const own = { 'User-Agent': 'Platea (personal cinema diary)' }
+  const jobs = [
+    ...Object.entries(SOURCES).map(([id, url]) => () => add(id, url, async () => ({ films: parseProgramme(await page(url, own)) }))),
+    ...Object.entries(WEBTIC_VENUES).map(([id, v]) => () => add(id, v.url, async () => ({ films: parseWebtic(JSON.parse(await page(`${WEBTIC}?wtid=getFullScheduling&trackid=25&localid=${v.local}`, own))) }))),
+    () => add('multiastra', MULTIASTRA, async () => ({ films: parseMultiAstra(await page(MULTIASTRA, own)) })),
+    () => add('mayomovieworld', MAYO, async () => ({ films: await fetchMayo() })),
+    ...Object.entries(LISTINGS).map(([id, sources]) => () => add(id, sources[0].url, () => fetchListing(sources), true)),
+    ...Object.entries(COMINGSOON_PAGES).map(([id, path]) => () => { const url = `https://www.comingsoon.it/cinema/${path}/`; return add(id, url, () => fetchComingSoon(url), true) }),
+  ]
+  // four cinemas at a time, to go easy on the sites
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let job = jobs.shift(); job; job = jobs.shift()) await job() }))
   const dir = fileURLToPath(new URL('../public/', import.meta.url))
   await mkdir(dir, { recursive: true })
   await writeFile(dir + 'showtimes.json', JSON.stringify(out))
