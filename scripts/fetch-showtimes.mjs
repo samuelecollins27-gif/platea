@@ -408,6 +408,16 @@ async function fetchListing(sources) {
   return { url: sources[0].url, films: [] }
 }
 
+/** A venue's programme on Webtic. Now and then it answers with none for a cinema that has one: asked again, then taken as a failure. */
+async function fetchWebtic(local) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((go) => setTimeout(go, 3000))
+    const films = parseWebtic(JSON.parse(await page(`${WEBTIC}?wtid=getFullScheduling&trackid=25&localid=${local}`, { 'User-Agent': 'Platea (personal cinema diary)' })))
+    if (films.length) return { films }
+  }
+  throw new Error('no shows')
+}
+
 /** Each show once (two halls can start the same film together), in order; past days dropped. */
 export function tidy(films, today = romeDay()) {
   return films.map((f) => {
@@ -443,7 +453,7 @@ async function main() {
   const own = { 'User-Agent': 'Platea (personal cinema diary)' }
   const jobs = [
     ...Object.entries(SOURCES).map(([id, url]) => () => add(id, url, async () => ({ films: parseProgramme(await page(url, own)) }))),
-    ...Object.entries(WEBTIC_VENUES).map(([id, v]) => () => add(id, v.url, async () => ({ films: parseWebtic(JSON.parse(await page(`${WEBTIC}?wtid=getFullScheduling&trackid=25&localid=${v.local}`, own))) }))),
+    ...Object.entries(WEBTIC_VENUES).map(([id, v]) => () => add(id, v.url, () => fetchWebtic(v.local))),
     () => add('multiastra', MULTIASTRA, async () => ({ films: parseMultiAstra(await page(MULTIASTRA, own)) })),
     () => add('mayomovieworld', MAYO, async () => ({ films: await fetchMayo() })),
     ...Object.entries(LISTINGS).map(([id, sources]) => () => add(id, sources[0].url, () => fetchListing(sources), true)),
