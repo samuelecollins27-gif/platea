@@ -1,3 +1,4 @@
+import { fold } from '../lib/cinemaSearch'
 import { useState } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
@@ -127,7 +128,3 @@ export function HomePanel(p: Props) {
     </div>
   )
 }
-
-/** lower case without accents, for searching */
-const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-
