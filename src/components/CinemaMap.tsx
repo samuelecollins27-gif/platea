@@ -3,7 +3,7 @@ import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBoun
 // MapLibre 6 ships its tile worker as a separate module; let Vite bundle it and hand MapLibre the URL.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Feature, FeatureCollection } from 'geojson'
+import type { Feature, FeatureCollection, Position } from 'geojson'
 import type { Theater } from '../types'
 import { keyFestival } from '../lib/festivals'
 import { useI18n } from '../i18n'
@@ -38,17 +38,21 @@ function applyPalette(map: MlMap) {
   const paint = (id: string, prop: string, value: unknown) => {
     try { map.setPaintProperty(id, prop as Parameters<MlMap['setPaintProperty']>[1], value as string) } catch { /* layer or property not in this style */ }
   }
+  const layout = (id: string, prop: string, value: unknown) => {
+    try { map.setLayoutProperty(id, prop as Parameters<MlMap['setLayoutProperty']>[1], value as string) } catch { /* as above */ }
+  }
   const width = (...stops: number[]) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops]
   const layers = map.getStyle().layers ?? []
   for (const layer of layers) {
     const id = layer.id
     if (layer.type === 'background') paint(id, 'background-color', '#1e1813')
     else if (id === 'water') paint(id, 'fill-color', '#294751')
-    else if (id === 'waterway') { paint(id, 'line-color', '#41656f'); paint(id, 'line-width', width(9, 0.6, 12, 1.4, 16, 6)) }
-    else if (id.startsWith('landcover_wood') || id === 'landuse_park' || id === 'park') { paint(id, 'fill-color', '#2e3d26'); paint(id, 'fill-opacity', 0.75) }
-    else if (id === 'landuse_residential') { paint(id, 'fill-color', '#32271e'); paint(id, 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 12.5, 1, 14.5, 0]) }
+    else if (id === 'waterway') { paint(id, 'line-color', '#41656f'); paint(id, 'line-width', width(9, 0.6, 12, 1.4, 16, 2.5)) }
+    else if (id.startsWith('landcover_wood') || id === 'landuse_park' || id === 'park') { paint(id, 'fill-pattern', undefined); paint(id, 'fill-color', '#2e3d26'); paint(id, 'fill-opacity', 0.75) }
+    else if (id === 'landuse_residential') { map.setLayerZoomRange(id, 0, 24); paint(id, 'fill-color', '#32271e'); paint(id, 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 12.5, 1, 14.5, 0]) }
     else if (id === 'building') { paint(id, 'fill-color', '#3d2f24'); paint(id, 'fill-outline-color', '#3d2f24'); paint(id, 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 13, 0, 14, 1]) }
     else if (layer.type === 'line' && id.startsWith('highway')) {
+      if (id === 'highway_path') { paint(id, 'line-color', '#46372b'); paint(id, 'line-width', width(14, 0.4, 17, 1.5)); map.setLayerZoomRange(id, 14.5, 24); continue }
       if (id.includes('casing')) { paint(id, 'line-opacity', 0); continue }
       const motorway = id.includes('motorway'), major = id.includes('major')
       paint(id, 'line-color', motorway ? '#8f6c45' : major ? '#6b533c' : '#46372b')
@@ -58,13 +62,26 @@ function applyPalette(map: MlMap) {
     } else if (layer.type === 'line' && id.startsWith('railway')) { paint(id, 'line-color', '#4a3d33'); paint(id, 'line-width', width(10, 0.6, 16, 2)) }
     else if (layer.type === 'symbol') {
       paint(id, 'text-color', id.startsWith('place') ? '#c0afa0' : '#9c8b7c')
-      paint(id, 'text-halo-color', '#1b1511')
+      paint(id, 'text-halo-color', '#1e1813')
+      layout(id, 'text-transform', 'none')
+      if (id.startsWith('place')) {
+        layout(id, 'text-field', ['case', ['has', 'name:nonlatin'], ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']], ['get', 'name']])
+        layout(id, 'text-size', id.startsWith('place_city') ? 16 : id === 'place_town' ? 13 : 12)
+      } else layout(id, 'text-size', 12)
     }
   }
   // street names only once you're zoomed into a neighbourhood; one-way arrows never
   for (const id of ['highway_name_other', 'highway_name_motorway']) if (map.getLayer(id)) map.setLayerZoomRange(id, 15, 24)
   for (const id of ['road_oneway', 'road_oneway_opposite']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
 
+  // the names of the quarters would crowd out the cinemas with the whole city in view
+  for (const id of ['place_suburb', 'place_other']) if (map.getLayer(id)) map.setLayerZoomRange(id, 13.4, id === 'place_other' ? 14 : 15)
+  const firstLine = layers.find((l) => l.type === 'line')?.id
+  if (map.getSource('openmaptiles')) map.addLayer({
+    id: 'gardens', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover',
+    filter: ['in', ['get', 'subclass'], ['literal', ['park', 'garden', 'recreation_ground']]],
+    paint: { 'fill-color': '#2e3d26', 'fill-opacity': 0.75 },
+  }, firstLine)
   map.addSource('relief', RELIEF)
   map.addLayer({
     id: 'relief', type: 'hillshade', source: 'relief',
@@ -72,12 +89,37 @@ function applyPalette(map: MlMap) {
       'hillshade-highlight-color': '#94765a', 'hillshade-shadow-color': '#080605', 'hillshade-accent-color': '#2a2019',
       'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 11, 0.55, 14, 0.25, 15.5, 0],
     },
-  }, layers.find((l) => l.type === 'line')?.id)
+  }, firstLine)
   // the cinemas' own buildings, lit
   map.addSource('lit', { type: 'geojson', data: NO_SHAPES })
-  const names = layers.find((l) => l.type === 'symbol')?.id
+  // above the buildings and streets, below the names
+  const names = layers.slice(layers.findIndex((l) => l.id === 'building') + 1).find((l) => l.type === 'symbol')?.id
   map.addLayer({ id: 'lit', type: 'fill', source: 'lit', minzoom: 13.5, paint: { 'fill-color': '#b5762a' } }, names)
   map.addLayer({ id: 'lit-edge', type: 'line', source: 'lit', minzoom: 13.5, paint: { 'line-color': '#f4a940', 'line-width': 2 } }, names)
+}
+
+/**
+ * The outline of the building at a position, or of the nearest one within 25 metres (the position is often the
+ * front door). The map joins many buildings into one shape, so they are looked at one by one.
+ */
+function buildingAt(shapes: Feature[], lon: number, lat: number): Position[][] | null {
+  const kx = Math.cos((lat * Math.PI) / 180) * 111320, ky = 110540
+  let best: Position[][] | null = null, bestAway = 25
+  for (const { geometry: g } of shapes) {
+    for (const poly of g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []) {
+      const ring = poly[0].map(([x, y]) => [(x - lon) * kx, (y - lat) * ky])
+      let inside = false, away = Infinity
+      for (let i = 1; i < ring.length; i++) {
+        const [ax, ay] = ring[i - 1], [bx, by] = ring[i], dx = bx - ax, dy = by - ay
+        if (ay > 0 !== by > 0 && ax - (ay * dx) / dy > 0) inside = !inside
+        const k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+        away = Math.min(away, Math.hypot(ax + k * dx, ay + k * dy))
+      }
+      if (inside) return poly
+      if (away < bestAway) { best = poly; bestAway = away }
+    }
+  }
+  return best
 }
 
 function pinElement(className: string, count: string, label: string, aria: string) {
@@ -121,8 +163,14 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
     m.touchZoomRotate.disableRotation()
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
-    m.on('load', () => {
+    m.on('load', async () => {
       applyPalette(m)
+      // place names in the app's own typeface, drawn on the device instead of downloaded
+      const own = await document.fonts.load('600 16px "Bricolage Grotesque"').catch(() => [])
+      if (own.length && map.current === m) {
+        m.setGlyphs(null)
+        for (const l of m.getStyle().layers) if (l.type === 'symbol') m.setLayoutProperty(l.id, 'text-font', ['Bricolage Grotesque'])
+      }
       // keep the credit folded to its (i) button, as on desktop; it opens on tap
       m.once('idle', () => box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     })
@@ -218,10 +266,8 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
       for (const { theater: t, n } of markers.current) {
         if ((!n && t.id !== selectedId) || lit.has(t.id) || keyFestival(t.id)) continue
         const p = m.project([t.lon, t.lat])
-        // the position is often the front door, just outside the outline: then the largest building right there
-        const size = (f: Feature) => { const b = new LngLatBounds(); for (const c of JSON.stringify(f.geometry).matchAll(/\[(-?[\d.]+),(-?[\d.]+)\]/g)) b.extend([+c[1], +c[2]]); return (b.getEast() - b.getWest()) * (b.getNorth() - b.getSouth()) }
-        const at = m.queryRenderedFeatures([[p.x - 10, p.y - 10], [p.x + 10, p.y + 10]], { layers: ['building'] }).sort((a, b) => size(b) - size(a))[0]
-        if (at) lit.set(t.id, { type: 'Feature', properties: {}, geometry: at.geometry })
+        const at = buildingAt(m.queryRenderedFeatures([[p.x - 24, p.y - 24], [p.x + 24, p.y + 24]], { layers: ['building'] }), t.lon, t.lat)
+        if (at) lit.set(t.id, { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: at } })
       }
       markers.current.forEach(({ marker, theater }) => marker.getElement().classList.toggle('lit', lit.has(theater.id)))
       if (lit.size !== before) m.getSource<GeoJSONSource>('lit')?.setData({ type: 'FeatureCollection', features: [...lit.values()] })
