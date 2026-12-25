@@ -25,9 +25,6 @@
 .log-row > b { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-row > b.hint { font-size: 16px; font-weight: 400; color: var(--muted); }
 .log-row > svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--amber); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* the phone's own list opens from anywhere on the line (16px, or Safari zooms in) */
-.log-row select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
-.log-row:focus-within:has(select:focus-visible) { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 8px; }
 .log-picks { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .log-picks::-webkit-scrollbar { display: none; }
 .log-picks .pill { flex: none; min-height: 40px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
@@ -60,9 +57,21 @@
 }
 .log-sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin: 0 -18px; padding: 14px 18px 10px; background: #1a1511; }
 .log-sheet-head h2 { margin: 0; font-size: 20px; font-weight: 700; outline: none; }
+.log-sheet-head { flex-wrap: wrap; row-gap: 10px; }
 .log-sheet-head .btn { flex: none; min-height: 44px; padding: 0 20px; }
 
 .log-sheet .when-fld { height: 48px; }
+
+/* the cinemas: always as tall, so nothing jumps while the search narrows them down */
+.cinema-sheet { height: min(86dvh, 720px); }
+.cinema-sheet input[type=search] { height: 48px; padding: 0 16px; font-size: 17px; }
+.cinema-list { display: flex; flex-direction: column; }
+.cinema-list h3 { margin: 14px 0 2px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.cinema-list section:first-child h3 { margin-top: 0; }
+.cinema-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; }
+.cinema-pick small { display: block; font-size: 13.5px; font-weight: 400; color: var(--muted); }
+.cinema-pick[aria-pressed=true] { color: var(--amber); }
+.cinema-pick svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 860px) {
   .panel:has(> * > .log-form) { padding-top: 6px; padding-bottom: calc(var(--dock) + 12px); }
