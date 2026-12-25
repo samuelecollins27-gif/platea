@@ -9,6 +9,7 @@ const LANG_KEY = 'platea:lang'
 const it = {
   locale: 'it-IT',
   aria: { sections: 'Sezioni', map: 'Mappa dei tuoi cinema' },
+  crash: { title: 'Qualcosa si è inceppato', text: 'I tuoi film sono al sicuro. Riapri Platea dalla pagina iniziale.', reopen: 'Riapri Platea' },
   storageFull: 'Spazio pieno su questo dispositivo: le ultime modifiche non sono salvate qui. Togli qualche foto dei cinema per fare posto.',
   seats: {
     screen: 'SCHERMO',
@@ -23,6 +24,7 @@ const it = {
     gallery: 'GALLERIA',
     layoutHint: 'Conta file e posti la prossima volta che sei in sala: la pianta resta salvata per questa sala.',
     title: 'Da dove l’hai visto',
+    titleTheirs: 'Da dove l’ha visto',
     seat: (s: string) => `Posto ${s}`,
     front: 'nelle prime file', middle: 'a metà sala', back: 'in fondo',
     centre: 'al centro', left: 'a sinistra', right: 'a destra',
@@ -467,6 +469,7 @@ export type Dict = typeof it
 const en: Dict = {
   locale: 'en-GB',
   aria: { sections: 'Sections', map: 'Map of your cinemas' },
+  crash: { title: 'Something jammed', text: 'Your films are safe. Reopen Platea from the home page.', reopen: 'Reopen Platea' },
   storageFull: 'This device is out of space: your latest changes are not saved here. Remove some cinema photos to make room.',
   seats: {
     screen: 'SCREEN',
@@ -481,6 +484,7 @@ const en: Dict = {
     gallery: 'BALCONY',
     layoutHint: 'Count rows and seats next time you’re there: the map is saved for this screen.',
     title: 'Where you sat',
+    titleTheirs: 'Where they sat',
     seat: (s) => `Seat ${s}`,
     front: 'near the front', middle: 'mid-house', back: 'at the back',
     centre: 'centre', left: 'left side', right: 'right side',

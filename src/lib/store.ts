@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useState } from 'react'
 import type { AppData, Screening, Theater } from '../types'
 import { ALL_THEATERS } from '../data/theaters'
-import { DATA_KEY as KEY, archiveNotes, safeSet } from './storage'
+import { BROKEN_KEY, DATA_KEY as KEY, archiveNotes, safeSet } from './storage'
 import { titleKey } from './titleKey'
 import { isYearOnly } from './format'
 
@@ -41,12 +41,17 @@ export function withDefaults(data: AppData): AppData {
   return { ...data, theaters: [...theaters, ...ALL_THEATERS.filter((t) => !have.has(t.id))], screenings: data.screenings.map(noNote) }
 }
 
+/** Only entries that are films, each with a title and a date: one damaged entry must not take the whole app down. */
+export const readable = (list: unknown[]): Screening[] =>
+  (list as (Screening | null)[]).filter((s): s is Screening => !!s && typeof s === 'object' && typeof s.id === 'string')
+    .map((s) => (typeof s.title === 'string' && typeof s.date === 'string' ? s : { ...s, title: String(s.title ?? ''), date: String(s.date ?? '') }))
+
 export function validate(raw: unknown): AppData {
   const d = raw as AppData
   if (!d || d.version !== 1 || !Array.isArray(d.theaters) || !Array.isArray(d.screenings)) {
     throw new Error('Not a Platea backup file.')
   }
-  return d
+  return { ...d, screenings: readable(d.screenings) }
 }
 
 /**
@@ -62,13 +67,15 @@ function migrate(d: AppData): AppData {
 }
 
 export function load(): AppData {
+  const raw = localStorage.getItem(KEY)
   try {
-    const raw = localStorage.getItem(KEY)
     if (!raw) return emptyData()
     const saved = validate(JSON.parse(raw))
     archiveNotes(saved)
     return migrate(withDefaults(saved))
   } catch {
+    // unreadable: the app starts empty, but what was there is not overwritten for good
+    if (raw) safeSet(BROKEN_KEY, raw)
     return emptyData()
   }
 }
@@ -91,7 +98,10 @@ export function reducer(state: AppData, a: Action): AppData {
       const keep = new Set(a.data.screenings.map((s) => s.id))
       const deleted = { ...state.deleted, ...a.data.deleted }
       for (const s of state.screenings) if (!keep.has(s.id)) deleted[s.id] = now
-      return withDefaults({ ...a.data, screenings: a.data.screenings.map((s) => ({ ...s, updatedAt: now })), deleted })
+      // the same for cinemas with a photo, a seat plan or a moved pin: the account must not give them back
+      const touched = new Set([...state.theaters, ...a.data.theaters].filter((t) => t.updatedAt).map((t) => t.id))
+      const theaters = a.data.theaters.map((t) => (touched.has(t.id) ? { ...t, updatedAt: now } : t))
+      return withDefaults({ ...a.data, theaters, screenings: a.data.screenings.map((s) => ({ ...s, updatedAt: now })), deleted })
     }
     case 'synced':
       return withDefaults(a.data)

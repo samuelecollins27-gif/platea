@@ -4,6 +4,7 @@ import './index.css'
 import './glass.css'
 import './log.css'
 import App from './App'
+import { Crash } from './components/Crash'
 import { LangProvider } from './i18n'
 import { takeScroll } from './lib/scrollKeep'
 import { smoothDetails } from './lib/motion'
@@ -14,7 +15,9 @@ document.addEventListener('click', smoothDetails)
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <LangProvider>
-      <App />
+      <Crash>
+        <App />
+      </Crash>
     </LangProvider>
   </StrictMode>,
 )

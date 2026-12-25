@@ -2,6 +2,8 @@ import type { AppData } from '../types'
 import { emptyData, mergeData } from './store'
 
 export const DATA_KEY = 'platea:data:v1'
+/** a diary that could not be read, set aside instead of being overwritten */
+export const BROKEN_KEY = 'platea:data:broken'
 const OWNER = 'platea:owner'
 const JOINING = 'platea:joining'
 const STASH = 'platea:stash:'
@@ -11,7 +13,7 @@ export const FRIENDS_KEY = 'platea:friends'
 export const BELL_KEY = 'platea:bell'
 const NOTES = 'platea:notes-archive'
 /** looked up again when missing: the first thing to go when the device is full */
-const CACHES = ['platea:posters:v3', 'platea:posters:v2', 'platea:posters:v1', 'platea:filminfo:v3', 'platea:filminfo:v2', 'platea:plot:v1', 'platea:filmids:v1']
+const CACHES = ['platea:posters:v3', 'platea:posters:v2', 'platea:posters:v1', 'platea:filminfo:v3', 'platea:filminfo:v2', 'platea:plot:v1', 'platea:runtime:v1', 'platea:filmids:v1']
 
 /** Saves a value; when the browser's storage is full, drops the caches and tries again. false = not saved. */
 export function safeSet(key: string, value: string): boolean {
@@ -77,5 +79,5 @@ export function forgetOwner() {
 /** Everything about a diary goes, on this device only; the language and other settings stay. */
 export function eraseDeviceKeys() {
   const all = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
-  for (const k of all) if (k.startsWith(STASH) || [OWNER, JOINING, NOTES, FRIENDS_KEY, BELL_KEY, 'platea:lastSync', 'platea:lastBackup'].includes(k)) localStorage.removeItem(k)
+  for (const k of all) if (k.startsWith(STASH) || [OWNER, JOINING, NOTES, BROKEN_KEY, FRIENDS_KEY, BELL_KEY, 'platea:lastSync', 'platea:lastBackup'].includes(k)) localStorage.removeItem(k)
 }

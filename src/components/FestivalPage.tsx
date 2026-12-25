@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { fmtDecimal, useI18n } from '../i18n'
 import { byEdition, festivalPlace } from '../lib/festivals'
@@ -15,16 +15,13 @@ interface Props {
   onLogHere: () => void
 }
 
-/** The edition last looked at, by festival: coming back from a film finds the same one. */
-const lastYear = new Map<string, string>()
-
 /** A festival's page: your films there, one edition at a time (the newest first) or all together. */
 export function FestivalPage({ id, films, theaters, onBack, onOpenFilm, onLogHere }: Props) {
   const { t } = useI18n()
   const place = festivalPlace(id)
   const editions = byEdition(films)
-  const [picked, setPicked] = useState(() => lastYear.get(id) ?? editions[0]?.[0])
-  const pick = (y: string) => { lastYear.set(id, y); setPicked(y) }
+  // coming back from a film finds the same edition; opened afresh it starts from the newest
+  const [picked, pick] = useKept<string | undefined>('edition', () => editions[0]?.[0])
   // the picked edition may have lost its last film meanwhile
   const year = picked === 'all' || editions.some(([y]) => y === picked) ? picked : editions[0]?.[0]
   const shown = year === 'all' ? editions : editions.filter(([y]) => y === year)

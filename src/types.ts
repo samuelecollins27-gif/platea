@@ -54,6 +54,7 @@ export interface Screening {
   year?: number
   /** watched date, YYYY-MM-DD, or just YYYY when only the year is remembered */
   date: string
+  /** null = not placed yet; '' = its cinema was taken off by hand, so the tags don't put it back */
   theaterId: string | null
   /** the main projection format (the first of `projections`, kept for older copies of the app) */
   format: Format
