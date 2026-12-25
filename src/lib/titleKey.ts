@@ -39,3 +39,8 @@ export function sameFilm(a: string, b: string): boolean {
 
 /** True when a Wikipedia article's title is this film's title, whatever "(2023 film)" follows it. */
 export const sameTitle = (article: string, title: string) => titleKey(article.replace(/\s*\([^)]*\)\s*$/, '')) === titleKey(title)
+
+/** What a film is recognised by from one import to the next: its Letterboxd entry, else title and day. */
+export function screeningKey(s: { title: string; date: string; letterboxdUri?: string }): string {
+  return s.letterboxdUri ? s.letterboxdUri : `${s.title.toLowerCase()}|${s.date}`
+}

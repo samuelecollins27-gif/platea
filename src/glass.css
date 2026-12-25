@@ -89,6 +89,7 @@
 
   /* ---------- messages and menus ---------- */
   .toast { border-radius: 24px; padding: 14px 18px; font-weight: 500; }
+  .toast.undo { padding-block: 4px; }
   .bulk-bar { border-radius: 26px; padding: 12px 14px; }
   .film-hits { border-radius: 20px; padding: 6px; }
   .film-hits li { border-radius: 14px; }

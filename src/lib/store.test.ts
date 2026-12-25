@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withDefaults, emptyData, mergeData, reducer, stable, validate } from './store'
+import { withDefaults, emptyData, mergeData, reducer, removedKeys, stable, validate } from './store'
 import { ALL_THEATERS } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -134,5 +134,25 @@ describe('erasing everything from the account', () => {
     const cloud = { ...emptyData(), theaters: emptyData().theaters.map((t) => (t.id === 'oz' ? { ...t, userPhoto: 'data:x', updatedAt: 5 } : t)) }
     const erased = reducer(cloud, { type: 'replaceAll', data: emptyData() })
     expect(mergeData(erased, cloud).theaters.find((t) => t.id === 'oz')?.userPhoto).toBeUndefined()
+  })
+})
+
+describe('a film taken out by hand', () => {
+  const film: Screening = { id: 'a', title: 'Dune', date: '2026-01-01', theaterId: null, format: 'Digital', source: 'letterboxd', letterboxdUri: 'https://boxd.it/x', updatedAt: 1 }
+  const start = { ...emptyData(), screenings: [film] }
+  const out = reducer(start, { type: 'deleteScreening', id: 'a', byHand: true })
+  it('is remembered on every device, so the next import leaves it out', () => {
+    expect(removedKeys(out)).toEqual(new Set(['https://boxd.it/x']))
+    expect(removedKeys(mergeData(start, out))).toEqual(new Set(['https://boxd.it/x']))
+    expect(removedKeys(reducer(start, { type: 'deleteScreening', id: 'a' }))).toEqual(new Set())
+  })
+  it('comes back with undo, even if the deletion already reached the cloud', () => {
+    const back = reducer(out, { type: 'restoreScreenings', screenings: [film] })
+    const merged = mergeData(back, out)
+    expect(merged.screenings.map((s) => s.id)).toEqual(['a'])
+    expect(removedKeys(merged)).toEqual(new Set())
+  })
+  it('can be imported again after erasing everything', () => {
+    expect(removedKeys(mergeData(reducer(out, { type: 'replaceAll', data: emptyData() }), out))).toEqual(new Set())
   })
 })
