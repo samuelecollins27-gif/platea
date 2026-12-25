@@ -68,6 +68,12 @@ export function filmId(title: string, year?: number): Promise<number> {
   return job
 }
 
+/** True when TMDb was already asked about both films and they are the same one. */
+export function knownSame(a: { title: string; year?: number }, b: { title: string; year?: number }): boolean {
+  const id = cache()[keyOf(a.title, a.year)]
+  return !!id && id === cache()[keyOf(b.title, b.year)]
+}
+
 /** True when two films are the same on TMDb. */
 export async function sameOnTmdb(a: { title: string; year?: number }, b: { title: string; year?: number }): Promise<boolean> {
   const [x, y] = await Promise.all([filmId(a.title, a.year), filmId(b.title, b.year)])

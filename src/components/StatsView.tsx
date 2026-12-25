@@ -2,6 +2,8 @@ import { safeSet } from '../lib/storage'
 import { useState } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
+import type { Friend } from '../lib/friends'
+import { companionsOf } from '../lib/together'
 import { type StatPick, isCounted, overLastYear, topRated, undatedMoments, yearStats } from '../lib/stats'
 import { fmtHours } from '../lib/format'
 import { useFilmFacts } from '../lib/filmInfo'
@@ -19,11 +21,13 @@ interface Props {
   onOpenFestival: (id: string) => void
   /** a number was tapped: show the films behind it */
   onPick: (pick: StatPick, year: number | 'all') => void
+  /** your friends, for the films seen together; absent on a friend's statistics, where who they went with stays private */
+  friends?: Friend[]
   /** a friend's statistics, inside their page: worded about them, without a title or their films still to place */
   theirs?: boolean
 }
 
-export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, onPick, theirs }: Props) {
+export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, onPick, friends, theirs }: Props) {
   const { t } = useI18n()
   const ts = theirs ? { ...t.stats, ...t.friends.stats } : t.stats
   const ids = new Set(theaters.map((t) => t.id))
@@ -161,6 +165,17 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
             <div className="track"><i style={{ width: `${Math.round((x.n / maxT) * 100)}%` }} /></div>
           </button>
         ))}
+      </div>}
+
+      {friends && !theirs && st.together.length > 0 && <div className="card">
+        <span className="label">{ts.together}</span>
+        {st.together.map((x) => (
+          <button key={x.id} type="button" className="trow" onClick={pick({ kind: 'friend', value: x.id })}>
+            <div><span>@{companionsOf({ with: [x] }, friends)[0].name}</span><span className="mono">{ts.nFilms(x.n)} ›</span></div>
+            <div className="track"><i style={{ width: `${Math.round((x.n / st.together[0].n) * 100)}%` }} /></div>
+          </button>
+        ))}
+        {st.together.length > 1 && <div className="chips"><button type="button" className="chip" onClick={pick({ kind: 'together' })}>{ts.accompanied(st.accompanied, st.films)} ›</button></div>}
       </div>}
 
       {/* a year with no film whose day is known has nothing to show month by month */}

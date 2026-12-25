@@ -1,9 +1,10 @@
 import { useKept } from '../lib/kept'
-import { useI18n } from '../i18n'
+import { fmtDate, useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
 import { festivalFullName, isPlaced, keyFestival, placeKey } from '../lib/festivals'
 import { StatsView } from './StatsView'
 import type { StatPick } from '../lib/stats'
+import { Poster } from './Poster'
 import { Stub } from './Stub'
 
 interface Props {
@@ -11,6 +12,10 @@ interface Props {
   /** null while loading */
   screenings: Screening[] | null
   theaters: Theater[]
+  /** the films you two saw together, latest first; `theirs`: only in their diary */
+  together: { film: Screening; theirs: boolean }[]
+  /** one of those: yours opens from your diary */
+  onOpenTogether: (id: string, theirs: boolean) => void
   state: 'loading' | 'ready' | 'empty' | 'error'
   /** a cinema tapped on the map: only the films seen there */
   theaterId: string | null
@@ -28,7 +33,7 @@ interface Props {
 }
 
 /** A friend's cinema map: their pins are on the map, the panel shows their numbers, cinemas and films, or their statistics (read-only). */
-export function FriendPage({ username, screenings, theaters, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, onPick, fromFilm, onBack, onRemove }: Props) {
+export function FriendPage({ username, screenings, theaters, together, onOpenTogether, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, onPick, fromFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
   const name = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
@@ -39,6 +44,7 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
   for (const s of placed) byTheater.set(placeKey(s)!, (byTheater.get(placeKey(s)!) ?? 0) + 1)
   const top = [...byTheater.entries()].sort((a, b) => b[1] - a[1])
   const [allCinemas, setAllCinemas] = useKept('friendCinemas', () => false)
+  const [allTogether, setAllTogether] = useKept('friendTogether', () => false)
   const shown = theaterId ? placed.filter((s) => placeKey(s) === theaterId) : placed.slice(0, 20)
 
   return (
@@ -61,6 +67,20 @@ export function FriendPage({ username, screenings, theaters, state, theaterId, t
             <div className="tile"><b>{new Set(placed.map((s) => s.theaterId).filter(Boolean)).size}</b><span>{tf.cinemas}</span></div>
             <div className="tile"><b>{placed.filter((s) => s.date.startsWith(year)).length}</b><span>{tf.thisYear}</span></div>
           </div>
+          {!theaterId && together.length > 0 && (
+            <section className="stack">
+              <h2 className="label">{tf.together} <span className="mono">{together.length}</span></h2>
+              <div className="moments">
+                {(allTogether ? together : together.slice(0, 3)).map(({ film: s, theirs }, i) => (
+                  <button key={s.id} type="button" className={`moment${i > 2 ? ' stagger' : ''}`} onClick={() => onOpenTogether(s.id, theirs)}>
+                    <Poster title={s.title} year={s.year} src={s.poster} />
+                    <span><b>{s.title}</b><small>{fmtDate(s.date, t)}</small>{theirs && <i>{tf.onlyTheirs}</i>}</span>
+                  </button>
+                ))}
+              </div>
+              {together.length > 3 && !allTogether && <button className="link" onClick={() => setAllTogether(true)}>{tf.allTogether(together.length)}</button>}
+            </section>
+          )}
           {!theaterId && top.length > 0 && (
             <section className="stack">
               <h2 className="label">{tf.topCinemas}</h2>
