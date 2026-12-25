@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
 export interface Show { d: string; t: string; v?: string }
-export interface ProgrammeFilm { title: string; poster?: string; director?: string; genre?: string; runtime?: number; shows: Show[] }
-export interface Showtimes { updated: string; source: string; cinemas: Record<string, { url: string; films: ProgrammeFilm[] }> }
+export interface ProgrammeFilm { title: string; /** its original title, where the source gives it */ original?: string; poster?: string; director?: string; genre?: string; runtime?: number; shows: Show[] }
+export interface Showtimes { updated: string; source: string; cinemas: Record<string, { url: string; /** when it was read */ at?: string; /** the source only gives today's times */ todayOnly?: boolean; films: ProgrammeFilm[] }> }
 
 let cache: Promise<Showtimes | null> | null = null
 
@@ -23,10 +23,11 @@ export function useShowtimes(): Showtimes | null {
   return data
 }
 
-/** "AVENGERS - DOOMSDAY" → "Avengers - Doomsday", keeping short words lower case after the first. */
+/** "AVENGERS - DOOMSDAY" → "Avengers - Doomsday", "Bentornati Al Sud" → "Bentornati al Sud", keeping short words lower case after the first. */
 export function niceTitle(s: string): string {
   const small = new Set(['di', 'del', 'della', 'delle', 'dei', 'e', 'il', 'la', 'le', 'lo', 'gli', 'un', 'una', 'nel', 'nella', 'al', 'sulla', 'per', 'a', 'da', 'in', 'of', 'the', 'and'])
-  if (s !== s.toUpperCase()) return s
+  // "Bentornati Al Sud", as Webtic writes: only the short words need lowering, except after a dash or a full stop
+  if (s !== s.toUpperCase()) return s.replace(/(?<=[\p{L}\d,'’] )(A|Ai|Al|Alla|Che|Col|Con|Da|Dal|Dalla|Dei|Del|Della|Delle|Degli|Di|E|Gli|I|Il|In|La|Le|Lo|Nel|Nella|Per|Sul|Sulla|Un|Una)(?= )/gu, (w) => w.toLowerCase())
   const parts = s.toLowerCase().split(/(\s+|-)/)
   const prev = (i: number) => parts.slice(0, i).join('').trimEnd()
   return parts.map((w, i) => (i > 0 && small.has(w) && !/[.!?:]\s*$/.test(prev(i)) ? w : w.replace(/^(\p{L})/u, (c) => c.toUpperCase()).replace(/(['’])(\p{L})/u, (_, a, c) => a + c.toUpperCase()))).join('')
