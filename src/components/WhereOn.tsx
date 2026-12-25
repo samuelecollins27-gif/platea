@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
 import { matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import { todayISO } from '../lib/format'
-import { plain, km, showsByDay, type NowFilm, type Point } from '../lib/nowShowing'
+import { plain, km, showsByDay, type NowFilm } from '../lib/nowShowing'
 import { versionLabel } from '../lib/programmeText'
 import type { Show, Showtimes } from '../lib/showtimes'
+import { usePosition } from '../lib/position'
+import { NearButton } from './NearButton'
 import { dayLabel } from './Programme'
 
 interface Props {
@@ -18,8 +20,6 @@ interface Props {
   onOpenTheater: (id: string) => void
 }
 
-/** where the phone is, once asked: kept until the app closes, never saved or sent */
-let here: Point | null = null
 const FIRST = 8
 
 /** Which cinemas have a film and when: a day at a time, the nearest cinema first. */
@@ -33,19 +33,7 @@ export function WhereOn({ film, showtimes, theaters, home, onOpenTheater }: Prop
   const day = byDay.has(picked) ? picked : days[0]
   const [query, setQuery] = useKept('where', () => '')
   const [all, setAll] = useKept('whereAll', () => false)
-  const [from, setFrom] = useState(here)
-  const [locating, setLocating] = useState<'' | 'asking' | 'failed'>('')
-
-  function locate() {
-    if (from) { here = null; setFrom(null); return }
-    if (!navigator.geolocation) { setLocating('failed'); return }
-    setLocating('asking')
-    navigator.geolocation.getCurrentPosition(
-      (p) => { here = { lat: p.coords.latitude, lon: p.coords.longitude }; setFrom(here); setLocating('') },
-      () => setLocating('failed'),
-      { timeout: 10000, maximumAge: 300000 },
-    )
-  }
+  const { from, status } = usePosition()
 
   if (!days.length) return <p className="sub">{t.where.over}</p>
 
@@ -72,9 +60,9 @@ export function WhereOn({ film, showtimes, theaters, home, onOpenTheater }: Prop
       </div>
       <div className="where-find">
         <input className="fld search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.where.filter} aria-label={t.where.filter} />
-        <button type="button" className={`chip-btn${from ? ' on' : ''}`} aria-pressed={!!from} onClick={locate}>{locating === 'asking' ? t.where.locating : t.where.nearMe}</button>
+        <NearButton />
       </div>
-      <p className="sub small where-note" aria-live="polite">{locating === 'failed' ? t.where.noPosition : `${t.where.count(found.length)}, ${from ? t.where.fromYou : t.where.from(home.name)}`}</p>
+      <p className="sub small where-note" aria-live="polite">{status === 'failed' ? t.where.noPosition : `${t.where.count(found.length)}, ${from ? t.where.fromYou : t.where.from(home.name)}`}</p>
       <div key={day} className="where-list fade-in">
         {list.map(({ th, shows, far }) => (
           <button key={th.id} type="button" className="where-row" onClick={() => onOpenTheater(th.id)}>

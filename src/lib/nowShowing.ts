@@ -1,3 +1,4 @@
+import type { Theater } from '../types'
 import { niceTitle, type ProgrammeFilm, type Show, type Showtimes } from './showtimes'
 import { titleKey } from './titleKey'
 
@@ -96,4 +97,18 @@ export function km(a: Point, b: Point): number {
   const rad = Math.PI / 180
   const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2
   return 12742 * Math.asin(Math.sqrt(h))
+}
+
+/** what counts as near: a short drive */
+const NEAR = 30
+export interface NearFilm { film: NowFilm; nearest?: { theater: Theater; far: number } }
+
+/** The films in the order they are easiest to see from a place: first those in most cinemas nearby, then the nearest. */
+export function nearestFilms(films: NowFilm[], theaters: Theater[], from: Point): NearFilm[] {
+  const far = new Map(theaters.map((theater) => [theater.id, { theater, far: km(from, theater) }]))
+  return films.map((film) => {
+    const at = [...new Set(film.at.map((x) => x.theaterId))].flatMap((id) => far.get(id) ?? []).sort((a, b) => a.far - b.far)
+    return { film, nearest: at[0], near: at.filter((x) => x.far <= NEAR).length }
+  }).sort((a, b) => b.near - a.near || (a.near ? places(b.film) - places(a.film) : (a.nearest?.far ?? Infinity) - (b.nearest?.far ?? Infinity)))
+    .map(({ film, nearest }) => ({ film, nearest }))
 }

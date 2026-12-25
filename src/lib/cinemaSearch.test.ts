@@ -21,3 +21,9 @@ describe('choosing a cinema', () => {
     expect(matches('forli', 'Forlì')).toBe(true)
   })
 })
+
+it('puts the nearest town first once it is known where you are, yours still on top', () => {
+  const at = (id: string, city: string, lat: number): Theater => ({ ...cinema(id, id, city), lat, lon: 10 })
+  const spread = [at('bs', 'Brescia', 45.5), at('to', 'Torino', 45), at('rm1', 'Roma', 42), at('rm2', 'Roma', 41.9)]
+  expect(ids(cinemaGroups(spread, [{ theaterId: 'to' }], '', { lat: 41.8, lon: 10 }))).toEqual([[null, 'to'], ['Roma', 'rm2', 'rm1'], ['Brescia', 'bs']])
+})
