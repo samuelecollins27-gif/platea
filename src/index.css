@@ -517,6 +517,10 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 #pile { scroll-margin-top: 72px; }
 
 /* ---------- polish (2026-12-18): toast, scroll, compact phone layout, touch feedback ---------- */
+/* with «Annulla» it stays longer, and the button is big enough for a thumb */
+.toast.undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 5px; animation-duration: 7000ms; }
+.toast.undo span { min-width: 0; overflow-wrap: anywhere; }
+.toast.undo button { flex: none; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--amber); font-size: 15px; font-weight: 700; }
 /* the toast stays in view while you scroll; tap to close. It floats over the page, which must not move when it comes and goes */
 .toast-spot { position: sticky; top: 8px; z-index: 15; height: 0; }
 .banner.full { margin-bottom: 14px; }

@@ -17,6 +17,13 @@ export function tagsOf(me: string, rows: Row[]): BellTag[] {
     .sort((a, b) => (b.film.updatedAt ?? 0) - (a.film.updatedAt ?? 0) || b.film.date.localeCompare(a.film.date))
 }
 
+/** A friend request waiting for an answer, as the bell remembers it. */
+export const requestKey = (friendId: string) => `req:${friendId}`
+
+/** What was already seen, without the tags or requests that are gone: if they come back, they ring again. */
+export const stillThere = (seen: string[], now: { tags?: string[]; requests?: string[] }) =>
+  seen.filter((k) => { const list = k.startsWith('req:') ? now.requests : now.tags; return !list || list.includes(k) })
+
 function readSeen(me: string | null): string[] {
   try {
     const s = JSON.parse(localStorage.getItem(BELL_KEY) ?? 'null') as { me: string; seen: string[] } | null
@@ -24,12 +31,14 @@ function readSeen(me: string | null): string[] {
   } catch { return [] }
 }
 
+const saveSeen = (me: string, seen: string[]) => { safeSet(BELL_KEY, JSON.stringify({ me, seen })) }
+
 /**
- * The bell: tags are read straight from the diaries friends already let you see, so nothing is ever
+ * The bell: friend requests, and tags. Tags are read straight from the diaries friends already let you see, so nothing is ever
  * written to yours. Looked at when the app opens or comes back to the front. What you have already
  * seen is remembered on this device.
  */
-export function useBell(userId: string | null) {
+export function useBell(userId: string | null, /** who asks to be your friend; null until known */ asking: string[] | null) {
   const [tags, setTags] = useState<BellTag[]>([])
   const [seen, setSeen] = useState<string[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -46,9 +55,9 @@ export function useBell(userId: string | null) {
     const found = tagsOf(userId, (data ?? []) as unknown as Row[])
     setTags(found)
     // a tag taken off is forgotten, so putting it back rings again
-    const kept = readSeen(userId).filter((k) => found.some((x) => x.key === k))
+    const kept = stillThere(readSeen(userId), { tags: found.map((x) => x.key) })
     setSeen(kept)
-    safeSet(BELL_KEY, JSON.stringify({ me: userId, seen: kept }))
+    saveSeen(userId, kept)
     setState('ready')
   }, [userId])
 
@@ -62,13 +71,25 @@ export function useBell(userId: string | null) {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [userId, refresh])
 
-  const isNew = (x: BellTag) => !seen.includes(x.key)
+  const requests = asking?.map(requestKey)
+  const sig = requests?.join()
+  useEffect(() => {
+    if (!userId || !requests) return
+    const before = readSeen(userId), kept = stillThere(before, { requests })
+    if (kept.length === before.length) return
+    setSeen(kept)
+    saveSeen(userId, kept)
+  }, [userId, sig]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const keys = [...(requests ?? []), ...tags.map((x) => x.key)]
+  const isNew = (key: string) => !seen.includes(key)
   const markSeen = () => {
-    if (!userId || !tags.some(isNew)) return
-    const all = tags.map((x) => x.key)
+    if (!userId || !keys.some(isNew)) return
+    // whatever hasn't loaded yet keeps its place
+    const all = [...new Set([...seen, ...keys])]
     setSeen(all)
-    safeSet(BELL_KEY, JSON.stringify({ me: userId, seen: all }))
+    saveSeen(userId, all)
   }
-  return { tags, state, refresh, isNew, markSeen, unseen: tags.filter(isNew).length }
+  return { tags, keys, state, refresh, isNew, markSeen, unseen: keys.filter(isNew).length }
 }
 export type Bell = ReturnType<typeof useBell>

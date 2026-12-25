@@ -95,6 +95,13 @@ export function useFriends(userId: string | null) {
     setError('')
     refresh()
   }, [userId, refresh])
+  // a request sent meanwhile shows when the app comes back to the front
+  useEffect(() => {
+    if (!userId) return
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [userId, refresh])
   useEffect(() => {
     if (userId && readyFor === userId) safeSet(FRIENDS_KEY, JSON.stringify({ me: userId, username, friends } satisfies Saved))
   }, [userId, readyFor, username, friends])
