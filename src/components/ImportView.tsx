@@ -16,13 +16,15 @@ interface ImportProps {
   /** every cinema, hidden ones included, so tags like "📽️ arcadia" still find theirs */
   allTheaters: Theater[]
   screenings: Screening[]
+  /** films taken out by hand, which the file must not bring back */
+  takenOut: Set<string>
   onImported: (s: Screening[]) => void
   onPatch: (id: string, patch: Partial<Screening>) => void
   onIgnore: (id: string) => void
 }
 
 /** Reading the Letterboxd export, and what came out of it. */
-export function ImportView({ synced, allTheaters, screenings, onImported, onPatch, onIgnore }: ImportProps) {
+export function ImportView({ synced, allTheaters, screenings, takenOut, onImported, onPatch, onIgnore }: ImportProps) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
@@ -39,7 +41,7 @@ export function ImportView({ synced, allTheaters, screenings, onImported, onPatc
     setBusy(true); setError('')
     try {
       const { csv, name, full } = await readDiaryFile(file)
-      const r = await adoptTranslated(importDiary(csv, name, allTheaters, screenings, undefined, full), screenings, sameOnTmdb)
+      const r = await adoptTranslated(importDiary(csv, name, allTheaters, screenings, undefined, full, takenOut), screenings, sameOnTmdb)
       onImported(r.kept)
       for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
       for (const u of r.updates) onPatch(u.id, u.patch)
@@ -78,12 +80,13 @@ export function ImportView({ synced, allTheaters, screenings, onImported, onPatc
           {report.changed > 0 && <div className="amber">{t.import.updated(report.changed)}</div>}
           {report.updates.some((u) => u.patch.theaterId) && <div className="amber">{t.import.moved(report.updates.filter((u) => u.patch.theaterId).length)}</div>}
           {report.stale.length > 0 && <div className="hi">{t.import.stale(report.stale.length)}</div>}
+          {report.removed.length > 0 && <div>{t.import.takenOut(report.removed.length)} <button type="button" className="link inline" onClick={() => { onImported(report.removed); setReport({ ...report, removed: [], kept: report.kept + report.removed.length }) }}>{t.import.takeBack}</button></div>}
           {report.atFestival > 0 && <div className="amber">{t.import.atFestival(report.atFestival)}</div>}
           {report.offFestival > 0 && <div>{t.import.offFestival(report.offFestival)}</div>}
           {report.notLogged > 0 && <div>{t.import.notLogged(report.notLogged)}</div>}
           {report.unknownCinemas.length > 0 && <div className="hi">{t.import.unknownCinemas(report.unknownCinemas.join(', '))}</div>}
           <div>{t.import.skipped(report.notCinema, report.duplicates)}</div>
-          {report.kept === 0 && report.duplicates === 0 && report.topTags.length > 0 && (
+          {report.kept === 0 && report.duplicates === 0 && report.removed.length === 0 && report.topTags.length > 0 && (
             <div className="hi">{t.import.noTag(report.topTags.join(', '))}</div>
           )}
         </div>
