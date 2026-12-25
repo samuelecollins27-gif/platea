@@ -94,7 +94,7 @@ export function Programme({ films, url, isSeen, onSeen, onOpenFilm, onOpenLog }:
   )
 }
 
-function dayLabel(d: string, today: string, t: ReturnType<typeof useI18n>['t']): string {
+export function dayLabel(d: string, today: string, t: ReturnType<typeof useI18n>['t']): string {
   const date = new Date(`${d}T12:00:00`)
   const diff = Math.round((date.getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000)
   if (diff === 0) return t.prog.today

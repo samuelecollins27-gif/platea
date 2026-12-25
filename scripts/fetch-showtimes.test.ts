@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS script without types
-import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo } from './fetch-showtimes.mjs'
+import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo, parseComingSoonTickets, tidy } from './fetch-showtimes.mjs'
 
 describe('programme scraper', () => {
   it('cleans titles and splits the version', () => {
@@ -63,6 +63,43 @@ describe('listing sites (Sereno, Santa Giulia)', () => {
 <span> <i class="fx"></i> Sala 1 | Posti 219 | V.O. </span> <span><i class="fx clock"></i> 21.35 / 6,00€</span>
 <span> <i class="fx"></i> Sala 2 </span> <span><i class="fx clock"></i> 18.00 / 6,00€</span></div>`
     expect(parseComingSoon(html, now)).toEqual([{ title: 'Dio Ride', poster: 'https://mr.comingsoon.it/imgdb/locandine/235x336/69130.jpg', genre: 'Drammatico, Storico', runtime: 114, shows: [{ d: '2026-12-18', t: '18:00' }, { d: '2026-12-18', t: '21:35', v: 'V.O.' }] }])
+  })
+})
+
+describe('the main cinemas of the provinces', () => {
+  const now = new Date('2026-12-30T13:00:00Z')
+  it('reads every time of a hall on ComingSoon, the original title and the ticket page', () => {
+    const html = `<div class="header-scheda"><a class="tit_olo h1">Hexe</a> <div class='sottotitolo h3'>( Hexed )</div>
+<span> <i class="fx"></i> Nettuno </span> <span><i class="fx clock"></i> 11.15 / 7,00€ - 15.40 / 7,00€ - 19.30</span>
+<span> <i class="fx"></i> Sala 2 | (3D) </span> <span><i class="fx clock"></i> 12.10 / 10,50€</span><a href="/cinema/verona/x/1/ticket/?idf=7">Acquista</a></div>`
+    expect(parseComingSoon(html, now)).toEqual([expect.objectContaining({ title: 'Hexe', original: 'Hexed', tickets: '/cinema/verona/x/1/ticket/?idf=7',
+      shows: [{ d: '2026-12-30', t: '11:15' }, { d: '2026-12-30', t: '12:10', v: '3D' }, { d: '2026-12-30', t: '15:40' }, { d: '2026-12-30', t: '19:30' }] })])
+  })
+  it('reads the days of a ticket page, across new year and by version', () => {
+    const day = (dd: string, mm: string, t: string) => `<p class="calendar-icon tac"><span class="day">${dd}</span> <span class="month">${mm}</span></p><button class="btn-fab c" title="Sala 1" data-url="https://x/12:34">${t}</button>`
+    const html = `<div id="salaFilmList"><p class="h1">DUNE</p>${day('31', 'DIC', '17:20')}${day('2', 'GEN', '9:05')}<p class="h1">V.O. SOTT. ITA - DUNE</p>${day('31', 'DIC', '21:00')}</div>`
+    expect(parseComingSoonTickets(html, now)).toEqual([{ d: '2026-12-31', t: '17:20' }, { d: '2027-01-02', t: '09:05' }, { d: '2026-12-31', t: '21:00', v: 'O.V. sub ita' }])
+  })
+  it('takes the chains\' labels out of Webtic titles', () => {
+    expect(webticVersion('(Sala XL) Avengers: Doomsday Infinity Vision', ['XL'])).toEqual({ title: 'Avengers: Doomsday', version: 'Sala XL Infinity Vision' })
+    expect(webticVersion('(Lingua Originale) Dune - Parte III', ['EN', 'SUB-IT', 'O.V.'])).toEqual({ title: 'Dune - Parte III', version: 'O.V. sub ita' })
+    expect(webticVersion('Avengers: Doomsday 3d (It)')).toEqual({ title: 'Avengers: Doomsday', version: '3D' })
+    expect(webticVersion('Wie Verhext (DE)', ['O.V.', 'SUB-IT'])).toEqual({ title: 'Wie Verhext', version: 'in tedesco' })
+    expect(webticVersion('Premiere - Rocky Sono Io')).toEqual({ title: 'Rocky Sono Io', version: 'Anteprima' })
+    expect(webticVersion('Angry Birds 3 - Terremoto In Famiglia').version).toBeUndefined()
+  })
+  it('leaves out plays and concerts, keeps the opera shown on screen', () => {
+    const event = (Title: string, Type: string, Category = '') => ({ Title, Type, Category, Days: [{ Performances: [{ StartTime: '2026-12-31T20:00:00' }] }] })
+    const films = parseWebtic({ DS: { Scheduling: { Events: [event('Salute!', 'CINEMA'), event('Din Don Down', 'TEATRO PROSA'), event('Marco Masini', 'CONCERTI MUSICA LEGGERA'), event('Tosca', 'PROIEZIONI IN LOCALI CINEMA DIVERSE DA SPETTACOLO'), event('Otello', 'TEATRO LIRICO', 'OPERA, LIVE')] } } })
+    expect(films.map((f: { title: string }) => f.title)).toEqual(['Otello', 'Salute!', 'Tosca'])
+  })
+  it('keeps the whole title when it has a colon', () => {
+    const html = '<div class="filmContainer x"><div class="titolo">JUMANJI: OPEN WORLD</div><div class="regia"><strong>Regia:</strong> Jake Kasdan</div><li class="hours">Ven 25/12 <span class="orario">18:00</span></li>'
+    expect(parseProgramme(html, now)[0]).toMatchObject({ title: 'JUMANJI: OPEN WORLD', director: 'Jake Kasdan' })
+  })
+  it('drops past days and shows listed twice', () => {
+    expect(tidy([{ title: 'A', shows: [{ d: '2026-12-31', t: '18:00' }, { d: '2026-12-29', t: '18:00' }, { d: '2026-12-31', t: '18:00' }] }, { title: 'B', shows: [{ d: '2026-12-29', t: '18:00' }] }], '2026-12-30'))
+      .toEqual([{ title: 'A', shows: [{ d: '2026-12-31', t: '18:00' }] }])
   })
 })
 
