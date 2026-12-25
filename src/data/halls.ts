@@ -32,6 +32,7 @@ const BOOKING: Record<string, string> = {
   'it-rovigo': '146 121 121 245 245 121 121 146',
   'it-udine': '132 167 137 132 132 108 101 173 418 173 148',
   'it-gorizia': '144 144 144 144 144 136 371',
+  'it-piacenza': '150 167 276 163 314 165 284 124 134 150',
   'it-reggio-emilia': '165 127 109 204 204 109 127 165 145 145 295',
   'it-modena': '378 129 205 205 129 378 129 205 205 129',
   'it-ferrara': '203 94 86 86 94 94 199 303 303 195',
@@ -94,11 +95,10 @@ const LISTINGS: Record<string, string> = {
   'it-brindisi': '135 120 140 140 270 336 145 - - -',
   'it-cosenza': '180 180 180 - 70',
   'lo-anteo-spaziocinema-cremonapo-cremona': '284 258 196 258 160 258 - - - -',
-  'it-piacenza': '- 167 - 174 - 174 - - - 151',
 }
 
 const OTHERS: Record<string, Info> = {
-  // Brescia: the plans in seatmaps.json
+  // Brescia: the plans in seatmaps/
   moretto: named({ Astra: 91, Centrale: 26, Adria: 26, Super: 72 }),
   oz: numbered('219 257 259 125 362 125 139 285 139 219'),
   sociale: total(1, 210),
@@ -113,6 +113,7 @@ const OTHERS: Record<string, Info> = {
   'it-siena': total(1, 200),
   'it-isernia': total(1, 318),
   'it-imperia': named({ Ariston: 1937, Ritz: 396, 'Roof 1': 352, 'Roof 2': 129, 'Roof 3': 130, 'Roof 4': 34 }),
+  'it-enna': numbered('436 130'),
   'it-pistoia': named({ Sole: 254, Luna: 120, Saturno: 119, Plutone: 97 }),
   'it-pisa': named({ Venezia: 278, Amalfi: 143, Pisa: 303, Genova: 146, Kinzica: 40 }),
   'it-agrigento': named({ Blu: 202, Rossa: 101 }),
