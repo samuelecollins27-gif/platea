@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # one after the other: a change published during a scheduled reading must not cancel it
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -28,9 +29,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Fetch this week's programme
-        run: node scripts/fetch-showtimes.mjs
-        continue-on-error: true
+      - name: Read the cinemas' programme (only twice a day)
+        if: github.event_name == 'schedule'
+        run: node scripts/fetch-showtimes.mjs || node scripts/fetch-showtimes.mjs --keep
+      # if it can't be had, the deploy stops and the site online stays as it is
+      - name: Keep the programme already online
+        if: github.event_name != 'schedule'
+        run: node scripts/fetch-showtimes.mjs --keep
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
