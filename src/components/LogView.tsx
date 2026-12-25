@@ -8,9 +8,8 @@ import { PROJECTION_ORDER, formatParts, isPremiere, isReRelease, isYearOnly, loo
 import { fmtDate, useI18n } from '../i18n'
 import { FestivalOptions } from './FestivalOptions'
 import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
-import { Poster } from './Poster'
+import { Stub } from './Stub'
 import { usePoster } from '../lib/posters'
-import { SCREEN_PHOTO } from '../lib/backdrops'
 import { SeatMap } from './SeatMap'
 import { Fold } from './Fold'
 import { FilmSearch } from './FilmSearch'
@@ -125,9 +124,8 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   }, [d, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<{ at: 'film' | 'date'; text: string } | null>(null)
   const whenSheet = useRef<HTMLDialogElement>(null)
-  const withSheet = useRef<HTMLDialogElement>(null)
   const moreSheet = useRef<HTMLDialogElement>(null)
-  /** the title is being written: the poster gives way to the search field */
+  /** the title is being written: no stars and no poster until it is settled */
   const [searching, setSearching] = useState(false)
   // "Ricordo solo l'anno": the date is then just "2009", or '' until a year is chosen
   const [yearOnly, setYearOnly] = useState(d.date === '' || isYearOnly(d.date))
@@ -234,92 +232,101 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const asking = searching || !d.title.trim()
   // looked up only once the title is settled, not at every letter
   const cover = usePoster(d.title.trim(), Number(d.year) || undefined, stubPoster, !asking)
-  const when = d.date === today ? t.log.today : d.date === yesterday ? t.log.yesterday : d.date ? fmtDate(d.date, t) : t.log.pickYearShort
+  const day = otherDay || yearOnly
+  /** Today or yesterday, straight from the form. */
+  const pickDay = (date: string) => { setError(null); setYearOnly(false); set('date', date) }
 
   return (
     <form className={`log-form${existing ? ' editing' : ''}`} aria-label={existing ? t.log.titleEdit : t.tabs.log} onSubmit={submit}>
-      {/* an empty cinema until the film is chosen, then the poster's own colours */}
-      <div className="log-bg" aria-hidden="true">
-        {asking || !cover ? <div className="log-room" style={{ backgroundImage: `url(${SCREEN_PHOTO.src})` }} /> : <img key={cover} src={cover} alt="" referrerPolicy="no-referrer" />}
-      </div>
-
-      {existing && (
+      {existing ? (
         <div className="log-head">
           {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
           {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
         </div>
-      )}
+      ) : <h1>{t.log.titleNew}</h1>}
 
-      {asking ? (
-        <div className="log-stage asking">
-          <h1>{error?.at === 'film' ? <span role="alert">{error.text}</span> : t.log.titleNew}</h1>
-          <div
-            className="log-search"
-            onFocus={() => setSearching(true)}
-            // leaving the field, or Enter, settles the title as written
-            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSearching(false) }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); if (d.title.trim()) setSearching(false) } }}
-          >
-            <FilmSearch
-              value={d.title}
-              label={t.log.film}
-              autoFocus={searching}
-              placeholder={t.log.filmPlaceholder}
-              // another title: the year that came with the chosen film goes too; none at all, and the stars go
-              onChange={(v) => { setError(null); setD({ ...d, title: v, ...(!existing && !v.trim() ? { rating: 0 } : {}), year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
-              onPick={(f) => { setSearching(false); setError(null); setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null, rating: 0 } : {}) }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="log-stage">
-          <button type="button" className="log-film" aria-label={t.log.changeFilm(d.title.trim())} onClick={() => setSearching(true)}>
-            <Poster title={d.title.trim()} year={Number(d.year) || undefined} src={cover || undefined} className="log-poster" lookup={false} eager />
-            <span className="log-title">{d.title.trim()}</span>
-            {d.year && <span className="log-year">{d.year}</span>}
-          </button>
-        </div>
-      )}
+      <div
+        className={`log-search${error?.at === 'film' ? ' missing' : ''}`}
+        onFocus={() => setSearching(true)}
+        // leaving the field, or Enter, settles the title as written
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSearching(false) }}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); if (d.title.trim()) (e.target as HTMLElement).blur() } }}
+      >
+        <FilmSearch
+          value={d.title}
+          label={t.log.film}
+          placeholder={error?.at === 'film' ? error.text : t.log.filmPlaceholder}
+          // another title: the year that came with the chosen film goes too; none at all, and the stars go
+          onChange={(v) => { setError(null); setD({ ...d, title: v, ...(!existing && !v.trim() ? { rating: 0 } : {}), year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
+          onPick={(f) => {
+            // folds the keyboard, so the ticket shows
+            ;(document.activeElement as HTMLElement | null)?.blur()
+            setSearching(false); setError(null)
+            setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null, rating: 0 } : {}) })
+            setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released })
+          }}
+        />
+        {error?.at === 'film' && <span className="log-alert" role="alert">{error.text}</span>}
+      </div>
 
-      {/* only once there is a film to rate */}
-      {!asking && (
-        <div className="log-rate" role="group" aria-label={t.log.rating}>
-          <div className="stars">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button type="button" key={n} aria-label={t.log.starAria(n)} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
-            ))}
-          </div>
-          {/* its line is always there, so nothing moves when it appears */}
-          <p className={d.rating && Number.isInteger(d.rating) ? 'on' : undefined}>{t.log.ratingHint}</p>
-        </div>
-      )}
-
-      <div className="log-tiles">
-        <label className="log-tile pick">
+      <div className="log-rows">
+        <label className="log-row pick">
           <small>{t.log.cinema}</small>
           <b>{theater?.name ?? (d.festival ? t.festival.noCinema : t.log.notPlaced)}</b>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4" /></svg>
           <select aria-label={t.log.cinema} value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '', seat: '' })}>
             {(existing || d.festival) && <option value="">{d.festival ? t.festival.noCinema : t.log.notPlaced}</option>}
             <CinemaOptions theaters={sorted} />
           </select>
         </label>
-        <button type="button" className="log-tile" aria-haspopup="dialog" onClick={() => openSheet(whenSheet)}>
-          <small>{t.log.when}</small>
-          <b className={d.date ? undefined : 'todo'}>{when}</b>
-        </button>
-        {company.length > 0 && (
-          <button type="button" className="log-tile" aria-haspopup="dialog" onClick={() => openSheet(withSheet)}>
-            <small>{t.log.withShort}</small>
-            <b className={d.with.length ? undefined : 'hint'}>{d.with.map((c) => `@${c.name}`).join(', ') || t.log.add}</b>
-          </button>
+
+        <div className="log-row" role="group" aria-label={t.log.date}>
+          <small>{t.log.date}</small>
+          <div className="log-picks">
+            <button type="button" className={`pill${d.date === today ? ' on' : ''}`} aria-pressed={d.date === today} onClick={() => pickDay(today)}>{t.log.today}</button>
+            <button type="button" className={`pill${d.date === yesterday ? ' on' : ''}`} aria-pressed={d.date === yesterday} onClick={() => pickDay(yesterday)}>{t.log.yesterday}</button>
+            <button type="button" className={`pill${day && d.date ? ' on' : ''}`} aria-haspopup="dialog" onClick={() => openSheet(whenSheet)}>{day ? (d.date ? fmtDate(d.date, t) : t.log.pickYearShort) : t.log.otherDay}</button>
+          </div>
+        </div>
+
+        {/* only once there is a film to rate */}
+        {!asking && (
+          <div className="log-row log-rate" role="group" aria-label={t.log.rating}>
+            <small>{t.log.rating}</small>
+            <div className="stars">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button type="button" key={n} aria-label={t.log.starAria(n)} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
+              ))}
+            </div>
+            <p className={d.rating && Number.isInteger(d.rating) ? 'on' : undefined}>{t.log.ratingHint}</p>
+          </div>
         )}
-        <button type="button" className={`log-tile${company.length ? '' : ' wide'}`} aria-haspopup="dialog" onClick={() => openSheet(moreSheet)}>
-          <small>{t.log.more}</small>
+
+        {company.length > 0 && (
+          <div className="log-row" role="group" aria-label={t.log.with}>
+            <small>{t.log.withShort}</small>
+            <div className="log-picks">
+              {company.map((c) => {
+                const on = d.with.some((x) => x.id === c.id)
+                return <button type="button" key={c.id} className={`pill${on ? ' on' : ''}`} aria-pressed={on} onClick={() => set('with', toggleCompanion(d.with, c))}>@{c.name}</button>
+              })}
+            </div>
+          </div>
+        )}
+
+        <button type="button" className="log-row pick" aria-haspopup="dialog" onClick={() => openSheet(moreSheet)}>
+          <small>{t.log.moreShort}</small>
           <b className={extras.length ? undefined : 'hint'}>{extras.join(', ') || t.log.moreHint}</b>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
         </button>
       </div>
 
-      <button type="submit" className={`btn big save-bar${d.title.trim() ? '' : ' wait'}`}>{existing ? t.log.saveEdit : t.log.save}</button>
+      {/* the ticket as it will be kept; saving tears it from here */}
+      <div className="log-stage">
+        <Stub screening={{ ...d, title: d.title.trim(), reRelease, rewatch, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: asking ? stubPoster : cover || undefined }} theaterName={theater?.name} lookup={false} eager />
+      </div>
+
+      <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
 
       <Sheet ref={whenSheet} title={t.log.whenSeen} done={t.log.done}>
           {error?.at === 'date' && <p className="log-error" role="alert">{error.text}</p>}
@@ -328,24 +335,8 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
               <option value="" disabled>{t.log.pickYear}</option>
               {Array.from({ length: thisYear - 1929 }, (_, i) => String(thisYear - i)).map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
-          ) : <div className="pills tight date-row">
-            <button type="button" className={`pill${d.date === today ? ' on' : ''}`} aria-pressed={d.date === today} onClick={() => { set('date', today); whenSheet.current?.close() }}>{t.log.today}</button>
-            <button type="button" className={`pill${d.date === yesterday ? ' on' : ''}`} aria-pressed={d.date === yesterday} onClick={() => { set('date', yesterday); whenSheet.current?.close() }}>{t.log.yesterday}</button>
-            <span className={`date-fld pill-date${otherDay ? ' on' : ''}`}>
-              <span className="fld date-show" aria-hidden="true">{otherDay ? fmtDate(d.date, t) : t.log.otherDay}</span>
-              <input className="fld when-fld" type="date" aria-label={t.log.date} value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* not supported */ } }} />
-            </span>
-          </div>}
+          ) : <input className="fld when-fld" type="date" aria-label={t.log.date} value={d.date} onChange={(e) => e.target.value && set('date', e.target.value)} />}
           <button type="button" className="link" onClick={toggleYearOnly}>{yearOnly ? t.log.knowDay : t.log.onlyYear}</button>
-      </Sheet>
-
-      <Sheet ref={withSheet} title={t.log.with} done={t.log.done}>
-          <div className="pills">
-            {company.map((c) => {
-              const on = d.with.some((x) => x.id === c.id)
-              return <button type="button" key={c.id} className={`pill${on ? ' on' : ''}`} aria-pressed={on} onClick={() => set('with', toggleCompanion(d.with, c))}>@{c.name}</button>
-            })}
-          </div>
       </Sheet>
 
       <Sheet ref={moreSheet} title={t.log.more} done={t.log.done}>
