@@ -236,3 +236,11 @@ describe('a cinema taken off by hand', () => {
     expect(importDiary(csv('📽️ moretto'), 'diary.csv', ALL_THEATERS, [film]).placements[0].theaterId).toBe('moretto')
   })
 })
+
+it('leaves out the films taken out by hand, and says which', () => {
+  const csv = `Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2026-01-02,Dune,2021,https://boxd.it/x,4,No,"📽️ oz",2026-01-01\n2026-01-03,Anora,2024,https://boxd.it/y,4,No,"📽️ oz",2026-01-02\n`
+  const r = importDiary(csv, 'diary.csv', ALL_THEATERS, [], undefined, true, new Set(['https://boxd.it/x']))
+  expect(r.kept.map((s) => s.title)).toEqual(['Anora'])
+  expect(r.removed.map((s) => s.title)).toEqual(['Dune'])
+  expect(r.autoPlaced).toBe(1)
+})

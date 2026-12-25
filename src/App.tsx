@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useStore, emptyData, stable } from './lib/store'
+import { useStore, emptyData, removedKeys, stable } from './lib/store'
 import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
 import { HomePanel } from './components/HomePanel'
@@ -102,16 +102,35 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [mapBig])
+  /** films just taken out, and the message that offers to put them back while it is on screen */
+  const [undo, setUndo] = useState<{ toast: string; films: Screening[] } | null>(null)
+  const undoing = toast && undo?.toast === toast ? undo : null
   // a toast fades by itself after a few seconds; a tap closes it sooner
   useEffect(() => {
     if (!toast) return
-    const id = setTimeout(() => setToast(''), 3500)
+    const id = setTimeout(() => setToast(''), undoing ? 7000 : 3500)
     return () => clearTimeout(id)
-  }, [toast])
+  }, [toast, undoing])
+  /** takes a film out of the diary; returns the message to show, which carries «Annulla» */
+  const takeOut = (id: string) => {
+    const film = data.screenings.find((s) => s.id === id)
+    if (!film) return ''
+    dispatch({ type: 'deleteScreening', id, byHand: true })
+    // several in a row are put back together
+    const films = [...(undoing?.films ?? []), film]
+    const message = t.toast.removed(films.map((s) => s.title))
+    setUndo({ toast: message, films })
+    return message
+  }
+  const putBack = () => {
+    if (undoing) dispatch({ type: 'restoreScreenings', screenings: undoing.films })
+    setUndo(null)
+    setToast('')
+  }
   const showtimes = useShowtimes()
   const sync = useSync(data, dispatch)
   const friends = useFriends(sync.userId)
-  const bell = useBell(sync.userId)
+  const bell = useBell(sync.userId, friends.ready ? friends.friends.filter((f) => f.incoming && !f.accepted).map((f) => f.id) : null)
   const [noAccount, setNoAccount] = useState(() => skipHolds(data.screenings.length))
   // shown on the welcome screen after signing out
   const [goodbye, setGoodbye] = useState('')
@@ -141,7 +160,7 @@ export default function App() {
   // they go with the account, whose friends they are
   useEffect(() => () => diaries.current.clear(), [sync.userId])
   // when you open the Friends tab, pick up new requests
-  useEffect(() => { if (view.name === 'friends') friends.refresh(); if (view.name === 'bell') bell.refresh() }, [view.name]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view.name === 'friends' || view.name === 'bell') friends.refresh(); if (view.name === 'bell') bell.refresh() }, [view.name]) // eslint-disable-line react-hooks/exhaustive-deps
   // films waiting for a cinema whose tag now matches one (e.g. a cinema added later)
   useEffect(() => {
     for (const p of placeFromTags(data.screenings, data.theaters)) dispatch({ type: 'updateScreening', id: p.id, patch: { theaterId: p.theaterId } })
@@ -428,8 +447,7 @@ export default function App() {
           }}
           onDelete={() => {
             if (!confirm(t.toast.deleteConfirm(s.title))) return
-            leaveEdit(home)
-            dispatch({ type: 'deleteScreening', id: s.id })
+            leaveEdit(home, takeOut(s.id))
           }}
         />
       ) : null
@@ -517,7 +535,8 @@ export default function App() {
       screen = (
         <BellView
           bell={bell}
-          friends={friends.friends}
+          friends={friends}
+          onSay={setToast}
           theaters={data.theaters}
           onBack={() => (entry()?.prev ? stepBack() : go({ name: 'map' }))}
           onOpen={(x) => {
@@ -577,6 +596,7 @@ export default function App() {
               synced={!!sync.userId}
               allTheaters={data.theaters}
               screenings={data.screenings}
+              takenOut={removedKeys(data)}
               onImported={(s) => s.length && dispatch({ type: 'addScreenings', screenings: s })}
               onPatch={(id, patch) => dispatch({ type: 'updateScreening', id, patch })}
               onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
@@ -594,7 +614,7 @@ export default function App() {
                 for (const id of ids) dispatch({ type: 'updateScreening', id, patch: placePatch(theaterId) })
                 setToast(t.toast.placedMany(ids.length, theaterName(theaterId)))
               }}
-              onIgnore={(id) => dispatch({ type: 'deleteScreening', id })}
+              onIgnore={(id) => setToast(takeOut(id))}
               onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'data', focus: 'pile' } })}
             />
           }
@@ -678,7 +698,9 @@ export default function App() {
         </section>
         <main className="panel">
           {!saved && <div className="banner error full" role="alert">{t.storageFull}</div>}
-          {toast && <div className="toast-spot"><button key={toast} type="button" className="toast" role="status" onClick={() => setToast('')}>{toast}</button></div>}
+          {toast && <div className="toast-spot">{undoing
+            ? <div key={toast} className="toast undo" role="status"><span>{toast}</span><button type="button" onClick={putBack}>{t.toast.undo}</button></div>
+            : <button key={toast} type="button" className="toast" role="status" onClick={() => setToast('')}>{toast}</button>}</div>}
           <div key={viewKey} className={view === swipedTo ? 'still' : 'screen-enter'}>{screen}</div>
         </main>
       </div>

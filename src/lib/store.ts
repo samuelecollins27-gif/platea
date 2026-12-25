@@ -2,13 +2,16 @@ import { useEffect, useReducer, useState } from 'react'
 import type { AppData, Screening, Theater } from '../types'
 import { ALL_THEATERS } from '../data/theaters'
 import { BROKEN_KEY, DATA_KEY as KEY, archiveNotes, safeSet } from './storage'
-import { titleKey } from './titleKey'
+import { screeningKey, titleKey } from './titleKey'
 import { isYearOnly } from './format'
 
 export type Action =
   | { type: 'addScreenings'; screenings: Screening[] }
   | { type: 'updateScreening'; id: string; patch: Partial<Screening> }
-  | { type: 'deleteScreening'; id: string }
+  /** byHand: the person took it out (not an import that no longer has it) */
+  | { type: 'deleteScreening'; id: string; byHand?: boolean }
+  /** films just deleted, put back as they were */
+  | { type: 'restoreScreenings'; screenings: Screening[] }
   | { type: 'addTheater'; theater: Theater }
   | { type: 'updateTheater'; id: string; patch: Partial<Theater> }
   | { type: 'replaceAll'; data: AppData }
@@ -80,15 +83,36 @@ export function load(): AppData {
   }
 }
 
+type Removed = NonNullable<AppData['removed']>
+
+/** Letterboxd films taken out by hand and not wanted back: an import leaves them out. */
+export const removedKeys = (d: Pick<AppData, 'removed'>) => new Set(Object.entries(d.removed ?? {}).filter(([, r]) => !r.back).map(([k]) => k))
+
+/** The list of films taken out, without those that are in the diary again. */
+function wantedBack(removed: Removed | undefined, keys: string[], now: number): { removed?: Removed } {
+  const back = keys.filter((k) => removed?.[k] && !removed[k].back)
+  return back.length ? { removed: { ...removed, ...Object.fromEntries(back.map((k) => [k, { at: Math.max(now, removed![k].at + 1), back: true }])) } } : {}
+}
+
 export function reducer(state: AppData, a: Action): AppData {
   const now = Date.now()
   switch (a.type) {
     case 'addScreenings':
-      return { ...state, screenings: [...state.screenings, ...a.screenings.map((s) => ({ ...s, updatedAt: now }))] }
+      return { ...state, ...wantedBack(state.removed, a.screenings.map(screeningKey), now), screenings: [...state.screenings, ...a.screenings.map((s) => ({ ...s, updatedAt: now }))] }
     case 'updateScreening':
       return { ...state, screenings: state.screenings.map((s) => (s.id === a.id ? { ...s, ...a.patch, updatedAt: now } : s)) }
-    case 'deleteScreening':
-      return { ...state, screenings: state.screenings.filter((s) => s.id !== a.id), deleted: { ...state.deleted, [a.id]: now } }
+    case 'deleteScreening': {
+      const s = state.screenings.find((x) => x.id === a.id)
+      const removed = a.byHand && s && (s.letterboxdUri || s.source === 'letterboxd') ? { removed: { ...state.removed, [screeningKey(s)]: { at: now } } } : {}
+      return { ...state, ...removed, screenings: state.screenings.filter((x) => x.id !== a.id), deleted: { ...state.deleted, [a.id]: now } }
+    }
+    case 'restoreScreenings': {
+      const here = new Set(state.screenings.map((s) => s.id))
+      const films = a.screenings.filter((s) => !here.has(s.id))
+      // newer than its deletion, which other devices may already have
+      const back = films.map((s) => ({ ...s, updatedAt: Math.max(now, (state.deleted?.[s.id] ?? 0) + 1) }))
+      return { ...state, ...wantedBack(state.removed, films.map(screeningKey), now), screenings: [...state.screenings, ...back] }
+    }
     case 'addTheater':
       return { ...state, theaters: [...state.theaters, { ...a.theater, updatedAt: now }] }
     case 'updateTheater':
@@ -101,7 +125,10 @@ export function reducer(state: AppData, a: Action): AppData {
       // the same for cinemas with a photo, a seat plan or a moved pin: the account must not give them back
       const touched = new Set([...state.theaters, ...a.data.theaters].filter((t) => t.updatedAt).map((t) => t.id))
       const theaters = a.data.theaters.map((t) => (touched.has(t.id) ? { ...t, updatedAt: now } : t))
-      return withDefaults({ ...a.data, theaters, screenings: a.data.screenings.map((s) => ({ ...s, updatedAt: now })), deleted })
+      const all = { ...state.removed, ...a.data.removed }
+      const kept = removedKeys(a.data)
+      const removed = { ...all, ...wantedBack(all, Object.keys(all).filter((k) => !kept.has(k)), now).removed }
+      return withDefaults({ ...a.data, ...(Object.keys(removed).length ? { removed } : {}), theaters, screenings: a.data.screenings.map((s) => ({ ...s, updatedAt: now })), deleted })
     }
     case 'synced':
       return withDefaults(a.data)
@@ -118,6 +145,8 @@ export function reducer(state: AppData, a: Action): AppData {
 export function mergeData(a: AppData, b: AppData, joining = false): AppData {
   const deleted: Record<string, number> = { ...a.deleted }
   for (const [id, at] of Object.entries(b.deleted ?? {})) deleted[id] = Math.max(at, deleted[id] ?? 0)
+  const removed: Removed = { ...a.removed }
+  for (const [k, r] of Object.entries(b.removed ?? {})) if (!removed[k] || r.at > removed[k].at) removed[k] = r
   const newest = <T extends { id: string; updatedAt?: number }>(xs: T[], ys: T[]) => {
     const m = new Map<string, T>()
     for (const x of [...xs, ...ys]) {
@@ -133,7 +162,7 @@ export function mergeData(a: AppData, b: AppData, joining = false): AppData {
     const [ofA, ofB] = [a, b].map((d) => new Map(d.theaters.map((t) => [t.id, t])))
     theaters = theaters.map((t) => [ofA.get(t.id), ofB.get(t.id)].reduce<Theater>((kept, o) => (o ? withOwnTouches(kept, o) : kept), t))
   }
-  return { version: 1, theaters: theaters.map(noNote), screenings: screenings.map(noNote), deleted }
+  return { version: 1, theaters: theaters.map(noNote), screenings: screenings.map(noNote), deleted, ...(Object.keys(removed).length ? { removed } : {}) }
 }
 
 /** A cinema with whatever the person added to it on another device: photo, seat plans, moved pin. */
@@ -202,7 +231,7 @@ function joinHandLogged(list: Screening[], deleted: Record<string, number>): Scr
 /** A diary as text that depends only on its content, not on the order of films or fields (the cloud reorders fields). */
 export function stable(d: AppData): string {
   const byId = <T extends { id: string }>(xs: T[]) => [...xs].sort((p, q) => p.id.localeCompare(q.id))
-  return JSON.stringify({ theaters: byId(d.theaters), screenings: byId(d.screenings), deleted: d.deleted ?? {} }, (_, v) =>
+  return JSON.stringify({ theaters: byId(d.theaters), screenings: byId(d.screenings), deleted: d.deleted ?? {}, removed: d.removed ?? {} }, (_, v) =>
     v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v)
 }
 

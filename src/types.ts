@@ -97,4 +97,6 @@ export interface AppData {
   screenings: Screening[]
   /** ids of deleted screenings → when they were deleted, so a deletion reaches other devices */
   deleted?: Record<string, number>
+  /** Letterboxd films taken out by hand (by screeningKey), so an import doesn't bring them back; `back` = wanted again since */
+  removed?: Record<string, { at: number; back?: boolean }>
 }
