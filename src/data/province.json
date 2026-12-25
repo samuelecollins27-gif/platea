@@ -23,8 +23,8 @@
   "city": "Novara",
   "area": "Novara",
   "address": "Via Costantino Perazzi 3/c",
-  "lat": 45.44467,
-  "lon": 8.61037
+  "lat": 45.44479,
+  "lon": 8.61051
  },
  {
   "id": "it-cuneo",
@@ -41,8 +41,8 @@
   "city": "Asti",
   "area": "Asti",
   "address": "Corso Alessandria 250",
-  "lat": 44.90656,
-  "lon": 8.22684
+  "lat": 44.90681,
+  "lon": 8.22675
  },
  {
   "id": "it-alessandria",
@@ -68,8 +68,8 @@
   "city": "Verbania",
   "area": "Verbania, Verbano-Cusio-Ossola",
   "address": "Via Alfonso Lamarmora 16",
-  "lat": 45.93432,
-  "lon": 8.57173
+  "lat": 45.93436,
+  "lon": 8.57172
  },
  {
   "id": "it-aosta",
@@ -104,8 +104,8 @@
   "city": "Savona",
   "area": "Savona",
   "address": "Via Giuseppe Brignoni 1",
-  "lat": 44.31065,
-  "lon": 8.47897
+  "lat": 44.31069,
+  "lon": 8.47869
  },
  {
   "id": "it-la-spezia",
@@ -131,8 +131,8 @@
   "city": "Trento",
   "area": "Trento",
   "address": "Viale San Francesco d'Assisi 6",
-  "lat": 46.06715,
-  "lon": 11.12582
+  "lat": 46.06671,
+  "lon": 11.12551
  },
  {
   "id": "it-verona",
@@ -149,8 +149,8 @@
   "city": "Torri di Quartesolo",
   "area": "Torri di Quartesolo, Vicenza",
   "address": "Via Brescia 13",
-  "lat": 45.5104,
-  "lon": 11.6228
+  "lat": 45.51062,
+  "lon": 11.62257
  },
  {
   "id": "it-belluno",
@@ -158,8 +158,8 @@
   "city": "Belluno",
   "area": "Belluno",
   "address": "Via Giuseppe Garibaldi 8",
-  "lat": 46.13937,
-  "lon": 12.21327
+  "lat": 46.13944,
+  "lon": 12.21307
  },
  {
   "id": "it-treviso",
@@ -257,8 +257,8 @@
   "city": "Modena",
   "area": "Modena",
   "address": "Via Sergio Ramelli 101",
-  "lat": 44.65871,
-  "lon": 10.92046
+  "lat": 44.65899,
+  "lon": 10.92053
  },
  {
   "id": "it-bologna",
@@ -293,8 +293,8 @@
   "city": "Forlì",
   "area": "Forlì, Forlì-Cesena",
   "address": "Viale dell'Appennino 313",
-  "lat": 44.20425,
-  "lon": 12.0285
+  "lat": 44.20423,
+  "lon": 12.02899
  },
  {
   "id": "it-rimini",
@@ -320,8 +320,8 @@
   "city": "Lucca",
   "area": "Lucca",
   "address": "Via Vittorio Emanuele II 17",
-  "lat": 43.84198,
-  "lon": 10.50014
+  "lat": 43.84195,
+  "lon": 10.50002
  },
  {
   "id": "it-pistoia",
@@ -410,8 +410,8 @@
   "city": "Terni",
   "area": "Terni",
   "address": "Viale Donato Bramante",
-  "lat": 42.57204,
-  "lon": 12.63685
+  "lat": 42.57094,
+  "lon": 12.63687
  },
  {
   "id": "it-pesaro",
@@ -419,8 +419,8 @@
   "city": "Pesaro",
   "area": "Pesaro, Pesaro e Urbino",
   "address": "Piazza Marcello Stefanini 5",
-  "lat": 43.90461,
-  "lon": 12.86702
+  "lat": 43.90456,
+  "lon": 12.86734
  },
  {
   "id": "it-ancona",
@@ -473,8 +473,8 @@
   "city": "Rieti",
   "area": "Rieti",
   "address": "Via Cintia 56",
-  "lat": 42.40258,
-  "lon": 12.85758
+  "lat": 42.40288,
+  "lon": 12.85773
  },
  {
   "id": "it-roma",
@@ -581,8 +581,8 @@
   "city": "Napoli",
   "area": "Napoli",
   "address": "Viale Giochi del Mediterraneo 46",
-  "lat": 40.82182,
-  "lon": 14.17671
+  "lat": 40.8221,
+  "lon": 14.17727
  },
  {
   "id": "it-avellino",
@@ -626,8 +626,8 @@
   "city": "Taranto",
   "area": "Taranto",
   "address": "Via Leonida da Taranto 25",
-  "lat": 40.46667,
-  "lon": 17.25146
+  "lat": 40.46663,
+  "lon": 17.25152
  },
  {
   "id": "it-brindisi",
@@ -716,8 +716,8 @@
   "city": "Vibo Valentia",
   "area": "Vibo Valentia",
   "address": "Via Enrico Gagliardi 100",
-  "lat": 38.67384,
-  "lon": 16.10439
+  "lat": 38.67378,
+  "lon": 16.1044
  },
  {
   "id": "it-trapani",
@@ -725,8 +725,8 @@
   "city": "Trapani",
   "area": "Trapani",
   "address": "Corso Italia 4",
-  "lat": 38.01477,
-  "lon": 12.5106
+  "lat": 38.01468,
+  "lon": 12.51048
  },
  {
   "id": "it-palermo",
@@ -752,8 +752,8 @@
   "city": "Agrigento",
   "area": "Agrigento",
   "address": "Via XXV Aprile",
-  "lat": 37.31485,
-  "lon": 13.57068
+  "lat": 37.31476,
+  "lon": 13.57055
  },
  {
   "id": "it-caltanissetta",
@@ -797,8 +797,8 @@
   "city": "Siracusa",
   "area": "Siracusa",
   "address": "Via Filisto 5",
-  "lat": 37.08313,
-  "lon": 15.29306
+  "lat": 37.08297,
+  "lon": 15.29282
  },
  {
   "id": "it-sassari",
@@ -824,8 +824,8 @@
   "city": "Cagliari",
   "area": "Cagliari",
   "address": "Piazza Unione Sarda",
-  "lat": 39.227,
-  "lon": 9.09826
+  "lat": 39.22726,
+  "lon": 9.09775
  },
  {
   "id": "it-oristano",
@@ -833,8 +833,8 @@
   "city": "Oristano",
   "area": "Oristano",
   "address": "Viale Armando Diaz 1",
-  "lat": 39.90787,
-  "lon": 8.58813
+  "lat": 39.90809,
+  "lon": 8.58808
  },
  {
   "id": "it-olbia",
@@ -851,8 +851,8 @@
   "city": "Tortolì",
   "area": "Tortolì, Ogliastra",
   "address": "Corso Umberto 59",
-  "lat": 39.92636,
-  "lon": 9.65893
+  "lat": 39.92641,
+  "lon": 9.65912
  },
  {
   "id": "it-iglesias",

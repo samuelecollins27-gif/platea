@@ -3,7 +3,7 @@ import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBoun
 // MapLibre 6 ships its tile worker as a separate module; let Vite bundle it and hand MapLibre the URL.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Feature, FeatureCollection, Position } from 'geojson'
+import type { FeatureCollection, Position } from 'geojson'
 import type { Theater } from '../types'
 import { keyFestival } from '../lib/festivals'
 import { useI18n } from '../i18n'
@@ -98,30 +98,6 @@ function applyPalette(map: MlMap) {
   map.addLayer({ id: 'lit-edge', type: 'line', source: 'lit', minzoom: 13.5, paint: { 'line-color': '#f4a940', 'line-width': 2 } }, names)
 }
 
-/**
- * The outline of the building at a position, or of the nearest one within 25 metres (the position is often the
- * front door). The map joins many buildings into one shape, so they are looked at one by one.
- */
-function buildingAt(shapes: Feature[], lon: number, lat: number): Position[][] | null {
-  const kx = Math.cos((lat * Math.PI) / 180) * 111320, ky = 110540
-  let best: Position[][] | null = null, bestAway = 25
-  for (const { geometry: g } of shapes) {
-    for (const poly of g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []) {
-      const ring = poly[0].map(([x, y]) => [(x - lon) * kx, (y - lat) * ky])
-      let inside = false, away = Infinity
-      for (let i = 1; i < ring.length; i++) {
-        const [ax, ay] = ring[i - 1], [bx, by] = ring[i], dx = bx - ax, dy = by - ay
-        if (ay > 0 !== by > 0 && ax - (ay * dx) / dy > 0) inside = !inside
-        const k = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
-        away = Math.min(away, Math.hypot(ax + k * dx, ay + k * dy))
-      }
-      if (inside) return poly
-      if (away < bestAway) { best = poly; bestAway = away }
-    }
-  }
-  return best
-}
-
 /** MapLibre opens the map's credit by itself while the map loads: keep it folded to its (i) button until that is tapped. */
 function keepFolded(credit: HTMLElement) {
   const SHOWN = 'maplibregl-compact-show'
@@ -161,6 +137,8 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
   const clusters = useRef<{ marker: Marker; ids: string[] }[]>([])
   const pick = useRef(selectedId)
   pick.current = selectedId
+  const outlines = useRef<Record<string, Position[][]>>({})
+  const relight = useRef(() => {})
   const hoverRef = useRef(hoverId)
   hoverRef.current = hoverId
   const handlers = useRef({ onOpen })
@@ -183,6 +161,8 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
     if (credit) keepFolded(credit)
     m.on('load', async () => {
       applyPalette(m)
+      relight.current()
+      import('../data/outlines.json').then((o) => { outlines.current = o.default as unknown as Record<string, Position[][]>; if (map.current === m) relight.current() }).catch(() => { /* offline: nothing lit */ })
       // place names in the app's own typeface, drawn on the device instead of downloaded
       const own = await document.fonts.load('600 16px "Bricolage Grotesque"').catch(() => [])
       if (own.length && map.current === m) {
@@ -274,26 +254,18 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
         el.classList.toggle('flip', x + need > w && x - need > 0)
       }
     }
-    /** Lights the building of every cinema you've been to, and of the one that is open, once the map is close enough to show buildings. */
-    const lit = new Map<string, Feature>()
+    /** Lights the building of every cinema you've been to, and of the one that is open. Only whole, recognised buildings: no outline, no light. */
     const light = () => {
-      if (!m.getLayer('building') || !m.getLayer('lit') || m.getZoom() < 14) return
-      const before = lit.size
-      for (const { theater: t, n } of markers.current) {
-        if ((!n && t.id !== selectedId) || lit.has(t.id) || keyFestival(t.id)) continue
-        const p = m.project([t.lon, t.lat])
-        const at = buildingAt(m.queryRenderedFeatures([[p.x - 24, p.y - 24], [p.x + 24, p.y + 24]], { layers: ['building'] }), t.lon, t.lat)
-        if (at) lit.set(t.id, { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: at } })
-      }
-      markers.current.forEach(({ marker, theater }) => marker.getElement().classList.toggle('lit', lit.has(theater.id)))
-      if (lit.size !== before) m.getSource<GeoJSONSource>('lit')?.setData({ type: 'FeatureCollection', features: [...lit.values()] })
+      const on = markers.current.filter(({ theater: t, n }) => outlines.current[t.id] && (n || t.id === selectedId))
+      m.getSource<GeoJSONSource>('lit')?.setData({ type: 'FeatureCollection', features: on.map(({ theater: t }) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: outlines.current[t.id] } })) })
+      markers.current.forEach(({ marker, theater: t, n }) => marker.getElement().classList.toggle('lit', !!n && !!outlines.current[t.id]))
     }
+    relight.current = light
     regroup()
     light()
     m.on('zoomend', regroup)
     m.on('moveend', sides)
-    m.on('idle', light)
-    return () => { m.off('zoomend', regroup); m.off('moveend', sides); m.off('idle', light) }
+    return () => { m.off('zoomend', regroup); m.off('moveend', sides) }
   }, [theaters, counts, selectedId, tr])
 
   useEffect(() => { highlight(hoverId) }, [hoverId])
