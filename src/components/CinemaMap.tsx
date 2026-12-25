@@ -122,6 +122,22 @@ function buildingAt(shapes: Feature[], lon: number, lat: number): Position[][] |
   return best
 }
 
+/** MapLibre opens the map's credit by itself while the map loads: keep it folded to its (i) button until that is tapped. */
+function keepFolded(credit: HTMLElement) {
+  const SHOWN = 'maplibregl-compact-show'
+  let asked = false
+  // before MapLibre's own listener, which opens or closes it
+  credit.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('summary')) asked = !credit.classList.contains(SHOWN)
+  }, true)
+  const fold = () => {
+    if (!credit.classList.contains(SHOWN)) asked = false
+    else if (!asked) credit.classList.remove(SHOWN)
+  }
+  fold()
+  new MutationObserver(fold).observe(credit, { attributes: true, attributeFilter: ['class'] })
+}
+
 function pinElement(className: string, count: string, label: string, aria: string) {
   const el = document.createElement('button')
   el.type = 'button'
@@ -163,6 +179,8 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
     m.touchZoomRotate.disableRotation()
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
+    const credit = box.current!.querySelector<HTMLElement>('.maplibregl-ctrl-attrib')
+    if (credit) keepFolded(credit)
     m.on('load', async () => {
       applyPalette(m)
       // place names in the app's own typeface, drawn on the device instead of downloaded
@@ -171,8 +189,6 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
         m.setGlyphs(null)
         for (const l of m.getStyle().layers) if (l.type === 'symbol') m.setLayoutProperty(l.id, 'text-font', ['Bricolage Grotesque'])
       }
-      // keep the credit folded to its (i) button, as on desktop; it opens on tap
-      m.once('idle', () => box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     })
     const zoomClass = () => {
       box.current?.classList.toggle('zoomed-out', m.getZoom() < 12.6)
