@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
+import { usePosition } from '../lib/position'
 import { cinemaGroups, matches } from '../lib/cinemaSearch'
 import { Sheet, type SheetRef } from './Sheet'
 
@@ -24,7 +25,8 @@ export function CinemaSheet({ ref, title, theaters, diary, value, none, festival
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const q = query.trim()
-  const groups = cinemaGroups(theaters, diary, query)
+  const { from } = usePosition()
+  const groups = cinemaGroups(theaters, diary, query, from)
   const fests = q ? festivals.filter((f) => matches(q, f.name)) : festivals
   const first = groups[0]?.cinemas[0]?.id ?? fests[0]?.id
   const pick = (id: string) => { ref.current?.close(); onPick(id) }

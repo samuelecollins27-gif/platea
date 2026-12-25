@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
@@ -8,7 +8,8 @@ import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } fro
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
-import { plain, searchNow, showsByDay, type NowFilm } from '../lib/nowShowing'
+import { km, nearestFilms, plain, searchNow, type NearFilm, type NowFilm } from '../lib/nowShowing'
+import { byDistance, usePosition } from '../lib/position'
 import { NowStrip } from './NowStrip'
 import { Poster } from './Poster'
 
@@ -18,6 +19,8 @@ interface Props {
   showtimes: Showtimes | null
   /** the films showing now in these cinemas */
   nowFilms: NowFilm[]
+  /** the cinema you go to most: films are listed from here until the phone's position is known */
+  home: Theater
   /** where and when a film is showing */
   onOpenNow: (title: string) => void
   onOpenTheater: (id: string) => void
@@ -31,31 +34,36 @@ interface Props {
 
 export function HomePanel(p: Props) {
   const { t } = useI18n()
+  const { from } = usePosition()
+  const nearFirst = byDistance(from)
   const byTheater = new Map<string, Screening[]>()
   for (const s of p.screenings) if (s.theaterId) byTheater.set(s.theaterId, [...(byTheater.get(s.theaterId) ?? []), s])
   for (const list of byTheater.values()) list.sort((a, b) => b.date.localeCompare(a.date))
   const unplaced = p.screenings.filter((s) => !isPlaced(s)).length
   const placed = p.screenings.length - unplaced
-  const visited = p.theaters.filter((x) => byTheater.has(x.id)).sort((a, b) => byTheater.get(b.id)!.length - byTheater.get(a.id)!.length)
+  const visited = p.theaters.filter((x) => byTheater.has(x.id)).sort((a, b) => nearFirst(a, b) || byTheater.get(b.id)!.length - byTheater.get(a.id)!.length)
   const festivals = new Map<string, Screening[]>()
   for (const s of p.screenings) if (s.festival) festivals.set(s.festival, [...(festivals.get(s.festival) ?? []), s])
   const [reimport, setReimport] = useState(tagsAreNew)
   const [query, setQuery] = useKept('query', () => '')
   const q = plain(query.trim())
-  // the list shows Brescia and the hand-picked cinemas; the main ones of each province come up in the search
-  const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id))
+  // the list shows the nearest cinemas or, without a position, Brescia and the hand-picked ones; the others come up in the search
+  const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id)).sort(nearFirst)
   const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
-  const notYet = notYetAll.filter(near)
-  const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12) : []
-  const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).slice(0, 60) : []
-  const elsewhere = notYetAll.length - notYetAll.filter(near).length
+  const notYet = from ? notYetAll.filter((x, i) => i < 12 || x.custom) : notYetAll.filter(near)
+  const nowNear = useMemo(() => nearestFilms(p.nowFilms, p.theaters, from ?? p.home), [p.nowFilms, p.theaters, p.home, from])
+  const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12).map((f) => nowNear.find((x) => x.film === f)!) : []
+  const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).sort(nearFirst).slice(0, 60) : []
+  const elsewhere = notYetAll.length - notYet.length
   const otherFestivals = FESTIVALS.filter((f) => (q ? matches(q, `${f.fullName} ${f.city}`) : !festivals.has(f.id)))
   const today = todayISO()
   const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
   const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
-  /** "In 102 cinema, anche Moretto e Oz": how many have it, and which of the ones you know */
-  const whereNow = (f: NowFilm) => {
-    const ids = new Set([...showsByDay(f, today, new Date().toTimeString().slice(0, 5)).values()].flat().map((x) => x.theaterId))
+  const away = (x: Theater) => (from ? `, ${t.where.km(km(from, x))}` : '')
+  /** "In 102 cinema, il più vicino Oz, 4 km"; without a position, which of the ones you know have it */
+  const whereNow = ({ film, nearest }: NearFilm) => {
+    const ids = new Set(film.at.map((x) => x.theaterId))
+    if (from && nearest) return t.where.inNearest(ids.size, nearest.theater.name, t.where.km(nearest.far))
     const known = p.theaters.filter((x) => ids.has(x.id) && (byTheater.has(x.id) || x.city === 'Brescia')).slice(0, 3).map((x) => x.name)
     return t.where.inCinemas(ids.size, known)
   }
@@ -66,7 +74,7 @@ export function HomePanel(p: Props) {
       <CinemaStamp theater={x} visited={byTheater.has(x.id)} />
       <span className="row-text">
         <span className="row-title">{x.name}</span>
-        <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}</span>
+        <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}{away(x)}</span>
         {nowOn(x.id)}
       </span>
     </button>
@@ -86,17 +94,17 @@ export function HomePanel(p: Props) {
       onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'start', behavior: 'smooth' })}
       placeholder={t.home.searchAll} aria-label={t.home.searchAria} />
   )
-  const strip = p.nowFilms.length > 0 && <NowStrip films={p.nowFilms.slice(0, 24)} onOpen={p.onOpenNow} />
+  const strip = p.nowFilms.length > 0 && <NowStrip films={nowNear.slice(0, 24)} onOpen={p.onOpenNow} />
   if (q) return (
     <div className="stack home-found">
       {search}
       {foundFilms.length > 0 && <h2 className="label">{t.where.now}</h2>}
-      {foundFilms.map((f) => (
+      {foundFilms.map(({ film: f, nearest }) => (
         <button key={f.key} type="button" className="row quiet film-row" onClick={() => p.onOpenNow(f.title)}>
           <Poster title={f.title} src={f.poster} className="sm" />
           <span className="row-text">
             <span className="row-title">{f.title}</span>
-            <span className="row-sub">{whereNow(f)}</span>
+            <span className="row-sub">{whereNow({ film: f, nearest })}</span>
           </span>
         </button>
       ))}
@@ -146,7 +154,7 @@ export function HomePanel(p: Props) {
           <CinemaStamp theater={x} visited />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
-            <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}</span>
+            <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}{away(x)}</span>
             {nowOn(x.id)}
           </span>
           <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>

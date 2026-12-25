@@ -23,7 +23,7 @@ import { TicketTear, canTear, type Tearing } from './components/TicketTear'
 import { useFriends, loadFriendDiary } from './lib/friends'
 import { filmsWith, useShared } from './lib/together'
 import { useShowtimes, formatFromVersion, niceTitle } from './lib/showtimes'
-import { findNow, nowShowing, showsByDay } from './lib/nowShowing'
+import { findNow, nowShowing } from './lib/nowShowing'
 import { todayISO } from './lib/format'
 import { useSeen } from './lib/filmId'
 import { fromEmailLink, useSync } from './lib/sync'
@@ -292,7 +292,9 @@ export default function App() {
   const nowFilms = useMemo(() => {
     if (!showtimes) return []
     const [today, now] = [todayISO(), new Date().toTimeString().slice(0, 5)]
-    return nowShowing(showtimes.cinemas, new Set(listed.map((x) => x.id))).filter((f) => showsByDay(f, today, now).size > 0)
+    return nowShowing(showtimes.cinemas, new Set(listed.map((x) => x.id)))
+      .map((f) => ({ ...f, at: f.at.filter(({ film }) => film.shows.some((s) => s.d > today || (s.d === today && s.t >= now))) }))
+      .filter((f) => f.at.length > 0)
   }, [showtimes, listed])
   // the cinema you go to most: other cinemas are listed by distance from it
   const homeCinema = useMemo(() => {
@@ -370,6 +372,7 @@ export default function App() {
           screenings={data.screenings}
           showtimes={showtimes}
           nowFilms={nowFilms}
+          home={homeCinema}
           onOpenNow={(title) => go({ name: 'nowFilm', title })}
           onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
           onOpenFestival={(id) => { setHoverId(null); go({ name: 'festival', id }) }}
