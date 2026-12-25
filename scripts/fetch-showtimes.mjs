@@ -2,9 +2,9 @@
 // Moretto, Oz and Sociale from ilregnodelcinema.com; Nuovo Eden, Arcadia Melzo and Porto Astra from Webtic;
 // MultiAstra and Mayo Movie World from their own sites; Sereno, Santa Giulia and Rex from listing sites;
 // the main cinema of every province from Webtic or ComingSoon (scripts/venues.mjs).
-// Run by the deploy workflow before each build and on a
-// schedule, so the site always ships a fresh copy. Never fails the build: a
-// cinema whose page can't be read keeps the programme published last time, or is left out.
+// The cinemas' sites are read only by the deploy workflow's two scheduled runs a day. A deploy for new code
+// runs this with --keep, which takes the programme already online and asks the cinemas nothing.
+// A cinema whose page can't be read keeps the programme published last time, or is left out.
 import { writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { COMINGSOON_PAGES, WEBTIC_IDS } from './venues.mjs'
@@ -427,19 +427,41 @@ export function tidy(films, today = romeDay()) {
 }
 
 const LIVE = 'https://samuelecollins27-gif.github.io/platea/showtimes.json'
-/** A deploy for new code, soon after the last reading, doesn't read ComingSoon's many pages again. */
-const FRESH_FOR = 4 * 3600 * 1000
+
+async function write(out) {
+  const dir = fileURLToPath(new URL('../public/', import.meta.url))
+  await mkdir(dir, { recursive: true })
+  await writeFile(dir + 'showtimes.json', JSON.stringify(out))
+}
+
+/** The programme online now, without the days gone by. Throws when there is none to keep: the site then stays as it is. */
+export function kept(live, today = romeDay()) {
+  const cinemas = Object.entries(live?.cinemas ?? {}).map(([id, c]) => [id, { ...c, films: tidy(c.films, today) }])
+  if (!cinemas.length) throw new Error('no programme online to keep')
+  return { ...live, cinemas: Object.fromEntries(cinemas) }
+}
+
+async function keep() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const out = kept(JSON.parse(await page(`${LIVE}?t=${Date.now()}`)))
+      await write(out)
+      console.log(`${Object.keys(out.cinemas).length} cinemas kept, read ${out.updated}`)
+      return
+    } catch (e) {
+      if (attempt === 4) throw e
+      console.warn(`${LIVE}: ${e.message}, trying again`)
+      await new Promise((go) => setTimeout(go, attempt * 5000))
+    }
+  }
+}
 
 async function main() {
   const out = { updated: new Date().toISOString(), source: BASE, cinemas: {} }
   const last = await fetch(LIVE, { signal: AbortSignal.timeout(20000) }).then((r) => r.json()).then((j) => j.cinemas ?? {}).catch(() => ({}))
   /** one cinema: what it publishes now, or what it published last time when it can't be read */
-  async function add(id, url, read, reuse = false) {
+  async function add(id, url, read) {
     const old = last[id]
-    if (reuse && process.env.GITHUB_EVENT_NAME === 'push' && old?.at && Date.now() - Date.parse(old.at) < FRESH_FOR) {
-      out.cinemas[id] = { ...old, films: tidy(old.films) }
-      return
-    }
     try {
       const prog = await read()
       out.cinemas[id] = { url, at: out.updated, ...prog, films: tidy(prog.films) }
@@ -456,14 +478,12 @@ async function main() {
     ...Object.entries(WEBTIC_VENUES).map(([id, v]) => () => add(id, v.url, () => fetchWebtic(v.local))),
     () => add('multiastra', MULTIASTRA, async () => ({ films: parseMultiAstra(await page(MULTIASTRA, own)) })),
     () => add('mayomovieworld', MAYO, async () => ({ films: await fetchMayo() })),
-    ...Object.entries(LISTINGS).map(([id, sources]) => () => add(id, sources[0].url, () => fetchListing(sources), true)),
-    ...Object.entries(COMINGSOON_PAGES).map(([id, path]) => () => { const url = `https://www.comingsoon.it/cinema/${path}/`; return add(id, url, () => fetchComingSoon(url), true) }),
+    ...Object.entries(LISTINGS).map(([id, sources]) => () => add(id, sources[0].url, () => fetchListing(sources))),
+    ...Object.entries(COMINGSOON_PAGES).map(([id, path]) => () => { const url = `https://www.comingsoon.it/cinema/${path}/`; return add(id, url, () => fetchComingSoon(url)) }),
   ]
   // four cinemas at a time, to go easy on the sites
   await Promise.all(Array.from({ length: 4 }, async () => { for (let job = jobs.shift(); job; job = jobs.shift()) await job() }))
-  const dir = fileURLToPath(new URL('../public/', import.meta.url))
-  await mkdir(dir, { recursive: true })
-  await writeFile(dir + 'showtimes.json', JSON.stringify(out))
+  await write(out)
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main()
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await (process.argv.includes('--keep') ? keep() : main())
