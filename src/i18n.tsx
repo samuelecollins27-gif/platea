@@ -275,6 +275,7 @@ const it = {
     photoBy: (caption: string, credit: string, license: string) => `${caption}. Foto: ${credit}, ${license}`,
     stockPhoto: 'Foto generica',
     stockEdited: 'modificata',
+    screenPhoto: 'Foto in Registra:',
     photoError: 'Non riesco a leggere questa foto.',
     screens: (n: number) => (n === 1 ? '1 sala' : `${n} sale`),
     seats: (n: number) => `${n} posti`,
@@ -364,7 +365,6 @@ const it = {
     pickYearShort: 'Scegli l’anno',
     done: 'Fatto',
     vo: 'Versione originale',
-    restart: 'Ricomincia',
     with: 'Con chi l’hai visto',
   },
   stats: {
@@ -725,6 +725,7 @@ const en: Dict = {
     photoBy: (caption, credit, license) => `${caption}. Photo: ${credit}, ${license}`,
     stockPhoto: 'Stock photo',
     stockEdited: 'edited',
+    screenPhoto: 'Photo in Log:',
     photoError: 'Couldn’t read that photo.',
     screens: (n) => (n === 1 ? '1 screen' : `${n} screens`),
     seats: (n) => `${n} seats`,
@@ -814,7 +815,6 @@ const en: Dict = {
     pickYearShort: 'Choose the year',
     done: 'Done',
     vo: 'Original version',
-    restart: 'Start over',
     with: 'Who you saw it with',
   },
   stats: {

@@ -7,6 +7,7 @@ import { todayISO } from '../lib/format'
 import { fmtDate, useI18n, type Lang } from '../i18n'
 import type { Sync } from '../lib/sync'
 import { MemberCard } from './MemberCard'
+import { LICENSE_URL, SCREEN_PHOTO } from '../lib/backdrops'
 
 interface Props {
   data: AppData
@@ -115,6 +116,8 @@ export function DataView({ data, sync, username, onRestore, onErase, onEraseAcco
 
       {pile}
       <p className="sub build">{t.data.version} {__BUILD__}</p>
+      {/* its licence asks for the credit, which Registra itself leaves out */}
+      <p className="sub build">{t.theater.screenPhoto} <a href={SCREEN_PHOTO.page} target="_blank" rel="noreferrer">{SCREEN_PHOTO.credit}</a>, <a href={LICENSE_URL} target="_blank" rel="noreferrer">CC BY 2.0</a>, {t.theater.stockEdited}</p>
     </div>
   )
 }

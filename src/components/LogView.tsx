@@ -10,7 +10,7 @@ import { FestivalOptions } from './FestivalOptions'
 import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
 import { Poster } from './Poster'
 import { usePoster } from '../lib/posters'
-import { LICENSE_URL, SCREEN_PHOTO } from '../lib/backdrops'
+import { SCREEN_PHOTO } from '../lib/backdrops'
 import { SeatMap } from './SeatMap'
 import { Fold } from './Fold'
 import { FilmSearch } from './FilmSearch'
@@ -223,17 +223,18 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const when = d.date === today ? t.log.today : d.date === yesterday ? t.log.yesterday : d.date ? fmtDate(d.date, t) : t.log.pickYearShort
 
   return (
-    <form className="log-form" aria-label={existing ? t.log.titleEdit : t.tabs.log} onSubmit={submit}>
+    <form className={`log-form${existing ? ' editing' : ''}`} aria-label={existing ? t.log.titleEdit : t.tabs.log} onSubmit={submit}>
       {/* an empty cinema until the film is chosen, then the poster's own colours */}
       <div className="log-bg" aria-hidden="true">
         {asking || !cover ? <div className="log-room" style={{ backgroundImage: `url(${SCREEN_PHOTO.src})` }} /> : <img key={cover} src={cover} alt="" referrerPolicy="no-referrer" />}
       </div>
 
-      <div className="log-head">
-        {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
-        {started && <button type="button" className="link" onClick={() => { setD(blank); setTyping(false); setSearching(false); setYearOnly(false); setLastDay(blank.date); setPicked(null); setError(null); clearDraft() }}>{t.log.restart}</button>}
-        {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
-      </div>
+      {existing && (
+        <div className="log-head">
+          {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
+          {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
+        </div>
+      )}
 
       {asking ? (
         <div className="log-stage asking">
@@ -250,12 +251,11 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
               label={t.log.film}
               autoFocus={searching}
               placeholder={t.log.filmPlaceholder}
-              // another title: the year that came with the chosen film goes too
-              onChange={(v) => { setError(null); setD({ ...d, title: v, year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
-              onPick={(f) => { setSearching(false); setError(null); setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null } : {}) }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
+              // another title: the year that came with the chosen film goes too; none at all, and the stars go
+              onChange={(v) => { setError(null); setD({ ...d, title: v, ...(!existing && !v.trim() ? { rating: 0 } : {}), year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
+              onPick={(f) => { setSearching(false); setError(null); setD({ ...d, title: f.title, year: f.year ? String(f.year) : d.year, ...(!existing && picked && picked.title !== f.title ? { reRelease: null, rewatch: null, rating: 0 } : {}) }); setPicked({ title: f.title, poster: f.poster, year: f.year ? String(f.year) : undefined, released: f.released }) }}
             />
           </div>
-          <p className="log-credit">{t.theater.stockPhoto} · <a href={SCREEN_PHOTO.page} target="_blank" rel="noreferrer">{SCREEN_PHOTO.credit}</a>, <a href={LICENSE_URL} target="_blank" rel="noreferrer">CC BY 2.0</a>, {t.theater.stockEdited}</p>
         </div>
       ) : (
         <div className="log-stage">
@@ -267,15 +267,18 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
         </div>
       )}
 
-      <div className="log-rate" role="group" aria-label={t.log.rating}>
-        <div className="stars">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button type="button" key={n} aria-label={t.log.starAria(n)} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
-          ))}
+      {/* only once there is a film to rate */}
+      {!asking && (
+        <div className="log-rate" role="group" aria-label={t.log.rating}>
+          <div className="stars">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button type="button" key={n} aria-label={t.log.starAria(n)} className={d.rating >= n ? 'on' : d.rating === n - 0.5 ? 'half' : ''} onClick={() => rate(n)}>★</button>
+            ))}
+          </div>
+          {/* its line is always there, so nothing moves when it appears */}
+          <p className={d.rating && Number.isInteger(d.rating) ? 'on' : undefined}>{t.log.ratingHint}</p>
         </div>
-        {/* its line is always there, so nothing moves when it appears */}
-        <p className={d.rating && Number.isInteger(d.rating) ? 'on' : undefined}>{t.log.ratingHint}</p>
-      </div>
+      )}
 
       <div className="log-tiles">
         <label className="log-tile pick">
