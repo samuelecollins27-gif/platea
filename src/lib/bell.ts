@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { client } from './sync'
 import { BELL_KEY, safeSet } from './storage'
+import { readable } from './store'
 import type { Screening } from '../types'
 
 /** A friend tagged you on a film of theirs. */
@@ -12,7 +13,7 @@ interface Row { user_id: string; films: Screening[] | null }
 export function tagsOf(me: string, rows: Row[]): BellTag[] {
   return rows
     .filter((r) => r.user_id !== me)
-    .flatMap((r) => (r.films ?? []).filter((s) => s.with?.some((c) => c.id === me)).map((film) => ({ key: `${r.user_id}:${film.id}`, friendId: r.user_id, film })))
+    .flatMap((r) => readable(r.films ?? []).filter((s) => s.with?.some((c) => c.id === me)).map((film) => ({ key: `${r.user_id}:${film.id}`, friendId: r.user_id, film })))
     .sort((a, b) => (b.film.updatedAt ?? 0) - (a.film.updatedAt ?? 0) || b.film.date.localeCompare(a.film.date))
 }
 
@@ -45,7 +46,9 @@ export function useBell(userId: string | null) {
     const found = tagsOf(userId, (data ?? []) as unknown as Row[])
     setTags(found)
     // a tag taken off is forgotten, so putting it back rings again
-    setSeen((s) => s.filter((k) => found.some((x) => x.key === k)))
+    const kept = readSeen(userId).filter((k) => found.some((x) => x.key === k))
+    setSeen(kept)
+    safeSet(BELL_KEY, JSON.stringify({ me: userId, seen: kept }))
     setState('ready')
   }, [userId])
 

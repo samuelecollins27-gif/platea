@@ -104,7 +104,8 @@ function cinemaFromTags(tags: string[], theaters: Theater[], unknown?: Set<strin
 export function placeFromTags(screenings: Screening[], theaters: Theater[]): { id: string; theaterId: string }[] {
   const out: { id: string; theaterId: string }[] = []
   for (const s of screenings) {
-    if (s.theaterId || !s.tags) continue
+    // '' = taken off by hand: the tag doesn't put it back
+    if (s.theaterId || s.theaterId === '' || !s.tags) continue
     const id = cinemaFromTags(s.tags, theaters)
     if (id) out.push({ id: s.id, theaterId: id })
   }
@@ -297,7 +298,9 @@ export function importDiary(
     if (old && !matched.has(old.id)) {
       duplicates++
       matched.add(old.id)
-      if (!old.theaterId) placements.push({ id: old.id, theaterId, tags })
+      // one whose cinema was taken off by hand only follows a tag that changed
+      const takenOff = old.theaterId === '' && theaterId === cinemaFromTags(old.tags ?? [], theaters)
+      if (!old.theaterId && !takenOff) placements.push({ id: old.id, theaterId, tags })
       const patch = changesFrom(entry, old, theaters)
       if (Object.keys(patch).length) updates.push({ id: old.id, patch })
       continue

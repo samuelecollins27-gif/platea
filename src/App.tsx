@@ -275,7 +275,8 @@ export default function App() {
   /** a cinema's or a festival's name, from its key on the map or in a picker */
   const theaterName = (id: string) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinemaName(id) }
   const cinemaName = (id: string) => data.theaters.find((x) => x.id === id)?.name ?? ''
-  const lastTheaterId = [...data.screenings].filter((s) => s.theaterId).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
+  // one the form can show: not a cinema that is hidden by now (MO.CA)
+  const lastTheaterId = [...data.screenings].filter((s) => listed.some((x) => x.id === s.theaterId)).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
   // on a friend's map the pins, counts and selection are theirs
   const friendView = friendId && friendDiary.id === friendId ? friendDiary : null
   const friendMap = useMemo(() => {

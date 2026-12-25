@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseCSV } from './csv'
-import { adoptTranslated, importDiary, ImportError, pickDiary, resolveCinema } from './letterboxd'
+import { adoptTranslated, importDiary, ImportError, pickDiary, placeFromTags, resolveCinema } from './letterboxd'
 import { ALL_THEATERS } from '../data/theaters'
 import { BRESCIA_THEATERS } from '../data/theaters'
 import type { Screening } from '../types'
@@ -221,5 +221,18 @@ describe('importing over films already in the diary', () => {
   it('counts only films that really changed', () => {
     expect(run(row(), [{ ...imported, lb: undefined }]).changed).toBe(0)
     expect(run(row({ rating: '3' }), [imported]).changed).toBe(1)
+  })
+})
+
+describe('a cinema taken off by hand', () => {
+  const csv = (tags: string) => `Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2026-01-02,Dune,2021,https://boxd.it/x,4,No,"${tags}",2026-01-01\n`
+  const film: Screening = { id: 'a', title: 'Dune', year: 2021, date: '2026-01-01', theaterId: '', format: 'Digital', source: 'letterboxd', letterboxdUri: 'https://boxd.it/x', tags: ['📽 oz'] }
+  it('is not put back by the saved tags, nor by importing the same tags again', () => {
+    expect(placeFromTags([film], ALL_THEATERS)).toEqual([])
+    expect(placeFromTags([{ ...film, theaterId: null }], ALL_THEATERS)).toEqual([{ id: 'a', theaterId: 'oz' }])
+    expect(importDiary(csv('📽️ oz'), 'diary.csv', ALL_THEATERS, [film]).placements).toEqual([])
+  })
+  it('follows a new cinema tag', () => {
+    expect(importDiary(csv('📽️ moretto'), 'diary.csv', ALL_THEATERS, [film]).placements[0].theaterId).toBe('moretto')
   })
 })

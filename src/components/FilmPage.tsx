@@ -77,7 +77,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
         const plan = planFor(s.theaterId, s.screen)
         return (
           <details className="film-seat">
-            <summary><span>{t.seats.title}</span><span>{t.seats.seat(s.seat!)}</span></summary>
+            <summary><span>{theirs ? t.seats.titleTheirs : t.seats.title}</span><span>{t.seats.seat(s.seat!)}</span></summary>
             <SeatView seat={s.seat!} layout={layout} plan={plan} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
             <SeatMap layout={layout} plan={plan} seat={s.seat} />
           </details>
