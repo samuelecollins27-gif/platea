@@ -14,6 +14,7 @@ import { SeatMap } from './SeatMap'
 import { Fold } from './Fold'
 import { FilmSearch } from './FilmSearch'
 import { clearDraft, readDraft, saveDraft } from '../lib/draft'
+import { loadPlans, usePlans } from '../lib/plans'
 import { layoutFor, layoutKey, planFor, planScreens, type Layout } from '../lib/seats'
 
 interface Props {
@@ -138,13 +139,14 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const rewatch = d.rewatch ?? seenBefore({ title: d.title, year: Number(d.year) || undefined, date: d.date }, diary)
   const again = returnLabel({ reRelease, rewatch })
   const theater = theaters.find((x) => x.id === d.theaterId)
+  const plans = usePlans(theater?.id)
   const realScreens = planScreens(theater?.id)
   const plan = theater ? planFor(theater.id, d.screen) : null
   const mapKey = (screen: string) => `${d.theaterId}|${planFor(d.theaterId, screen)?.name ?? 'grid'}`
   const mapOpen = openMap === mapKey(d.screen)
   const screenOptions = [...new Set([
-    ...realScreens,
     ...(theater?.halls?.map((h) => h.name) ?? []),
+    ...realScreens,
     ...(realScreens.length || theater?.halls ? [] : Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1))),
     ...(usedScreens.get(d.theaterId) ?? []),
     ...(d.festival && !d.theaterId ? Object.values(festivalById(d.festival)?.halls ?? {}) : []),
@@ -369,7 +371,10 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
           </div>
           {theater && (
             <div className="seat-block">
-              <button type="button" className="chip-btn" aria-expanded={mapOpen} onClick={() => setOpenMap(mapOpen ? '' : mapKey(d.screen))}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
+              {/* never the made-up grid while the real plan is on its way, or didn't arrive */}
+              {plans === 'failed'
+                ? <button type="button" className="chip-btn" onClick={() => void loadPlans(theater.id)}>{t.seats.retry}</button>
+                : <button type="button" className="chip-btn" disabled={plans === 'loading'} aria-expanded={mapOpen} onClick={() => setOpenMap(mapOpen ? '' : mapKey(d.screen))}>{plans === 'loading' ? t.seats.loading : mapOpen ? t.seats.hide : t.seats.pick}</button>}
               <Fold open={mapOpen}>{() => (
                 <div className="seat-block">
                   <SeatMap
