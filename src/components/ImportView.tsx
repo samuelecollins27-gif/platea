@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { useSlidingRows } from '../lib/motion'
 import { useKept } from '../lib/kept'
-import { FestivalOptions } from './FestivalOptions'
-import { customFestivals, festivalKey, isPlaced } from '../lib/festivals'
-import { CinemaOptions } from './CinemaOptions'
+import { FESTIVALS, customFestivals, festivalKey, isPlaced } from '../lib/festivals'
+import { CinemaSheet } from './CinemaSheet'
+import { openSheet } from './Sheet'
 import type { Screening, Theater } from '../types'
 import { ImportError, adoptTranslated, importDiary, readDiaryFile, tagsAreRead, type ImportReport } from '../lib/letterboxd'
 import { sameOnTmdb } from '../lib/filmId'
@@ -16,13 +16,15 @@ interface ImportProps {
   /** every cinema, hidden ones included, so tags like "📽️ arcadia" still find theirs */
   allTheaters: Theater[]
   screenings: Screening[]
+  /** films taken out by hand, which the file must not bring back */
+  takenOut: Set<string>
   onImported: (s: Screening[]) => void
   onPatch: (id: string, patch: Partial<Screening>) => void
   onIgnore: (id: string) => void
 }
 
 /** Reading the Letterboxd export, and what came out of it. */
-export function ImportView({ synced, allTheaters, screenings, onImported, onPatch, onIgnore }: ImportProps) {
+export function ImportView({ synced, allTheaters, screenings, takenOut, onImported, onPatch, onIgnore }: ImportProps) {
   const { t } = useI18n()
   const [report, setReport] = useState<(Omit<ImportReport, 'kept'> & { kept: number }) | null>(null)
   const [error, setError] = useState('')
@@ -39,7 +41,7 @@ export function ImportView({ synced, allTheaters, screenings, onImported, onPatc
     setBusy(true); setError('')
     try {
       const { csv, name, full } = await readDiaryFile(file)
-      const r = await adoptTranslated(importDiary(csv, name, allTheaters, screenings, undefined, full), screenings, sameOnTmdb)
+      const r = await adoptTranslated(importDiary(csv, name, allTheaters, screenings, undefined, full, takenOut), screenings, sameOnTmdb)
       onImported(r.kept)
       for (const p of r.placements) onPatch(p.id, p.theaterId ? { theaterId: p.theaterId, tags: p.tags } : { tags: p.tags })
       for (const u of r.updates) onPatch(u.id, u.patch)
@@ -78,12 +80,13 @@ export function ImportView({ synced, allTheaters, screenings, onImported, onPatc
           {report.changed > 0 && <div className="amber">{t.import.updated(report.changed)}</div>}
           {report.updates.some((u) => u.patch.theaterId) && <div className="amber">{t.import.moved(report.updates.filter((u) => u.patch.theaterId).length)}</div>}
           {report.stale.length > 0 && <div className="hi">{t.import.stale(report.stale.length)}</div>}
+          {report.removed.length > 0 && <div>{t.import.takenOut(report.removed.length)} <button type="button" className="link inline" onClick={() => { onImported(report.removed); setReport({ ...report, removed: [], kept: report.kept + report.removed.length }) }}>{t.import.takeBack}</button></div>}
           {report.atFestival > 0 && <div className="amber">{t.import.atFestival(report.atFestival)}</div>}
           {report.offFestival > 0 && <div>{t.import.offFestival(report.offFestival)}</div>}
           {report.notLogged > 0 && <div>{t.import.notLogged(report.notLogged)}</div>}
           {report.unknownCinemas.length > 0 && <div className="hi">{t.import.unknownCinemas(report.unknownCinemas.join(', '))}</div>}
           <div>{t.import.skipped(report.notCinema, report.duplicates)}</div>
-          {report.kept === 0 && report.duplicates === 0 && report.topTags.length > 0 && (
+          {report.kept === 0 && report.duplicates === 0 && report.removed.length === 0 && report.topTags.length > 0 && (
             <div className="hi">{t.import.noTag(report.topTags.join(', '))}</div>
           )}
         </div>
@@ -114,7 +117,14 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
   const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
   const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const custom = customFestivals(screenings)
-  const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
+  const festivals = [...FESTIVALS.map((f) => ({ id: festivalKey(f.id), name: f.fullName })), ...custom.map((name) => ({ id: festivalKey(name), name }))]
+  const sheet = useRef<HTMLDialogElement>(null)
+  /** the films waiting for the choice: one, or all those selected */
+  const [placing, setPlacing] = useState<string[] | 'selected'>([])
+  const choose = (what: typeof placing) => { setPlacing(what); openSheet(sheet) }
+  function place(where: string) {
+    if (placing === 'selected') { onPlaceMany(selected, where); setSel(new Set()) } else for (const id of placing) onPlace(id, where)
+  }
 
   if (!allUnplaced.length) return null
   return (
@@ -134,11 +144,7 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
                 <span className="pile-meta">{fmtDate(s.date, t)}{s.rating ? ` · ${stars(s.rating, t)}` : ''}</span>
               </span>
             </button>
-            <select className="pile-select" defaultValue="" aria-label={t.import.where} onChange={(e) => e.target.value && onPlace(s.id, e.target.value)}>
-              <option value="">{t.log.cinema}</option>
-              <CinemaOptions theaters={sorted} />
-            <optgroup label={t.festival.label}><FestivalOptions custom={custom} keyed={festivalKey} /></optgroup>
-            </select>
+            <button type="button" className="pile-select" aria-haspopup="dialog" aria-label={`${s.title}: ${t.import.where}`} onClick={() => choose([s.id])}>{t.log.cinema}</button>
             <button type="button" className="pile-ignore" onClick={() => onIgnore(s.id)} aria-label={t.import.ignoreAria(s.title)} title={t.import.ignore}>✕</button>
           </div>
         ))}
@@ -147,14 +153,11 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
       {selected.length > 0 && (
         <div className="bulk-bar">
           <span>{t.import.assignTo(selected.length)}</span>
-          <select className="fld" defaultValue="" onChange={(e) => { if (e.target.value) { onPlaceMany(selected, e.target.value); setSel(new Set()) } }}>
-            <option value="">{t.import.pick}</option>
-            <CinemaOptions theaters={sorted} />
-            <optgroup label={t.festival.label}><FestivalOptions custom={custom} keyed={festivalKey} /></optgroup>
-          </select>
+          <button type="button" className="fld" aria-haspopup="dialog" onClick={() => choose('selected')}>{t.import.pick}</button>
           <button type="button" className="link" onClick={() => setSel(new Set())}>{t.import.clearSel}</button>
         </div>
       )}
+      <CinemaSheet ref={sheet} title={t.import.where} theaters={theaters} diary={screenings} festivals={festivals} onPick={place} />
     </section>
   )
 }

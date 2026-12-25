@@ -1,3 +1,4 @@
+import { fold } from '../lib/cinemaSearch'
 import { useState } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'

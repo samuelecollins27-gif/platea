@@ -1,6 +1,6 @@
 import { PREMIERE_TAGS, PROJECTION_ORDER, RE_RELEASE_TAGS, VO_TAGS, formatParts, isPremiere, isReRelease, isYearOnly, projectionsFromTags } from './format'
 import { festivalFromTag, festivalFromTags, hallFromTags } from './festivals'
-import { sameFilm } from './titleKey'
+import { sameFilm, screeningKey } from './titleKey'
 import { safeSet } from './storage'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
@@ -16,6 +16,8 @@ export interface ImportReport {
   notCinema: number
   /** most used tags in the file, to help when nothing matched */
   topTags: string[]
+  /** films of the file taken out of the diary by hand: not added again */
+  removed: Screening[]
   /** films imported earlier and still unplaced that a cinema tag now places */
   placements: { id: string; theaterId: string | null; tags: string[] }[]
   /** films already in the diary that the file changes or fills in */
@@ -132,10 +134,6 @@ export function normalizeTag(tag: string): string {
   return tag.trim().toLowerCase().replace(/[\uFE0E\uFE0F]/g, '')
 }
 
-export function screeningKey(s: Pick<Screening, 'title' | 'date' | 'letterboxdUri'>): string {
-  return s.letterboxdUri ? s.letterboxdUri : `${s.title.toLowerCase()}|${s.date}`
-}
-
 /** Tags a diary entry must carry to be imported: "cinema", 📽️ (or 🎬 🎟️), or "cinema-<theater id>". Expects normalized tags. */
 export function isCinemaTag(tag: string): boolean {
   return CINEMA_TAGS.has(tag) || tag.startsWith(TAG_PREFIX) || EMOJI_NAMED.test(tag)
@@ -228,6 +226,8 @@ export function importDiary(
   makeId: () => string = () => crypto.randomUUID(),
   /** the file is the whole diary (Letterboxd's diary.csv): earlier imports missing from it are reported as stale */
   full = true,
+  /** the films taken out by hand, by screeningKey */
+  takenOut: Set<string> = new Set(),
 ): ImportReport {
   const rows = parseCSV(csv)
   if (rows.length === 0) throw new ImportError('empty')
@@ -247,6 +247,7 @@ export function importDiary(
   const placements: ImportReport['placements'] = []
   const unknown = new Set<string>()
   const kept: Screening[] = []
+  const removed: Screening[] = []
   let total = 0, autoPlaced = 0, duplicates = 0, notCinema = 0, notLogged = 0, atFestival = 0, offFestival = 0
   const seen = new Set<string>()
   const tagCounts = new Map<string, number>()
@@ -313,6 +314,7 @@ export function importDiary(
       continue
     }
     added.add(key)
+    if (takenOut.has(key)) { removed.push({ ...entry, id: makeId() }); continue }
     if (theaterId || festival) autoPlaced++
     kept.push({ ...entry, id: makeId() })
   }
@@ -320,7 +322,7 @@ export function importDiary(
   const stale = full && total > 0
     ? existing.filter((s) => s.source === 'letterboxd' && !matched.has(s.id) && !seen.has(screeningKey(s))).map((s) => s.id)
     : []
-  return { fileName, total, kept, autoPlaced, duplicates, notCinema, topTags, placements, updates, changed: countChanged(updates), unknownCinemas: [...unknown], stale, notLogged, atFestival, offFestival }
+  return { fileName, total, kept, removed, autoPlaced, duplicates, notCinema, topTags, placements, updates, changed: countChanged(updates), unknownCinemas: [...unknown], stale, notLogged, atFestival, offFestival }
 }
 
 /** Accepts either diary.csv or the whole Letterboxd export ZIP. */

@@ -1,8 +1,9 @@
 import { taggable, toggleCompanion } from '../lib/together'
 import type { Friend } from '../lib/friends'
 import { nextRating } from '../lib/rating'
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { CinemaOptions } from './CinemaOptions'
+import { useEffect, useRef, useState } from 'react'
+import { CinemaSheet } from './CinemaSheet'
+import { Sheet, openSheet } from './Sheet'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
 import { PROJECTION_ORDER, formatParts, isPremiere, isReRelease, isYearOnly, looksReRelease, returnLabel, seenBefore, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
@@ -14,6 +15,7 @@ import { SeatMap } from './SeatMap'
 import { Fold } from './Fold'
 import { FilmSearch } from './FilmSearch'
 import { clearDraft, readDraft, saveDraft } from '../lib/draft'
+import { loadPlans, usePlans } from '../lib/plans'
 import { layoutFor, layoutKey, planFor, planScreens, type Layout } from '../lib/seats'
 
 interface Props {
@@ -39,34 +41,6 @@ interface Props {
   onCancel?: () => void
   /** save a screen's seat layout on its cinema */
   onLayout: (theaterId: string, screen: string, l: Layout) => void
-}
-
-type SheetRef = RefObject<HTMLDialogElement | null>
-/** The heading takes the focus, so no field opens the keyboard by itself. */
-const openSheet = (ref: SheetRef) => { ref.current?.showModal(); ref.current?.querySelector('h2')?.focus() }
-
-/** Choices that open over the form, so the form itself always fits the screen. */
-function Sheet({ ref, title, done, children }: { ref: SheetRef; title: string; done: string; children: ReactNode }) {
-  const close = () => ref.current?.close()
-  return (
-    <dialog
-      ref={ref}
-      className="log-sheet"
-      aria-label={title}
-      // a tap on the dark around it closes it
-      onClick={(e) => { if (e.target === e.currentTarget) close() }}
-      // Enter in a field here closes the sheet, it must not save the film
-      onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); close() } }}
-    >
-      <div className="stack">
-        <div className="log-sheet-head">
-          <h2 tabIndex={-1}>{title}</h2>
-          <button type="button" className="btn" onClick={close}>{done}</button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  )
 }
 
 export function LogView({ theaters, usedScreens, existing, diary, friends, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
@@ -123,6 +97,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
     else if (from === '') clearDraft()
   }, [d, picked]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<{ at: 'film' | 'date'; text: string } | null>(null)
+  const cinemaSheet = useRef<HTMLDialogElement>(null)
   const whenSheet = useRef<HTMLDialogElement>(null)
   const moreSheet = useRef<HTMLDialogElement>(null)
   /** the title is being written: no stars and no poster until it is settled */
@@ -138,13 +113,14 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const rewatch = d.rewatch ?? seenBefore({ title: d.title, year: Number(d.year) || undefined, date: d.date }, diary)
   const again = returnLabel({ reRelease, rewatch })
   const theater = theaters.find((x) => x.id === d.theaterId)
+  const plans = usePlans(theater?.id)
   const realScreens = planScreens(theater?.id)
   const plan = theater ? planFor(theater.id, d.screen) : null
   const mapKey = (screen: string) => `${d.theaterId}|${planFor(d.theaterId, screen)?.name ?? 'grid'}`
   const mapOpen = openMap === mapKey(d.screen)
   const screenOptions = [...new Set([
-    ...realScreens,
     ...(theater?.halls?.map((h) => h.name) ?? []),
+    ...realScreens,
     ...(realScreens.length || theater?.halls ? [] : Array.from({ length: theater?.screens && theater.screens > 1 ? theater.screens : 0 }, (_, i) => t.log.screenName(i + 1))),
     ...(usedScreens.get(d.theaterId) ?? []),
     ...(d.festival && !d.theaterId ? Object.values(festivalById(d.festival)?.halls ?? {}) : []),
@@ -270,15 +246,11 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
       </div>
 
       <div className="log-rows">
-        <label className="log-row pick">
+        <button type="button" className="log-row pick" aria-haspopup="dialog" onClick={() => openSheet(cinemaSheet)}>
           <small>{t.log.cinema}</small>
           <b>{theater?.name ?? (d.festival ? t.festival.noCinema : t.log.notPlaced)}</b>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4" /></svg>
-          <select aria-label={t.log.cinema} value={d.theaterId} onChange={(e) => setD({ ...d, theaterId: e.target.value, screen: '', seat: '' })}>
-            {(existing || d.festival) && <option value="">{d.festival ? t.festival.noCinema : t.log.notPlaced}</option>}
-            <CinemaOptions theaters={sorted} />
-          </select>
-        </label>
+        </button>
 
         <div className="log-row" role="group" aria-label={t.log.date}>
           <small>{t.log.date}</small>
@@ -328,6 +300,16 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
 
       <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
 
+      <CinemaSheet
+        ref={cinemaSheet}
+        title={t.log.cinema}
+        theaters={theaters}
+        diary={diary}
+        value={d.theaterId}
+        none={d.festival ? t.festival.noCinema : existing ? t.log.notPlaced : undefined}
+        onPick={(id) => { if (id !== d.theaterId) setD({ ...d, theaterId: id, screen: '', seat: '' }) }}
+      />
+
       <Sheet ref={whenSheet} title={t.log.whenSeen} done={t.log.done}>
           {error?.at === 'date' && <p className="log-error" role="alert">{error.text}</p>}
           {yearOnly ? (
@@ -369,7 +351,10 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
           </div>
           {theater && (
             <div className="seat-block">
-              <button type="button" className="chip-btn" aria-expanded={mapOpen} onClick={() => setOpenMap(mapOpen ? '' : mapKey(d.screen))}>{mapOpen ? t.seats.hide : t.seats.pick}</button>
+              {/* never the made-up grid while the real plan is on its way, or didn't arrive */}
+              {plans === 'failed'
+                ? <button type="button" className="chip-btn" onClick={() => void loadPlans(theater.id)}>{t.seats.retry}</button>
+                : <button type="button" className="chip-btn" disabled={plans === 'loading'} aria-expanded={mapOpen} onClick={() => setOpenMap(mapOpen ? '' : mapKey(d.screen))}>{plans === 'loading' ? t.seats.loading : mapOpen ? t.seats.hide : t.seats.pick}</button>}
               <Fold open={mapOpen}>{() => (
                 <div className="seat-block">
                   <SeatMap
