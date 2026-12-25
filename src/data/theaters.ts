@@ -18,11 +18,11 @@ const commons = (file: string, credit: string, license: string, caption?: string
 export const BRESCIA_THEATERS: Theater[] = [
   { id: 'eden', name: 'Nuovo Eden', city: 'Brescia', area: 'Centro storico', address: 'Via Nino Bixio 9', lat: 45.5444, lon: 10.21739, screens: 2, halls: [{ name: 'Sala 1', seats: 217 }, { name: 'Sala 2', seats: 38 }],
     programmeUrl: 'https://www.bresciamusei.com/musei-e-luoghi/cinema-nuovo-eden/agenda-cinema/' },
-  { id: 'moretto', name: 'Cinema Moretto', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 71', lat: 45.53537, lon: 10.22326, screens: 4 },
-  { id: 'sociale', name: 'Cinema Sociale', city: 'Brescia', area: 'Centro storico', address: 'Via Felice Cavallotti 20', lat: 45.53594, lon: 10.22061, screens: 1,
+  { id: 'moretto', name: 'Cinema Moretto', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 71', lat: 45.53545, lon: 10.22328, screens: 4 },
+  { id: 'sociale', name: 'Cinema Sociale', city: 'Brescia', area: 'Centro storico', address: 'Via Felice Cavallotti 20', lat: 45.53614, lon: 10.22021, screens: 1,
     photo: commons('Sociale_Brescia.jpg', 'BresciaCity', 'CC BY-SA 3.0', 'Teatro Sociale') },
   { id: 'oz', name: 'Multisala Oz', city: 'Brescia', area: 'Chiesanuova', address: 'Via Sorbanella 12', lat: 45.5235, lon: 10.1781, screens: 10 },
-  { id: 'santagiulia', name: 'Cinema Teatro Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.58267, lon: 10.2346, screens: 1 },
+  { id: 'santagiulia', name: 'Cinema Teatro Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.58258, lon: 10.23432, screens: 1 },
   { id: 'sereno', name: 'Cinema Sereno', city: 'Brescia', area: 'Villaggio Sereno', address: 'Traversa XII 158', lat: 45.51058, lon: 10.18694, screens: 1 },
   // closed since 16 January 2023 with the Freccia Rossa mall (Sam 2026-12-24): kept to log films seen there.
   // Halls and seats from the operator's sheet on lombardiaspettacolo.com, position from film.it.
@@ -44,13 +44,13 @@ export const BRESCIA_THEATERS: Theater[] = [
   { id: 'portoastra', name: 'Porto Astra', city: 'Padova', area: 'Padova', address: 'Via Santa Maria Assunta 20', lat: 45.38365, lon: 11.8656, listed: true,
     screens: 8, halls: [161, 223, 99, 99, 119, 119, 164, 204].map((seats, i) => ({ name: `Sala ${i + 1}`, seats })),
     programmeUrl: 'https://portoastra.it/' },
-  { id: 'multiastra', name: 'MultiAstra', city: 'Padova', area: 'Padova', address: 'Via Tiziano Aspetti 21', lat: 45.42081, lon: 11.88064, listed: true,
+  { id: 'multiastra', name: 'MultiAstra', city: 'Padova', area: 'Padova', address: 'Via Tiziano Aspetti 21', lat: 45.42084, lon: 11.88053, listed: true,
     screens: 3, halls: [{ name: 'Technicolor', seats: 334 }, { name: 'Astra', seats: 120 }, { name: "D'Essai", seats: 77 }],
     programmeUrl: 'https://multiastra.it/' },
-  { id: 'rex', name: 'Cinema Rex', city: 'Padova', area: 'Padova', address: "Via Sant'Osvaldo 2", lat: 45.39117, lon: 11.89218, listed: true, screens: 1,
+  { id: 'rex', name: 'Cinema Rex', city: 'Padova', area: 'Padova', address: "Via Sant'Osvaldo 2", lat: 45.39119, lon: 11.89193, listed: true, screens: 1,
     programmeUrl: 'https://www.cinemarex.it/' },
   // Castlebar, Ireland (Sam 2026-12-24): always listed. Position from Discover Ireland and Overture Maps; seat counts aren't published.
-  { id: 'mayomovieworld', name: 'Mayo Movie World', city: 'Castlebar', area: 'Castlebar, Irlanda', address: 'Mayo Leisure Point, Moneen Road', lat: 53.85668, lon: -9.28689, listed: true,
+  { id: 'mayomovieworld', name: 'Mayo Movie World', city: 'Castlebar', area: 'Castlebar, Irlanda', address: 'Mayo Leisure Point, Moneen Road', lat: 53.85688, lon: -9.28723, listed: true,
     screens: 7, programmeUrl: 'https://www.mayomovieworld.ie/' },
 ]
 
