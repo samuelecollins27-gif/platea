@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_THEATERS } from '../data/theaters'
-import { layoutFor, placeSeat, planFor, planScreens, planSeats } from './seats'
+import { readAllPlans } from './plans.testutil'
+import { findSeat, layoutFor, placeSeat, planFor, planScreens, planSeats } from './seats'
+
+readAllPlans()
 
 const count = (id: string, hall = '') => planFor(id, hall)!.rows.reduce((n, r) => n + planSeats(r).length, 0)
 
@@ -29,5 +32,26 @@ describe('plans of the Padova cinemas', () => {
     expect(at('multiastra', 'Technicolor', 'G1')).toEqual({ row: 7, x: 25 })
     expect(at('rex', '', 'A9')).toEqual({ row: 0, x: 10 })
     expect(at('rex', '', 'Y12')).toEqual({ row: 25, x: 15 })
+  })
+})
+
+describe('halls whose rows are not single letters', () => {
+  const name = (id: string, hall: string, seat: string) => findSeat(planFor(id, hall)!, seat)?.name
+  it('keeps row and seat apart when the row is a number', () => {
+    expect(name('it-catania', 'Sala 1', '10/7')).toBe('10/7')
+    expect(name('it-catania', 'Sala 1', '10-7')).toBe('10/7')
+    expect(name('it-catania', 'Sala 1', '107')).toBeUndefined()
+  })
+  it('reads two letters, balcony rows and boxes', () => {
+    expect(name('it-siracusa', 'Sala 4', 'aa 3')).toBe('AA3')
+    expect(name('it-imperia', 'Ariston', 'g12/5')).toBe('G12/5')
+    expect(name('it-imperia', 'Ariston', 'P7/2')).toBe('P7/2')
+  })
+  it('gives a seat its own row when it stands at the end of another', () => {
+    expect(name('it-caserta', 'Sala 1', 'X16')).toBe('X16')
+    expect(name('it-caserta', 'Sala 1', 'G15')).toBe('G15')
+  })
+  it('names wheelchair spaces in a row of their own', () => {
+    expect(name('it-catania', 'Sala 6', '♿2')).toBe('♿2')
   })
 })
