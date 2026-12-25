@@ -2,7 +2,7 @@ import type { Plan } from '../lib/seats'
 
 /**
  * Real plans copied by hand from the cinemas' own maps (Sam's screenshots, 2026-12-24), for halls
- * whose booking system can't be read by scripts/fetch-seatmaps.mjs, which writes only seatmaps.json.
+ * whose booking system can't be read by scripts/fetch-seatmaps.mjs, which writes only the files in seatmaps/.
  */
 type Row = Plan['rows'][number]
 

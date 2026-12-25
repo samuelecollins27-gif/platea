@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS module
-import { toPlan } from './fetch-seatmaps.mjs'
+import { seatLabel, toPlan } from './fetch-seatmaps.mjs'
 import { placeSeat, planFor, layoutFor } from '../src/lib/seats'
+import { readAllPlans } from '../src/lib/plans.testutil'
+
+readAllPlans()
 
 const seat = (fila: number, colonna: number, alias: string, tipologia = 'STANDARD') => ({ fila, colonna, alias, tipologia, web_visible: 1 })
 
@@ -17,6 +20,17 @@ describe('toPlan', () => {
       ['B', [[2, 1], [3, 2]]],
       ['A', [[1, 0, 'D'], [2, 1], [3, 2]]],
     ])
+  })
+})
+
+describe('seatLabel', () => {
+  it('reads every way Webtic names a seat', () => {
+    expect(['B/3', 'FILA B POSTO 3', '12/ 3', 'AA/3', 'POLTRONA FILA 18 POSTO 3', 'GALLERIA FILA 2 POSTO 3', 'PALCO 4 POSTO 3', 'P. D.', 'D8/', 'E/12.'].map(seatLabel))
+      .toEqual([['B', 3], ['B', 3], ['12', 3], ['AA', 3], ['18', 3], ['G2', 3], ['P4', 3], ['', 0], ['D', 8], ['E', 12]])
+  })
+  it('leaves out halls with unnumbered seats', () => {
+    expect(seatLabel('POSTO UNICO')).toBeNull()
+    expect(toPlan([seat(1, 1, 'POSTO UNICO')])).toBeNull()
   })
 })
 

@@ -379,7 +379,7 @@ button.fticket-place { padding: 4px 0; margin: -4px 0; }
 .seatmap { display: flex; flex-direction: column; gap: 10px; padding: 14px 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .seat-screen { align-self: center; width: 78%; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: var(--muted); padding-bottom: 6px; border-bottom: 3px solid var(--paper); border-radius: 0 0 50% 50% / 0 0 10px 10px; box-shadow: 0 8px 18px -10px rgba(243, 230, 207, 0.6); margin-bottom: 6px; }
 .seat-rows { display: flex; flex-direction: column; gap: 4px; }
-.seat-row { display: grid; grid-template-columns: 14px 1fr 14px; align-items: center; gap: 6px; }
+.seat-row { display: grid; grid-template-columns: var(--seat-label, 14px) 1fr var(--seat-label, 14px); align-items: center; gap: 6px; }
 .seat-label { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: center; }
 .seat-line { display: grid; gap: 3px; }
 .seat { display: block; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px 3px 5px 5px; background: #3a302a; }
@@ -398,6 +398,9 @@ button.seat { cursor: pointer; }
 /* real seating plans */
 .seatmap.real .seat-line { gap: 2px; }
 .seatmap.real .seat { border-radius: 2px 2px 4px 4px; }
+.seatmap.wide .seat-rows { position: relative; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; }
+.seatmap.wide .seat-row { min-width: calc(var(--cols) * 16px + 52px); }
+.seatmap.wide .seat-label { position: sticky; left: 0; right: 0; z-index: 1; align-self: stretch; display: grid; place-items: center; background: var(--surface); box-shadow: 0 0 0 2px var(--surface); }
 .seat.wheel { background: transparent; box-shadow: inset 0 0 0 1px #6a7fa0; border-radius: 50%; }
 @media (hover: hover) { button.seat.wheel:not(.on):hover { background: #2c3446; } }
 .seat.wheel.on { background: var(--amber); box-shadow: 0 0 0 2px rgba(244, 169, 64, 0.35), 0 0 12px rgba(244, 169, 64, 0.6); }
