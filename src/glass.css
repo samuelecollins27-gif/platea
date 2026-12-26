@@ -28,7 +28,7 @@
   }
 
   /* ---------- GLASS ---------- */
-  .tabs, .map-toggle, .map-sheet, .maplibregl-ctrl-group, .back, .theater .back, .toast, .bulk-bar, .film-hits {
+  .tabs, .map-toggle, .map-near, .map-sheet, .maplibregl-ctrl-group, .back, .theater .back, .toast, .bulk-bar, .film-hits {
     border: 1px solid var(--glass-edge);
     background: var(--glass-tint);
     -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(0.4);

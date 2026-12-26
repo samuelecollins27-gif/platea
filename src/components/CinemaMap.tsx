@@ -6,6 +6,8 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FeatureCollection, Position } from 'geojson'
 import type { Theater } from '../types'
 import { keyFestival } from '../lib/festivals'
+import type { MapStart } from '../lib/mapStart'
+import { usePosition } from '../lib/position'
 import { useI18n } from '../i18n'
 
 
@@ -16,6 +18,10 @@ interface Props {
   /** cinema hovered in the list: its pin (or the bubble holding it) lights up */
   hoverId?: string | null
   onOpen: (id: string) => void
+  /** what to show until the map is moved */
+  start: MapStart
+  /** goes up when the arrow is tapped: back to where you are */
+  toYou: number
 }
 
 setWorkerUrl(workerUrl)
@@ -65,7 +71,7 @@ function applyPalette(map: MlMap) {
       paint(id, 'text-halo-color', '#1e1813')
       layout(id, 'text-transform', 'none')
       if (id.startsWith('place')) {
-        layout(id, 'text-field', ['case', ['has', 'name:nonlatin'], ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']], ['get', 'name']])
+        layout(id, 'text-field', ['coalesce', ['get', 'name:latin'], ['get', 'name']])
         layout(id, 'text-size', id.startsWith('place_city') ? 16 : id === 'place_town' ? 13 : 12)
       } else layout(id, 'text-size', 12)
     }
@@ -76,6 +82,8 @@ function applyPalette(map: MlMap) {
 
   // the names of the quarters would crowd out the cinemas with the whole city in view
   for (const id of ['place_suburb', 'place_other']) if (map.getLayer(id)) map.setLayerZoomRange(id, 13.4, id === 'place_other' ? 14 : 15)
+  // with all of Italy in view, the regions would only sit under the tickets
+  if (map.getLayer('place_state')) map.setLayerZoomRange('place_state', 7, 12)
   const firstLine = layers.find((l) => l.type === 'line')?.id
   if (map.getSource('openmaptiles')) map.addLayer({
     id: 'gardens', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover',
@@ -129,10 +137,15 @@ function pinElement(className: string, count: string, label: string, aria: strin
   return el
 }
 
-export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen }: Props) {
+export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen, start, toYou }: Props) {
   const { t: tr } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
+  const { from, exact, status } = usePosition()
+  const startRef = useRef(start)
+  startRef.current = start
+  /** moved by hand: from then on the map stays where you put it */
+  const moved = useRef(false)
   const markers = useRef<{ marker: Marker; theater: Theater; n: number }[]>([])
   const clusters = useRef<{ marker: Marker; ids: string[] }[]>([])
   const pick = useRef(selectedId)
@@ -172,26 +185,19 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
     })
     const zoomClass = () => {
       box.current?.classList.toggle('zoomed-out', m.getZoom() < 12.6)
+      box.current?.classList.toggle('far-out', m.getZoom() < 7.5)
       box.current?.classList.toggle('close-up', m.getZoom() >= 14.5)
     }
     m.on('zoom', zoomClass)
     zoomClass()
-    const b = new LngLatBounds()
-    // open on Brescia; cinemas further away (Melzo) are a tap or a pan away
-    const home = theaters.filter((t) => t.city === 'Brescia')
-    ;(home.length ? home : theaters).forEach((t) => b.extend([t.lon, t.lat]))
-    if (!b.isEmpty()) {
-      // on the phone the map runs up behind the header: keep the pins below it
-      const head = matchMedia('(max-width: 860px)').matches ? document.querySelector<HTMLElement>('.top')?.offsetHeight ?? 0 : 0
-      m.fitBounds(b, { padding: { top: 48 + head, right: 48, bottom: 48, left: 48 }, duration: 0, maxZoom: 14 })
-    }
+    showStart(m, 0)
     // opened full screen, the map uses the extra room to spread the cinemas out, unless you had already moved it
-    let height = m.getContainer().clientHeight, moved = false
-    m.on('movestart', (e) => { if (e.originalEvent) moved = true })
+    let height = m.getContainer().clientHeight
+    m.on('movestart', (e) => { if (e.originalEvent) moved.current = true })
     m.on('resize', () => {
       const h = m.getContainer().clientHeight, grown = h > height * 1.4
       height = h
-      if (grown && !moved && !pick.current && !b.isEmpty()) m.fitBounds(b, { padding: { top: 110, right: 56, bottom: 90, left: 56 }, duration: 700, maxZoom: 14 })
+      if (grown && !moved.current && !pick.current) showStart(m, 700)
     })
     map.current = m
     return () => { m.remove(); map.current = null }
@@ -237,6 +243,7 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
           tr.map.groupAria(group.length, group.map((g) => g.theater.name).join(', ')))
         el.addEventListener('click', (e) => {
           e.stopPropagation()
+          moved.current = true
           m.fitBounds(bounds, { padding: 90, maxZoom: 15.5, duration: 600 })
         })
         clusters.current.push({ marker: new Marker({ element: el, anchor: 'center' }).setLngLat(bounds.getCenter()).addTo(m), ids: group.map((g) => g.theater.id) })
@@ -269,6 +276,50 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
   }, [theaters, counts, selectedId, tr])
 
   useEffect(() => { highlight(hoverId) }, [hoverId])
+
+  function showStart(m: MlMap, duration: number) {
+    const b = new LngLatBounds()
+    startRef.current.points.forEach((p) => b.extend([p.lon, p.lat]))
+    const big = !!box.current?.closest('.map-big')
+    // on the phone the small map runs up behind the header: keep the pins below it
+    const head = !big && matchMedia('(max-width: 860px)').matches ? document.querySelector<HTMLElement>('.top')?.offsetHeight ?? 0 : 0
+    const side = startRef.current.kind === 'italy' ? 16 : 52
+    m.fitBounds(b, { padding: big ? { top: 110, right: side, bottom: 90, left: side } : { top: (side === 16 ? 8 : 66) + head, right: side, bottom: side === 16 ? 16 : 64, left: side }, duration, maxZoom: 13.5 })
+  }
+
+  // the first films, a position found or brought up to date: the map follows only while it hasn't been moved
+  const startKey = `${start.kind}${from ? `${from.lat},${from.lon}` : ''}`
+  const shownStart = useRef(startKey)
+  useEffect(() => {
+    if (shownStart.current === startKey) return
+    const off = shownStart.current.startsWith('near') && start.kind !== 'near'
+    shownStart.current = startKey
+    // position turned off: nothing to go to, the map stays
+    if (map.current && !off && !moved.current && !pick.current) showStart(map.current, 900)
+  }, [startKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // asked for: the map goes to you even if it had been moved
+  const wasAsking = useRef(false)
+  useEffect(() => {
+    const found = wasAsking.current && status === '' && !!from
+    wasAsking.current = status === 'asking'
+    if (found && map.current && !pick.current) { moved.current = false; showStart(map.current, 900) }
+  }, [status]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (toYou && map.current) { moved.current = false; showStart(map.current, 900) }
+  }, [toYou]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // you: a dot where the phone says, a wider haze while only last time's rounded position is known
+  const here = exact ?? from
+  useEffect(() => {
+    if (!map.current || !here) return
+    const el = document.createElement('div')
+    el.className = `you${exact ? '' : ' rough'}`
+    el.setAttribute('role', 'img')
+    el.setAttribute('aria-label', tr.map.you)
+    const dot = new Marker({ element: el, anchor: 'center' }).setLngLat([here.lon, here.lat]).addTo(map.current)
+    return () => { dot.remove() }
+  }, [here?.lat, here?.lon, !!exact, tr]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // glides to a cinema once, when it is chosen: not again each time the diary changes or syncs
   const shown = useRef<string | null>(null)
