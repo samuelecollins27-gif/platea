@@ -15,7 +15,7 @@ interface Props {
   username: string | null
   onRestore: (d: AppData) => void
   onErase: () => void
-  onEraseAccount: () => void
+  onDeleteAccount: () => Promise<unknown>
   onSignOut: () => Promise<unknown>
   onJoin: () => void
   importer: ReactNode
@@ -35,10 +35,11 @@ function Fold({ title, value, open, children }: { title: string; value?: string;
 }
 
 /** The "Dati" tab: your card, the settings one per line, then the films to place. */
-export function DataView({ data, sync, username, onRestore, onErase, onEraseAccount, onSignOut, onJoin, importer, pile, focus }: Props) {
+export function DataView({ data, sync, username, onRestore, onErase, onDeleteAccount, onSignOut, onJoin, importer, pile, focus }: Props) {
   const { t, lang, setLang } = useI18n()
   const [msg, setMsg] = useState('')
   const [leaving, setLeaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [lastBackup, setLastBackup] = useState(() => localStorage.getItem('platea:lastBackup'))
   const cinemas = new Set(data.screenings.filter((s) => isPlaced(s) && s.theaterId).map(placeKey)).size
   const root = useRef<HTMLDivElement>(null)
@@ -110,12 +111,12 @@ export function DataView({ data, sync, username, onRestore, onErase, onEraseAcco
             </>
           )}
           <button type="button" className="link danger" onClick={async () => { if (await ask({ ...(sync.userId ? t.data.eraseConfirmSynced : t.data.eraseConfirm), danger: true })) onErase() }}>{t.data.erase}</button>
-          {sync.userId && <button type="button" className="link danger" onClick={async () => { if (await ask({ ...t.data.eraseAccountConfirm, danger: true })) onEraseAccount() }}>{t.data.eraseAccount}</button>}
+          {sync.userId && <button type="button" className="link danger" disabled={deleting} onClick={async () => { if (!await ask({ ...t.data.deleteAccountConfirm, danger: true })) return; setDeleting(true); try { await onDeleteAccount() } finally { setDeleting(false) } }}>{deleting ? t.sync.wait : t.data.deleteAccount}</button>}
         </Fold>
       </div>
 
       {pile}
-      <p className="sub build">{t.data.version} {__BUILD__}</p>
+      <p className="sub build"><a href={`./privacy.html${lang === 'en' ? '#en' : ''}`}>{t.data.privacy}</a><br />{t.data.version} {__BUILD__}</p>
     </div>
   )
 }
