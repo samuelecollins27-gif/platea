@@ -36,11 +36,19 @@ export function locate(quiet = false) {
       // turned off meanwhile
       if (quiet && !get().from) return
       readAt = Date.now()
-      const from = { lat: coords.latitude, lon: coords.longitude }
+      const here = { lat: coords.latitude, lon: coords.longitude }
+      // hardly moved: nothing changes place on the screen
+      const last = get().from
+      const from = last && km(last, here) < 1 ? last : here
       safeSet(KEY, JSON.stringify({ lat: Math.round(from.lat * 100) / 100, lon: Math.round(from.lon * 100) / 100 }))
       set({ from, fresh: true, status: '' })
     },
-    () => { if (!quiet) set({ status: 'failed' }) },
+    (e) => {
+      if (quiet) return
+      // the phone said no: the last position goes too, so the button is not left on
+      if (e.code === e.PERMISSION_DENIED) forgetPosition()
+      set({ status: 'failed' })
+    },
     { timeout: 10000, maximumAge: OLD },
   )
 }

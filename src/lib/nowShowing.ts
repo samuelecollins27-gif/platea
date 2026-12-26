@@ -99,16 +99,25 @@ export function km(a: Point, b: Point): number {
   return 12742 * Math.asin(Math.sqrt(h))
 }
 
-/** what counts as near: a short drive */
-const NEAR = 30
-export interface NearFilm { film: NowFilm; nearest?: { theater: Theater; far: number } }
+export interface NearCinema { theater: Theater; far: number }
 
-/** The films in the order they are easiest to see from a place: first those in most cinemas nearby, then the nearest. */
-export function nearestFilms(films: NowFilm[], theaters: Theater[], from: Point): NearFilm[] {
-  const far = new Map(theaters.map((theater) => [theater.id, { theater, far: km(from, theater) }]))
-  return films.map((film) => {
-    const at = [...new Set(film.at.map((x) => x.theaterId))].flatMap((id) => far.get(id) ?? []).sort((a, b) => a.far - b.far)
-    return { film, nearest: at[0], near: at.filter((x) => x.far <= NEAR).length }
-  }).sort((a, b) => b.near - a.near || (a.near ? places(b.film) - places(a.film) : (a.nearest?.far ?? Infinity) - (b.nearest?.far ?? Infinity)))
-    .map(({ film, nearest }) => ({ film, nearest }))
+/** The cinema nearest to a place among those that have the film. */
+export function nearestWith(film: NowFilm, theaters: Theater[], from: Point): NearCinema | undefined {
+  const ids = new Set(film.at.map((x) => x.theaterId))
+  return theaters.filter((x) => ids.has(x.id)).map((theater) => ({ theater, far: km(from, theater) })).sort((a, b) => a.far - b.far)[0]
+}
+
+/**
+ * Every film with a show up to the day `until`, once, cinema by cinema: all those of the nearest one, then what the
+ * second nearest adds, and so on. Cinemas that add nothing are left out; within one, the most widely shown come first.
+ */
+export function filmsByCinema(films: NowFilm[], theaters: Theater[], from: Point, until: string): (NearCinema & { films: NowFilm[] })[] {
+  const left = new Set(films)
+  const on = new Map<string, Set<NowFilm>>()
+  for (const f of films) for (const { theaterId, film } of f.at) if (film.shows.some((s) => s.d <= until)) on.set(theaterId, (on.get(theaterId) ?? new Set()).add(f))
+  return theaters.filter((x) => on.has(x.id)).map((theater) => ({ theater, far: km(from, theater) })).sort((a, b) => a.far - b.far).flatMap((c) => {
+    const added = films.filter((f) => left.has(f) && on.get(c.theater.id)!.has(f))
+    for (const f of added) left.delete(f)
+    return added.length ? [{ ...c, films: added }] : []
+  })
 }
