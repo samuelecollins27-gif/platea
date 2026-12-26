@@ -1,9 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
 import { TMDB_KEY } from '../config'
-import type { Screening } from '../types'
-import { isYearOnly, todayISO } from './format'
+import { todayISO } from './format'
 import { safeSet } from './storage'
-import { sameFilm } from './titleKey'
 
 /**
  * Tells that "Storie Parallele" and "Parallel Tales" are one film: both titles are looked up on
@@ -78,28 +75,4 @@ export function knownSame(a: { title: string; year?: number }, b: { title: strin
 export async function sameOnTmdb(a: { title: string; year?: number }, b: { title: string; year?: number }): Promise<boolean> {
   const [x, y] = await Promise.all([filmId(a.title, a.year), filmId(b.title, b.year)])
   return x > 0 && x === y
-}
-
-/**
- * For films in cinemas now: which of your screenings are of that film, newest first.
- * Titles are compared directly, then through TMDb for the ones translated beyond recognition.
- */
-export function useSeen(screenings: Screening[], titles: string[]): (title: string) => Screening[] {
-  const [, found] = useState(0)
-  const byDate = useMemo(() => [...screenings].sort((a, b) => b.date.localeCompare(a.date)), [screenings])
-  const sig = titles.join('\n')
-  useEffect(() => {
-    const open = titles.filter((title) => !byDate.some((s) => sameFilm(s.title, title)))
-    if (!open.length) return
-    // a film still showing was seen lately; older visits don't need a lookup each
-    const since = todayISO(540)
-    const jobs = [...open.map((title) => filmId(title)), ...byDate.filter((s) => s.date >= (isYearOnly(s.date) ? since.slice(0, 4) : since)).map((s) => filmId(s.title, s.year))]
-    let alive = true
-    Promise.all(jobs).then(() => alive && found((n) => n + 1))
-    return () => { alive = false }
-  }, [byDate, sig]) // eslint-disable-line react-hooks/exhaustive-deps
-  return (title) => {
-    const id = cache()[keyOf(title)]
-    return byDate.filter((s) => sameFilm(s.title, title) || (!!id && cache()[keyOf(s.title, s.year)] === id))
-  }
 }

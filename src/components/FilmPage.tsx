@@ -1,6 +1,7 @@
 import type { Screening, Theater } from '../types'
-import { useI18n } from '../i18n'
+import { fmtDate, useI18n } from '../i18n'
 import { useFilmInfo, useFilmPlot } from '../lib/filmInfo'
+import type { InItaly } from '../lib/anyFilm'
 import { usePoster } from '../lib/posters'
 import type { Friend } from '../lib/friends'
 import { useFilmName } from '../lib/filmTitle'
@@ -35,12 +36,28 @@ interface Props {
   onOpenFestival: (id: string) => void
   /** tapping one of your screenings opens it */
   onOpenVisit?: (id: string) => void
-  /** extra blocks under the plot (the log button) */
+  /** whether it is in Italian cinemas; absent when the page is about a screening */
+  inItaly?: InItaly
+  /** extra blocks above the plot (the log button) */
   children?: React.ReactNode
 }
 
+/** Whether the film is in Italian cinemas, as far as TMDb knows. */
+function InCinemas({ at }: { at: InItaly }) {
+  const { t } = useI18n()
+  const day = 'day' in at && at.day ? fmtDate(at.day, t) : ''
+  const w = t.film.italy
+  return (
+    <p className={`film-italy ${at.is}`} role="status">
+      <b>{at.is === 'soon' ? w.soon(day) : w[at.is]}</b>
+      {(at.is === 'now' || at.is === 'no') && day && <span>{w.out(day)}</span>}
+      {at.is === 'no' && <span>{w.maybe}</span>}
+    </p>
+  )
+}
+
 /** A film's page: poster and credits, a ticket for each of your screenings, then the plot. */
-export function FilmPage({ screening, film, others, theaters, theirs, friends, me, onOpenFriend, onBack, onEdit, onRate, onOpenTheater, onOpenFestival, onOpenVisit, children }: Props) {
+export function FilmPage({ screening, film, others, theaters, theirs, friends, me, onOpenFriend, onBack, onEdit, onRate, onOpenTheater, onOpenFestival, onOpenVisit, inItaly, children }: Props) {
   const { t } = useI18n()
   const name = useFilmName()
   const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
@@ -65,6 +82,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
           {info?.directors.length ? <span className="film-dir">{t.film.by(info.directors.join(', '))}</span> : null}
         </div>
       </div>
+      {inItaly && <InCinemas at={inItaly} />}
       {(theirs ? others.length > 0 : others.length > 1) && <h2 className="label">{others.length > 1 ? (theirs ? t.film.theyTimes : t.film.seenTimes)(others.length) : t.film.theirScreening}</h2>}
       {others.map((o) => (
         <FilmTicket key={o.id} screening={o} theater={theater(o.theaterId)} current={others.length > 1 && o.id === s.id}

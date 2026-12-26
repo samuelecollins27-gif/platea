@@ -2,12 +2,12 @@ import { TMDB_KEY } from '../config'
 import type { Lang } from '../i18n'
 import { sameTitle } from './titleKey'
 
-export interface FilmHit { id: number; title: string; year?: number; released?: string; poster?: string; small?: string }
+export interface FilmHit { id: number; title: string; /** when it differs */ original?: string; year?: number; released?: string; poster?: string; small?: string }
 
 export const tmdbEnabled = () => TMDB_KEY.trim().length > 0
 
 /** Searches TMDb for films matching `q` with titles in the app's language. */
-export async function searchFilms(q: string, lang: Lang, signal?: AbortSignal): Promise<FilmHit[]> {
+export async function searchFilms(q: string, lang: Lang, signal?: AbortSignal, most = 8): Promise<FilmHit[]> {
   const key = TMDB_KEY.trim()
   if (!key) return []
   const bearer = key.startsWith('eyJ') // v4 read access token
@@ -18,10 +18,11 @@ export async function searchFilms(q: string, lang: Lang, signal?: AbortSignal): 
   if (!bearer) url.searchParams.set('api_key', key)
   const res = await fetch(url, { signal, headers: bearer ? { Authorization: `Bearer ${key}` } : undefined })
   if (!res.ok) throw new Error(`TMDb ${res.status}`)
-  const json = (await res.json()) as { results?: { id: number; title: string; release_date?: string; poster_path?: string | null }[] }
-  return (json.results ?? []).slice(0, 8).map((r) => ({
+  const json = (await res.json()) as { results?: { id: number; title: string; original_title?: string; release_date?: string; poster_path?: string | null }[] }
+  return (json.results ?? []).slice(0, most).map((r) => ({
     id: r.id,
     title: r.title,
+    original: r.original_title && r.original_title !== r.title ? r.original_title : undefined,
     year: /^\d{4}/.test(r.release_date ?? '') ? Number(r.release_date!.slice(0, 4)) : undefined,
     released: r.release_date || undefined,
     poster: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : undefined,

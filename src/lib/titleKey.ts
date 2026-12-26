@@ -10,6 +10,14 @@ const WORDS: Record<string, string> = { parte: 'part', capitolo: 'chapter', epis
  * Letterboxd's "Dune: Part Three" both become "dune part 3".
  */
 export function titleKey(title: string): string {
+  let key = keys.get(title)
+  if (key === undefined) keys.set(title, (key = makeKey(title)))
+  return key
+}
+/** a search compares every film found with the whole diary, at every letter typed */
+const keys = new Map<string, string>()
+
+function makeKey(title: string): string {
   const key = title
     .toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')

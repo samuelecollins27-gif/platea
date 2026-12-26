@@ -8,6 +8,7 @@ import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } fro
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { km } from '../lib/distance'
 import { plain, searchNow, type NowFilm } from '../lib/inCinemas'
+import { screeningsOf, useAnyFilm } from '../lib/anyFilm'
 import { byDistance, usePosition } from '../lib/position'
 import { NearButton } from './NearButton'
 import { NowStrip } from './NowStrip'
@@ -18,8 +19,10 @@ interface Props {
   screenings: Screening[]
   /** the films in Italian cinemas */
   nowFilms: NowFilm[]
-  /** a film in cinemas now */
-  onOpenNow: (film: NowFilm) => void
+  /** any film, on TMDb */
+  onOpenFilm: (film: NowFilm) => void
+  /** one of your screenings */
+  onOpenSeen: (id: string) => void
   onOpenTheater: (id: string) => void
   /** pointer over a cinema card (null when it leaves): highlights its pin */
   onHover: (id: string | null) => void
@@ -29,8 +32,11 @@ interface Props {
   onGoLog: () => void
 }
 
+/** cinemas a search shows before the films, so the films stay in sight */
+const FEW = 4
+
 export function HomePanel(p: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { from, status } = usePosition()
   const nearFirst = byDistance(from)
   /** lists put in a new order come in softly instead of jumping */
@@ -52,6 +58,12 @@ export function HomePanel(p: Props) {
   const notYet = from ? notYetAll.filter((x, i) => i < 12 || x.custom) : notYetAll.filter(near)
   const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12) : []
   const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).sort(nearFirst).slice(0, 60) : []
+  const [allCinemas, setAllCinemas] = useKept('allCinemas', () => '')
+  const shownCinemas = allCinemas === q || foundCinemas.length <= FEW + 1 ? foundCinemas : foundCinemas.slice(0, FEW)
+  // every other film comes last: it arrives a moment later and must not push down what is already there
+  const any = useAnyFilm(query, lang)
+  const otherFilms = any.films.filter((f) => !foundFilms.some((x) => x.id === f.id))
+  const diaryFilms = q && any.state === 'failed' ? p.screenings.filter((s, i, all) => matches(q, s.title) && all.findIndex((x) => x.title === s.title && x.year === s.year) === i).slice(0, 12) : []
   const elsewhere = notYetAll.length - notYet.length
   const otherFestivals = FESTIVALS.filter((f) => (q ? matches(q, `${f.fullName} ${f.city}`) : !festivals.has(f.id)))
   const away = (x: Theater) => (from ? `, ${t.where.km(km(from, x))}` : '')
@@ -82,32 +94,47 @@ export function HomePanel(p: Props) {
       </span>
     </button>
   )
-  // one search for everything: films showing now, cinemas by name or town, festivals
+  const filmRow = (f: NowFilm, now = false) => (
+    <button key={f.id} type="button" className="row quiet film-row" onClick={() => p.onOpenFilm(f)}>
+      <Poster title={f.title} year={f.year} src={f.poster} className="sm" />
+      <span className="row-text">
+        <span className="row-title">{f.title}</span>
+        {(f.year || f.original) && <span className="row-sub">{[f.year, f.original].filter(Boolean).join(', ')}</span>}
+        {(now || seen(f)) && <span className="row-sub film-marks">{now && <b>{t.home.onNow}</b>}{seen(f) && <span>{t.home.seen}</span>}</span>}
+      </span>
+    </button>
+  )
+  const seen = (f: NowFilm) => screeningsOf(p.screenings, { titles: f.original ? [f.title, f.original] : [f.title], years: [f.year] }).length > 0
+  // one search for everything: films in cinemas, cinemas by name or town, festivals, then any film
   const search = (
     <input className="fld search home-search" type="search" enterKeyHint="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
       onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'start', behavior: 'smooth' })}
       placeholder={t.home.searchAll} aria-label={t.home.searchAria} />
   )
-  const strip = p.nowFilms.length > 0 && <NowStrip films={p.nowFilms} onOpen={p.onOpenNow} />
+  const strip = p.nowFilms.length > 0 && <NowStrip films={p.nowFilms} onOpen={p.onOpenFilm} />
   if (q) return (
     <div className="stack home-found">
       {search}
       {foundFilms.length > 0 && <h2 className="label">{t.where.now}</h2>}
-      {foundFilms.map((f) => (
-        <button key={f.id} type="button" className="row quiet film-row" onClick={() => p.onOpenNow(f)}>
-          <Poster title={f.title} year={f.year} src={f.poster} className="sm" />
-          <span className="row-text">
-            <span className="row-title">{f.title}</span>
-            {f.original && <span className="row-sub">{f.original}</span>}
-          </span>
-        </button>
-      ))}
+      {foundFilms.map((f) => filmRow(f))}
       {foundCinemas.length > 0 && <h2 className="label">{t.home.allCinemas}</h2>}
-      {foundCinemas.map(cinemaRow)}
+      {shownCinemas.map(cinemaRow)}
+      {shownCinemas.length < foundCinemas.length && <button type="button" className="link" onClick={() => setAllCinemas(q)}>{t.home.moreCinemas(foundCinemas.length - shownCinemas.length)}</button>}
       {otherFestivals.length > 0 && <h2 className="label">{t.festival.label}</h2>}
       {otherFestivals.map(festivalRow)}
-      {!foundFilms.length && !foundCinemas.length && !otherFestivals.length && (
-        <p className="empty-search">{t.home.noMatch} <button type="button" className="link" onClick={() => setQuery('')}>{t.home.clearSearch}</button></p>
+      {otherFilms.length > 0 && <h2 className="label">{foundFilms.length ? t.home.moreFilms : t.home.films}</h2>}
+      {otherFilms.map((f) => filmRow(f, p.nowFilms.some((x) => x.id === f.id)))}
+      {diaryFilms.length > 0 && <h2 className="label">{t.home.seenFilms}</h2>}
+      {diaryFilms.map((s) => (
+        <button key={s.id} type="button" className="row quiet film-row" onClick={() => p.onOpenSeen(s.id)}>
+          <Poster title={s.title} year={s.year} src={s.poster} className="sm" />
+          <span className="row-text"><span className="row-title">{s.title}</span>{s.year && <span className="row-sub">{s.year}</span>}</span>
+        </button>
+      ))}
+      {any.state === 'searching' && !otherFilms.length && <p className="empty-search" role="status">{t.home.searching}</p>}
+      {any.state === 'failed' && <p className="empty-search" role="status">{t.home.noFilms} <button type="button" className="link" onClick={any.retry}>{t.home.retry}</button></p>}
+      {(any.state === 'done' || any.state === 'idle') && !foundFilms.length && !foundCinemas.length && !otherFestivals.length && !otherFilms.length && (
+        <p className="empty-search">{any.state === 'done' ? t.home.noMatch : t.home.noMatchHere} <button type="button" className="link" onClick={() => setQuery('')}>{t.home.clearSearch}</button></p>
       )}
     </div>
   )

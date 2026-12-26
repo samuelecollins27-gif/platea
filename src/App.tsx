@@ -29,7 +29,7 @@ import { useFriends, loadFriendDiary } from './lib/friends'
 import { filmsWith, useShared } from './lib/together'
 import { useInCinemas } from './lib/inCinemas'
 import { todayISO } from './lib/format'
-import { useSeen } from './lib/filmId'
+import { inItaly, screeningsOf, useFilmDetails } from './lib/anyFilm'
 import { fromEmailLink, useSync } from './lib/sync'
 import { hasOwner, safeSet } from './lib/storage'
 import { placeFromTags } from './lib/letterboxd'
@@ -44,13 +44,12 @@ type View =
   | { name: 'map' }
   | { name: 'theater'; id: string }
   | { name: 'festival'; id: string }
-  | { name: 'log'; theaterId?: string; festival?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster'>> }
+  | { name: 'log'; theaterId?: string; festival?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster' | 'year'>> }
   | { name: 'edit'; id: string }
   /** friendId: a film from a friend's diary (read-only) */
   | { name: 'film'; id: string; from?: View; friendId?: string }
-  /** a film in cinemas now, opened from the row or the search */
-  /** a film showing now: which cinemas have it, and when */
-  | { name: 'nowFilm'; title: string; year?: number }
+  /** any film, opened from the row of films in cinemas or from the search; id: TMDb's */
+  | { name: 'nowFilm'; title: string; year?: number; id?: number; original?: string; poster?: string }
   | { name: 'stats' }
   /** the films behind a number of the statistics; friend: of theirs */
   | { name: 'statFilms'; pick: StatPick; year: number | 'all'; friend?: { id: string; username: string } }
@@ -343,7 +342,9 @@ export default function App() {
   // cinema card under the pointer in the list, echoed on its map pin
   const [hoverId, setHoverId] = useState<string | null>(null)
 
-  const seen = useSeen(shared, view.name === 'nowFilm' ? [view.title] : [])
+  // a film opened from the search or the row: what TMDb knows of it
+  const onNow = view.name === 'nowFilm' ? nowFilms.find((x) => (view.id ? x.id === view.id : x.title === view.title && x.year === view.year)) : undefined
+  const details = useFilmDetails(view.name === 'nowFilm' ? view.id ?? onNow?.id : undefined)
 
   // back to a film that was deleted meanwhile (or signed out of): nothing to show, so home
   const missing = (view.name === 'edit' || (view.name === 'film' && !view.friendId)) && !data.screenings.some((x) => x.id === view.id)
@@ -369,7 +370,8 @@ export default function App() {
           theaters={listed}
           screenings={data.screenings}
           nowFilms={nowFilms}
-          onOpenNow={(f) => go({ name: 'nowFilm', title: f.title, year: f.year })}
+          onOpenFilm={(f) => go({ name: 'nowFilm', id: f.id, title: f.title, year: f.year, original: f.original, poster: f.poster })}
+          onOpenSeen={(id) => go({ name: 'film', id })}
           onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
           onOpenFestival={(id) => { setHoverId(null); go({ name: 'festival', id }) }}
           onHover={setHoverId}
@@ -499,23 +501,26 @@ export default function App() {
     }
     case 'nowFilm': {
       const v = view
-      const f = nowFilms.find((x) => x.title === v.title && x.year === v.year)
-      const mine = seen(v.title)
-      const poster = mine[0]?.poster ?? f?.poster
+      const year = details?.year ?? v.year
+      const mine = screeningsOf(shared, { titles: [v.title, v.original, ...(details?.titles ?? [])].filter((x) => !!x) as string[], years: [year] })
+      const poster = v.poster ?? onNow?.poster
       screen = (
         <FilmPage
-          key={v.title}
-          film={{ title: mine[0]?.title ?? v.title, year: mine[0]?.year ?? v.year, poster }}
+          key={v.id ?? v.title}
+          screening={mine[0]}
+          film={{ title: v.title, year, poster }}
           others={mine}
+          inItaly={inItaly(!!onNow, details)}
           theaters={data.theaters}
           friends={friends.friends}
           onOpenFriend={(id, username) => go({ name: 'friend', id, username })}
           onBack={() => (entry()?.prev ? stepBack() : go({ name: 'map' }))}
+          onEdit={(id) => go({ name: 'edit', id })}
+          onRate={(id, rating) => dispatch({ type: 'updateScreening', id, patch: { rating } })}
           onOpenTheater={(id) => go({ name: 'theater', id })}
           onOpenFestival={(id) => go({ name: 'festival', id })}
-          onOpenVisit={(id) => go({ name: 'film', id, from: v })}
         >
-          {!mine.length && <button type="button" className="btn ghost" onClick={() => go({ name: 'log', prefill: { title: v.title, date: todayISO(), poster } })}>{t.where.logIt}</button>}
+          {!mine.length && <button type="button" className="btn ghost" onClick={() => go({ name: 'log', prefill: { title: v.title, year, date: todayISO(), poster } })}>{t.where.logIt}</button>}
         </FilmPage>
       )
       break

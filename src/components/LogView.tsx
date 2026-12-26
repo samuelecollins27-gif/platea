@@ -35,7 +35,7 @@ interface Props {
   /** the cinema this form was opened from: it wins over the one in an unfinished log */
   openedAt?: string
   /** fields filled in advance, e.g. from a film in cinemas now */
-  prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster'>>
+  prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster' | 'year'>>
   onSave: (s: Omit<Screening, 'id' | 'source'>) => void
   onDelete?: () => void
   onCancel?: () => void
@@ -51,7 +51,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const firstTheater = defaultTheaterId ?? (sorted.find((x) => x.city === 'Brescia') ?? sorted[0])?.id ?? ''
   const [blank, setBlank] = useState(() => ({
     title: existing?.title ?? prefill?.title ?? '',
-    year: existing?.year ? String(existing.year) : '',
+    year: String(existing?.year ?? prefill?.year ?? ''),
     date: existing?.date ?? prefill?.date ?? todayISO(),
     theaterId: existing ? existing.theaterId ?? '' : openedFestival ? '' : firstTheater,
     festival: existing?.festival || openedFestival || '',
