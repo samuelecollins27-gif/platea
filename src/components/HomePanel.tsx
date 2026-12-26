@@ -24,8 +24,6 @@ interface Props {
   home: Theater
   /** where and when a film is showing */
   onOpenNow: (title: string) => void
-  /** all the films showing now, on a page of their own */
-  onOpenAllNow: () => void
   onOpenTheater: (id: string) => void
   /** pointer over a cinema card (null when it leaves): highlights its pin */
   onHover: (id: string | null) => void
@@ -100,7 +98,7 @@ export function HomePanel(p: Props) {
       onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'start', behavior: 'smooth' })}
       placeholder={t.home.searchAll} aria-label={t.home.searchAria} />
   )
-  const strip = nowNear.length > 0 && <NowStrip cinemas={nowNear} onOpen={p.onOpenNow} onOpenAll={p.onOpenAllNow} onOpenTheater={p.onOpenTheater} />
+  const strip = nowNear.length > 0 && <NowStrip cinemas={nowNear} onOpen={p.onOpenNow} onOpenTheater={p.onOpenTheater} />
   if (q) return (
     <div className="stack home-found">
       {search}

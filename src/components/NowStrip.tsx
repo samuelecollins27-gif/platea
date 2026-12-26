@@ -12,12 +12,11 @@ interface Props {
   /** every film once, under the nearest cinema that has it */
   cinemas: OnNow
   onOpen: (title: string) => void
-  onOpenAll: () => void
   onOpenTheater: (id: string) => void
 }
 
 /** A cinema's name over its films, with how far it is once the position is known: a tap opens its page. */
-export function NowPlace({ cinema: { theater: x, far }, onOpen }: { cinema: NearCinema; onOpen: () => void }) {
+function NowPlace({ cinema: { theater: x, far }, onOpen }: { cinema: NearCinema; onOpen: () => void }) {
   const { t } = useI18n()
   const { from } = usePosition()
   return (
@@ -28,7 +27,7 @@ export function NowPlace({ cinema: { theater: x, far }, onOpen }: { cinema: Near
   )
 }
 
-export function NowFilmButton({ film: f, onOpen }: { film: NowFilm; onOpen: () => void }) {
+function NowFilmButton({ film: f, onOpen }: { film: NowFilm; onOpen: () => void }) {
   return (
     <button type="button" className="now-film" data-film={f.key} onClick={onOpen}>
       <Poster title={f.title} src={f.poster} />
@@ -38,7 +37,7 @@ export function NowFilmButton({ film: f, onOpen }: { film: NowFilm; onOpen: () =
 }
 
 /** The films showing now, a row of posters to slide, cinema by cinema from the nearest: a tap says where and when. */
-export function NowStrip({ cinemas, onOpen, onOpenAll, onOpenTheater }: Props) {
+export function NowStrip({ cinemas, onOpen, onOpenTheater }: Props) {
   const { t } = useI18n()
   const { status } = usePosition()
   const row = useRef<HTMLDivElement>(null)
@@ -116,7 +115,6 @@ export function NowStrip({ cinemas, onOpen, onOpenAll, onOpenTheater }: Props) {
       </div>
       {arrow(1, ends.last)}
       </div>
-      <button type="button" className="btn ghost now-more" onClick={() => leave(onOpenAll)}>{t.where.allFilms(cinemas.reduce((n, c) => n + c.films.length, 0))}</button>
     </section>
   )
 }
