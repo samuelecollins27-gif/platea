@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useStore, emptyData, removedKeys, stable } from './lib/store'
+import { useStore, removedKeys, stable } from './lib/store'
 import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
 import { MapNear } from './components/MapNear'
@@ -604,7 +604,11 @@ export default function App() {
           focus={view.focus}
           onRestore={(d) => dispatch({ type: 'replaceAll', data: d })}
           onErase={async () => { await sync.eraseDevice(); go({ name: 'map' }, true) }}
-          onEraseAccount={() => dispatch({ type: 'replaceAll', data: emptyData() })}
+          onDeleteAccount={async () => {
+            if (!await sync.deleteAccount()) { setToast(t.data.deleteAccountFailed); return }
+            setGoodbye(t.data.accountDeleted)
+            go({ name: 'map' }, true)
+          }}
           onSignOut={async () => {
             const safe = await sync.signOut()
             setGoodbye(safe ? t.sync.signedOut : t.sync.signedOutKept)
@@ -654,7 +658,7 @@ export default function App() {
       <Welcome
         sync={sync}
         films={hasOwner() ? 0 : data.screenings.length}
-        returning={hasOwner() || !!goodbye || location.hash === SIGN_IN}
+        returning={hasOwner() || (!!goodbye && goodbye !== t.data.accountDeleted) || location.hash === SIGN_IN}
         note={goodbye}
         onSkip={() => {
           safeSet(NO_ACCOUNT, `films:${data.screenings.length}`)

@@ -63,7 +63,7 @@ self.addEventListener('fetch', (e) => {
   if (!url.startsWith(ROOT)) return
   const path = url.slice(ROOT.length).split(/[?#]/)[0]
   if (path === 'version.json' || path === 'sw.js') return
-  if (req.mode === 'navigate') return e.respondWith(app())
+  if (req.mode === 'navigate' && path !== 'privacy.html') return e.respondWith(app())
   if (/^assets\/.*\.json$/.test(path)) return e.respondWith(saved(req, PLANS))
   if (path.startsWith('assets/')) return e.respondWith(saved(req, CACHE))
   if (FILES.includes(path)) return e.respondWith(fresh(req, './' + path))

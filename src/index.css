@@ -711,6 +711,7 @@ button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber);
 .gate-pass { position: relative; }
 .gate-pass .fld { padding-right: 92px; }
 .gate-pass button { position: absolute; right: 2px; top: 0; height: 52px; padding: 0 12px; border: 0; background: none; color: var(--muted); font-size: 14px; }
+.gate-legal { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); text-align: center; }
 .gate-links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 16px; }
 .gate-links .link:only-child { margin: 0 auto; }
 
