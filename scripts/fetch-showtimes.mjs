@@ -1,31 +1,21 @@
 // Fetches the programme of the cinemas shown in the app and writes public/showtimes.json:
-// Moretto, Oz and Sociale from ilregnodelcinema.com; Nuovo Eden, Arcadia Melzo and Porto Astra from Webtic;
+// Nuovo Eden, Arcadia Melzo and Porto Astra from Webtic;
 // MultiAstra and Mayo Movie World from their own sites; Sereno, Santa Giulia and Rex from listing sites;
 // the main cinema of every province from Webtic or ComingSoon (scripts/venues.mjs).
 // The cinemas' sites are read only by the deploy workflow's two scheduled runs a day. A deploy for new code
 // runs this with --keep, which takes the programme already online and asks the cinemas nothing.
 // A cinema whose page can't be read keeps the programme published last time, or is left out.
+// Moretto, Oz and Sociale are left out: their site (ilregnodelcinema.com) forbids copying the programme. Don't add them
+// back, from there or from a listing site, without the cinemas' permission.
 import { writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { COMINGSOON_PAGES, WEBTIC_IDS } from './venues.mjs'
-
-const BASE = 'https://www.ilregnodelcinema.com'
-export const SOURCES = {
-  moretto: `${BASE}/moretto/index.php`,
-  oz: `${BASE}/multisalaoz/index.php`,
-  sociale: `${BASE}/sociale/index.php`,
-}
 
 const ENTITIES = { amp: '&', quot: '"', apos: "'", nbsp: ' ', agrave: 'à', egrave: 'è', eacute: 'é', igrave: 'ì', ograve: 'ò', ugrave: 'ù', Agrave: 'À', Egrave: 'È', Eacute: 'É', Igrave: 'Ì', Ograve: 'Ò', Ugrave: 'Ù', rsquo: '’', lsquo: '‘' }
 const decode = (s) => s
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
   .replace(/&([a-zA-Z]+);/g, (m, n) => ENTITIES[n] ?? m)
 const text = (s) => decode(s.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim()
-const field = (block, cls) => {
-  const m = block.match(new RegExp(`<div class="${cls}">([\\s\\S]*?)</div>`))
-  // "Regia: …" loses its label; a title keeps its colon ("JUMANJI: OPEN WORLD")
-  return m ? text(cls === 'titolo' ? m[1] : m[1].replace(/<strong>[^<]*:\s*<\/strong>/, '')) : undefined
-}
 
 /** "17/12" → "2026-12-17", picking the year that puts the date closest to `now`. */
 export function isoDay(dm, now = new Date()) {
@@ -34,50 +24,6 @@ export function isoDay(dm, now = new Date()) {
   if (m < now.getMonth() + 1 - 6) y += 1
   else if (m > now.getMonth() + 1 + 6) y -= 1
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-}
-
-/** Splits "AVENGERS - DOOMSDAY | FILM IN INGLESE" into a clean title and a version label. */
-export function splitTitle(raw) {
-  let t = raw.replace(/^NEW!\s*/i, '').replace(/\[[^\]]*\]/g, '').replace(/\s+-\s+V\.?M\.?\s*1[48]\b/i, '').trim()
-  let version
-  const bar = t.indexOf(' | ')
-  if (bar > 0) { version = t.slice(bar + 3).trim(); t = t.slice(0, bar).trim() }
-  return { title: t.replace(/\s{2,}/g, ' '), version }
-}
-
-/** Reads one cinema page into a list of films with their show times. */
-export function parseProgramme(html, now = new Date()) {
-  const films = new Map()
-  const blocks = html.split(/<div class="filmContainer[^"]*"/).slice(1)
-  for (const block of blocks) {
-    const titleRaw = field(block, 'titolo')
-    if (!titleRaw) continue
-    const { title, version } = splitTitle(titleRaw)
-    const id = block.match(/idFilm="(\d+)"/i)?.[1]
-    const shows = []
-    for (const li of block.matchAll(/<li class="hours[^"]*">([\s\S]*?)<\/li>/g)) {
-      const day = li[1].match(/(\d{1,2}\/\d{1,2})/)?.[1]
-      if (!day) continue
-      for (const tm of li[1].matchAll(/<span class="orario[^"]*"[^>]*>\s*(\d{1,2}[:.]\d{2})\s*<\/span>/g)) {
-        shows.push({ d: isoDay(day, now), t: tm[1].replace('.', ':').padStart(5, '0'), ...(version ? { v: version } : {}) })
-      }
-    }
-    if (!shows.length) continue
-    const key = title.toLowerCase()
-    const prev = films.get(key)
-    if (prev) { prev.shows.push(...shows); continue }
-    const runtime = Number(field(block, 'durata')?.match(/\d+/)?.[0]) || undefined
-    films.set(key, {
-      title,
-      ...(id ? { poster: `${BASE}/cvu/modules/img_switcher.php?idfilm=${id}&type=446&ext=jpg` } : {}),
-      director: field(block, 'regia'),
-      genre: field(block, 'genere'),
-      runtime,
-      shows,
-    })
-  }
-  for (const f of films.values()) f.shows.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t))
-  return [...films.values()].sort((a, b) => a.title.localeCompare(b.title, 'it'))
 }
 
 // Nuovo Eden sells its tickets through Webtic, whose public programme feed lists every show
@@ -434,9 +380,12 @@ async function write(out) {
   await writeFile(dir + 'showtimes.json', JSON.stringify(out))
 }
 
+/** The cinemas whose programme is read. One taken out of here also leaves the site at the next deploy. */
+const READ = new Set([...Object.keys(WEBTIC_VENUES), 'multiastra', 'mayomovieworld', ...Object.keys(LISTINGS), ...Object.keys(COMINGSOON_PAGES)])
+
 /** The programme online now, without the days gone by. Throws when there is none to keep: the site then stays as it is. */
-export function kept(live, today = romeDay()) {
-  const cinemas = Object.entries(live?.cinemas ?? {}).map(([id, c]) => [id, { ...c, films: tidy(c.films, today) }])
+export function kept(live, today = romeDay(), ids = READ) {
+  const cinemas = Object.entries(live?.cinemas ?? {}).filter(([id]) => ids.has(id)).map(([id, c]) => [id, { ...c, films: tidy(c.films, today) }])
   if (!cinemas.length) throw new Error('no programme online to keep')
   return { ...live, cinemas: Object.fromEntries(cinemas) }
 }
@@ -457,7 +406,7 @@ async function keep() {
 }
 
 async function main() {
-  const out = { updated: new Date().toISOString(), source: BASE, cinemas: {} }
+  const out = { updated: new Date().toISOString(), cinemas: {} }
   const last = await fetch(LIVE, { signal: AbortSignal.timeout(20000) }).then((r) => r.json()).then((j) => j.cinemas ?? {}).catch(() => ({}))
   /** one cinema: what it publishes now, or what it published last time when it can't be read */
   async function add(id, url, read) {
@@ -474,7 +423,6 @@ async function main() {
   }
   const own = { 'User-Agent': 'Platea (personal cinema diary)' }
   const jobs = [
-    ...Object.entries(SOURCES).map(([id, url]) => () => add(id, url, async () => ({ films: parseProgramme(await page(url, own)) }))),
     ...Object.entries(WEBTIC_VENUES).map(([id, v]) => () => add(id, v.url, () => fetchWebtic(v.local))),
     () => add('multiastra', MULTIASTRA, async () => ({ films: parseMultiAstra(await page(MULTIASTRA, own)) })),
     () => add('mayomovieworld', MAYO, async () => ({ films: await fetchMayo() })),

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 export interface Show { d: string; t: string; v?: string }
 export interface ProgrammeFilm { title: string; /** its original title, where the source gives it */ original?: string; poster?: string; director?: string; genre?: string; runtime?: number; shows: Show[] }
-export interface Showtimes { updated: string; source: string; cinemas: Record<string, { url: string; /** when it was read */ at?: string; /** the source only gives today's times */ todayOnly?: boolean; films: ProgrammeFilm[] }> }
+export interface Showtimes { updated: string; cinemas: Record<string, { url: string; /** when it was read */ at?: string; /** the source only gives today's times */ todayOnly?: boolean; films: ProgrammeFilm[] }> }
 
 let cache: Promise<Showtimes | null> | null = null
 

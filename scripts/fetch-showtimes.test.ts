@@ -1,25 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS script without types
-import { parseProgramme, splitTitle, isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo, parseComingSoonTickets, tidy, kept } from './fetch-showtimes.mjs'
+import { isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo, parseComingSoonTickets, tidy, kept } from './fetch-showtimes.mjs'
 
 describe('programme scraper', () => {
-  it('cleans titles and splits the version', () => {
-    expect(splitTitle('NEW! CLUB KID - V.M.14')).toEqual({ title: 'CLUB KID', version: undefined })
-    expect(splitTitle('AVENGERS - DOOMSDAY | FILM IN INGLESE')).toEqual({ title: 'AVENGERS - DOOMSDAY', version: 'FILM IN INGLESE' })
-    expect(splitTitle('IL GRINCH - FOUR SEASONS [RDC]').title).toBe('IL GRINCH - FOUR SEASONS')
-  })
   it('puts day/month in the right year around new year', () => {
     expect(isoDay('2/1', new Date('2026-12-30'))).toBe('2027-01-02')
     expect(isoDay('30/12', new Date('2027-01-02'))).toBe('2026-12-30')
-  })
-  it('reads a saved cinema page', () => {
-    const films = parseProgramme(readFileSync(new URL('./fixtures/sociale.html', import.meta.url), 'utf8'), new Date('2026-12-17'))
-    expect(films.length).toBeGreaterThan(2)
-    const f = films.find((x: { title: string }) => x.title === 'CLUB KID')
-    expect(f.poster).toMatch(/idfilm=\d+/)
-    expect(f.runtime).toBe(122)
-    expect(f.shows[0]).toMatchObject({ d: expect.stringMatching(/^2026-12-\d\d$/), t: expect.stringMatching(/^\d\d:\d\d$/) })
   })
 })
 
@@ -93,10 +80,6 @@ describe('the main cinemas of the provinces', () => {
     const films = parseWebtic({ DS: { Scheduling: { Events: [event('Salute!', 'CINEMA'), event('Din Don Down', 'TEATRO PROSA'), event('Marco Masini', 'CONCERTI MUSICA LEGGERA'), event('Tosca', 'PROIEZIONI IN LOCALI CINEMA DIVERSE DA SPETTACOLO'), event('Otello', 'TEATRO LIRICO', 'OPERA, LIVE')] } } })
     expect(films.map((f: { title: string }) => f.title)).toEqual(['Otello', 'Salute!', 'Tosca'])
   })
-  it('keeps the whole title when it has a colon', () => {
-    const html = '<div class="filmContainer x"><div class="titolo">JUMANJI: OPEN WORLD</div><div class="regia"><strong>Regia:</strong> Jake Kasdan</div><li class="hours">Ven 25/12 <span class="orario">18:00</span></li>'
-    expect(parseProgramme(html, now)[0]).toMatchObject({ title: 'JUMANJI: OPEN WORLD', director: 'Jake Kasdan' })
-  })
   it('drops past days and shows listed twice', () => {
     expect(tidy([{ title: 'A', shows: [{ d: '2026-12-31', t: '18:00' }, { d: '2026-12-29', t: '18:00' }, { d: '2026-12-31', t: '18:00' }] }, { title: 'B', shows: [{ d: '2026-12-29', t: '18:00' }] }], '2026-12-30'))
       .toEqual([{ title: 'A', shows: [{ d: '2026-12-31', t: '18:00' }] }])
@@ -156,9 +139,12 @@ describe('Mayo Movie World (Castlebar)', () => {
 })
 
 describe('kept', () => {
-  const live = { updated: 'x', cinemas: { oz: { url: 'u', at: 'x', films: [{ title: 'Hexe', shows: [{ d: '2026-12-24', t: '21:00' }, { d: '2026-12-26', t: '18:00' }] }] } } }
+  const live = { updated: 'x', cinemas: { eden: { url: 'u', at: 'x', films: [{ title: 'Hexe', shows: [{ d: '2026-12-24', t: '21:00' }, { d: '2026-12-26', t: '18:00' }] }] } } }
   it('takes over the programme online, without the days gone by', () => {
-    expect(kept(live, '2026-12-25')).toEqual({ updated: 'x', cinemas: { oz: { url: 'u', at: 'x', films: [{ title: 'Hexe', shows: [{ d: '2026-12-26', t: '18:00' }] }] } } })
+    expect(kept(live, '2026-12-25')).toEqual({ updated: 'x', cinemas: { eden: { url: 'u', at: 'x', films: [{ title: 'Hexe', shows: [{ d: '2026-12-26', t: '18:00' }] }] } } })
+  })
+  it('drops the cinemas no longer read, such as those that forbid it', () => {
+    expect(Object.keys(kept({ cinemas: { ...live.cinemas, moretto: live.cinemas.eden, oz: live.cinemas.eden, sociale: live.cinemas.eden } }, '2026-12-25').cinemas)).toEqual(['eden'])
   })
   it('refuses an empty one, so the site is never published without a programme', () => {
     expect(() => kept({ cinemas: {} })).toThrow()
