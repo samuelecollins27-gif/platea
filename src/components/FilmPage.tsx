@@ -3,6 +3,7 @@ import { useI18n } from '../i18n'
 import { useFilmInfo, useFilmPlot } from '../lib/filmInfo'
 import { usePoster } from '../lib/posters'
 import type { Friend } from '../lib/friends'
+import { useFilmName } from '../lib/filmTitle'
 import { Poster } from './Poster'
 import { FilmTicket } from './FilmTicket'
 import { FilmPlot } from './FilmPlot'
@@ -42,6 +43,7 @@ interface Props {
 /** A film's page: poster and credits, a ticket for each of your screenings, then the plot. */
 export function FilmPage({ screening, film, others, theaters, theirs, friends, me, onOpenFriend, onBack, onEdit, onRate, onOpenTheater, onOpenFestival, onOpenVisit, children }: Props) {
   const { t } = useI18n()
+  const name = useFilmName()
   const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
     screening ?? { title: film?.title ?? '', year: film?.year ?? others[0]?.year, poster: film?.poster ?? others[0]?.poster, theaterId: null, letterboxdUri: others[0]?.letterboxdUri }
   const plans = usePlans(s.seat ? s.theaterId : null)
@@ -60,7 +62,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
       <div className="film-head">
         <Poster title={s.title} year={s.year} src={poster} className="film-poster" />
         <div className="film-titles">
-          <h1>{s.title}</h1>
+          <h1>{name(s)}</h1>
           {facts && <span className="sub">{facts}</span>}
           {info?.directors.length ? <span className="film-dir">{t.film.by(info.directors.join(', '))}</span> : null}
         </div>

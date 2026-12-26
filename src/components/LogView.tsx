@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CinemaSheet } from './CinemaSheet'
 import { Sheet, openSheet } from './Sheet'
 import { PROJECTIONS, type Format, type Screening, type Theater } from '../types'
+import { useFilmName } from '../lib/filmTitle'
 import { PROJECTION_ORDER, formatParts, isPremiere, isReRelease, isYearOnly, looksReRelease, returnLabel, seenBefore, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
 import { FestivalOptions } from './FestivalOptions'
@@ -45,6 +46,7 @@ interface Props {
 
 export function LogView({ theaters, usedScreens, existing, diary, friends, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
   const { t } = useI18n()
+  const name = useFilmName()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
   const fp = formatParts(existing ?? { format: prefill?.format ?? 'Digital', vo: prefill?.vo })
   const firstTheater = defaultTheaterId ?? (sorted.find((x) => x.city === 'Brescia') ?? sorted[0])?.id ?? ''
@@ -205,6 +207,8 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const on = (f: Format) => (f === 'Digital' ? d.projections.length === 0 : d.projections.includes(f))
   const toggleProjection = (f: Format) => set('projections', f === 'Digital' ? [] : on(f) ? d.projections.filter((x) => x !== f) : PROJECTION_ORDER.filter((x) => x === f || d.projections.includes(x)))
 
+  // a saved film left as it is: named in the app's language, while the diary keeps its own title
+  const shownTitle = existing && d.title === existing.title ? name(existing) : d.title
   const asking = searching || !d.title.trim()
   // looked up only once the title is settled, not at every letter
   const cover = usePoster(d.title.trim(), Number(d.year) || undefined, stubPoster, !asking)
@@ -229,11 +233,11 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); if (d.title.trim()) (e.target as HTMLElement).blur() } }}
       >
         <FilmSearch
-          value={d.title}
+          value={shownTitle}
           label={t.log.film}
           placeholder={error?.at === 'film' ? error.text : t.log.filmPlaceholder}
           // another title: the year that came with the chosen film goes too; none at all, and the stars go
-          onChange={(v) => { setError(null); setD({ ...d, title: v, ...(!existing && !v.trim() ? { rating: 0 } : {}), year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
+          onChange={(text) => { const v = existing && text === name(existing) ? existing.title : text; setError(null); setD({ ...d, title: v, ...(!existing && !v.trim() ? { rating: 0 } : {}), year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
           onPick={(f) => {
             // folds the keyboard, so the ticket shows
             ;(document.activeElement as HTMLElement | null)?.blur()
@@ -295,7 +299,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
 
       {/* the ticket as it will be kept; saving tears it from here */}
       <div className="log-stage">
-        <Stub screening={{ ...d, title: d.title.trim(), reRelease, rewatch, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: asking ? stubPoster : cover || undefined }} theaterName={theater?.name} lookup={false} eager />
+        <Stub screening={{ ...d, title: shownTitle.trim(), reRelease, rewatch, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: asking ? stubPoster : cover || undefined }} theaterName={theater?.name} lookup={false} eager />
       </div>
 
       <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>

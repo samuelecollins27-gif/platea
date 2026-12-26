@@ -9,6 +9,7 @@ import { fmtHours } from '../lib/format'
 import { lookingUp, useFilmFacts } from '../lib/filmInfo'
 import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
 import { festivalFullName, isPlaced } from '../lib/festivals'
+import { useFilmName } from '../lib/filmTitle'
 import { Poster } from './Poster'
 import { Fold } from './Fold'
 
@@ -31,6 +32,7 @@ interface Props {
 
 export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, onPick, friends, onRuntimes, theirs }: Props) {
   const { t } = useI18n()
+  const name = useFilmName()
   const ts = theirs ? { ...t.stats, ...t.friends.stats } : t.stats
   const ids = new Set(theaters.map((t) => t.id))
   const counted = screenings.filter((s) => isCounted(s, ids))
@@ -133,16 +135,16 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
       <div className="card">
         <span className="label">{ts.moments}</span>
         {shown + others.length > 0 && <div className={`moments${shown === 4 ? ' four' : ''}`}>
-          {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{ts.first}</i><b>{first.title}</b><small>{fmtDate(first.date, t)}</small></span></button>}
-          {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{ts.last}</i><b>{last.title}</b><small>{fmtDate(last.date, t)}</small></span></button>}
-          {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{ts.best}</i><b>{best.title}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
-          {longest && <button type="button" className="moment" onClick={open(longest.film)}><Poster title={longest.film.title} year={longest.film.year} src={longest.film.poster} /><span><i>{ts.longest}</i><b>{longest.film.title}</b><small>{fmtHours(longest.minutes)}</small></span></button>}
-          {others.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><i>{ts.seenIn(s.date)}</i><b>{s.title}</b>{s.rating ? <small className="amber">{stars(s.rating, t)}</small> : null}</span></button>)}
+          {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{ts.first}</i><b>{name(first)}</b><small>{fmtDate(first.date, t)}</small></span></button>}
+          {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{ts.last}</i><b>{name(last)}</b><small>{fmtDate(last.date, t)}</small></span></button>}
+          {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{ts.best}</i><b>{name(best)}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
+          {longest && <button type="button" className="moment" onClick={open(longest.film)}><Poster title={longest.film.title} year={longest.film.year} src={longest.film.poster} /><span><i>{ts.longest}</i><b>{name(longest.film)}</b><small>{fmtHours(longest.minutes)}</small></span></button>}
+          {others.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><i>{ts.seenIn(s.date)}</i><b>{name(s)}</b>{s.rating ? <small className="amber">{stars(s.rating, t)}</small> : null}</span></button>)}
         </div>}
         {tops.length > 1 && <>
           <span className="moments-top">{ts.bests} <span className="amber">{stars(tops[0].rating, t)}</span></span>
           <div className="moments">
-            {tops.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><b>{s.title}</b><small>{fmtDate(s.date, t)}</small></span></button>)}
+            {tops.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><b>{name(s)}</b><small>{fmtDate(s.date, t)}</small></span></button>)}
           </div>
         </>}
         {(st.premieres > 0 || st.reReleases > 0 || st.rewatches > 0) && (
@@ -259,7 +261,7 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
         </button>
         <Fold open={wallOpen}>{() => (
           <div className="poster-wall">
-            {wall.map((s) => <button key={s.id} type="button" className="poster-btn" onClick={open(s)} aria-label={s.title}><Poster title={s.title} year={s.year} src={s.poster} /></button>)}
+            {wall.map((s) => <button key={s.id} type="button" className="poster-btn" onClick={open(s)} aria-label={name(s)}><Poster title={s.title} year={s.year} src={s.poster} /></button>)}
           </div>
         )}</Fold>
       </div>

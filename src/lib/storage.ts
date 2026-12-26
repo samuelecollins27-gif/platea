@@ -13,7 +13,7 @@ export const FRIENDS_KEY = 'platea:friends'
 export const BELL_KEY = 'platea:bell'
 const NOTES = 'platea:notes-archive'
 /** looked up again when missing: the first thing to go when the device is full */
-const CACHES = ['platea:posters:v3', 'platea:posters:v2', 'platea:posters:v1', 'platea:filminfo:v3', 'platea:filminfo:v2', 'platea:plot:v1', 'platea:runtime:v1', 'platea:filmids:v1']
+const CACHES = ['platea:posters:v3', 'platea:posters:v2', 'platea:posters:v1', 'platea:filminfo:v3', 'platea:filminfo:v2', 'platea:plot:v1', 'platea:runtime:v1', 'platea:filmids:v1', 'platea:titles:v1']
 
 /** Saves a value; when the browser's storage is full, drops the caches and tries again. false = not saved. */
 export function safeSet(key: string, value: string): boolean {

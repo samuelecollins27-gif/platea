@@ -4,6 +4,7 @@ import type { Theater } from '../types'
 import type { Friends } from '../lib/friends'
 import { requestKey, type Bell, type BellTag } from '../lib/bell'
 import { festivalLabel } from '../lib/festivals'
+import { useFilmName } from '../lib/filmTitle'
 import { Poster } from './Poster'
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 /** What the bell rings for: friends who tagged you on a film, and people who ask to be your friend. Opening it counts as having seen them. */
 export function BellView({ bell, friends, theaters, onBack, onOpen, onSay }: Props) {
   const { t } = useI18n()
+  const name = useFilmName()
   const [busy, setBusy] = useState(false)
   const answer = async (fn: () => Promise<unknown>) => { setBusy(true); try { return await fn() } finally { setBusy(false) } }
   const asking = friends.friends.filter((f) => f.incoming && !f.accepted)
@@ -54,7 +56,7 @@ export function BellView({ bell, friends, theaters, onBack, onOpen, onSay }: Pro
             <Poster title={s.title} year={s.year} src={s.poster} className="bell-poster" />
             <span className="row-text">
               <span className="row-sub">{t.bell.tagged(friends.friends.find((f) => f.id === x.friendId)?.username ?? '?')}</span>
-              <span className="row-title">{s.title}</span>
+              <span className="row-title">{name(s)}</span>
               <span className="row-sub">{[place, fmtDate(s.date, t)].filter(Boolean).join(', ')}</span>
             </span>
             {fresh.includes(x.key) && <span className="bell-new">{t.bell.fresh}</span>}

@@ -40,6 +40,7 @@ import type { AppData, Screening } from './types'
 import { customFestivals, festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
 import { FestivalPage } from './components/FestivalPage'
 import { isListed } from './data/theaters'
+import { useFilmName } from './lib/filmTitle'
 import { keepScroll } from './lib/scrollKeep'
 
 type View =
@@ -102,6 +103,7 @@ const EMPTY_COUNTS = new Map<string, number>()
 export default function App() {
   const { data, dispatch, saved } = useStore()
   const { t } = useI18n()
+  const name = useFilmName()
   const [view, setView] = useState<View>(() => (fromEmailLink() ? { name: 'account' } : entry()?.v ?? { name: 'map' }))
   const [toast, setToast] = useState('')
   // the ticket of a film just logged, being torn over the form
@@ -132,7 +134,7 @@ export default function App() {
     dispatch({ type: 'deleteScreening', id, byHand: true })
     // several in a row are put back together
     const films = [...(undoing?.films ?? []), film]
-    const message = t.toast.removed(films.map((s) => s.title))
+    const message = t.toast.removed(films.map(name))
     setUndo({ toast: message, films })
     return message
   }
@@ -289,7 +291,7 @@ export default function App() {
     if (entry()?.prev === JSON.stringify(home) && stepping.current === null) { logged.current = true; stepBack() } else go(home, true)
   }
   const afterLog = (s: Tearing['screening']) => { leaveLog(s); sayLogged(s) }
-  const sayLogged = (s: Tearing['screening']) => setToast(t.toast.saved(s.title, isPlaced(s) ? theaterName(placeKey(s)!) : null))
+  const sayLogged = (s: Tearing['screening']) => setToast(t.toast.saved(name(s), isPlaced(s) ? theaterName(placeKey(s)!) : null))
   const usedScreens = useMemo(() => {
     const m = new Map<string, string[]>()
     for (const s of data.screenings) if (s.theaterId && s.screen) m.set(s.theaterId, [...new Set([...(m.get(s.theaterId) ?? []), s.screen])])
@@ -504,7 +506,7 @@ export default function App() {
         <FilmPage
           key={s.id}
           screening={s}
-          others={pool.filter((x) => x.title.toLowerCase() === s.title.toLowerCase() && x.year === s.year).sort((a, b) => b.date.localeCompare(a.date))}
+          others={pool.filter((x) => x.year === s.year && (x.title.toLowerCase() === s.title.toLowerCase() || name(x) === name(s))).sort((a, b) => b.date.localeCompare(a.date))}
           theaters={view.friendId ? friendMap?.all ?? data.theaters : data.theaters}
           theirs={!!view.friendId}
           friends={view.friendId ? undefined : friends.friends}
@@ -679,7 +681,8 @@ export default function App() {
               screenings={data.screenings}
               onPlace={(id, theaterId) => {
                 dispatch({ type: 'updateScreening', id, patch: placePatch(theaterId) })
-                setToast(t.toast.placed(data.screenings.find((s) => s.id === id)?.title ?? '', theaterName(theaterId)))
+                const film = data.screenings.find((s) => s.id === id)
+                setToast(t.toast.placed(film ? name(film) : '', theaterName(theaterId)))
               }}
               onPlaceMany={(ids, theaterId) => {
                 for (const id of ids) dispatch({ type: 'updateScreening', id, patch: placePatch(theaterId) })
