@@ -11,7 +11,7 @@ const KEY = 'platea:near'
 /** how old a position may get before it is read again */
 const OLD = 10 * 60000
 
-export interface Position { from: Point | null; /** read since the app opened, not only remembered */ fresh: boolean; status: '' | 'asking' | 'failed' }
+export interface Position { from: Point | null; /** as read by the phone since the app opened, for the dot on the map: never saved */ exact: Point | null; /** read since the app opened, not only remembered */ fresh: boolean; status: '' | 'asking' | 'failed' }
 
 const saved = (): Point | null => {
   try {
@@ -23,7 +23,7 @@ const saved = (): Point | null => {
 let now: Position | null = null
 let readAt = 0
 const listeners = new Set<() => void>()
-const get = () => (now ??= { from: saved(), fresh: false, status: '' })
+const get = () => (now ??= { from: saved(), exact: null, fresh: false, status: '' })
 const set = (next: Partial<Position>) => { now = { ...get(), ...next }; for (const l of listeners) l() }
 
 /** Reads the position; `quiet` for the readings nobody asked for: a failure then keeps the last one and says nothing. */
@@ -41,7 +41,7 @@ export function locate(quiet = false) {
       const last = get().from
       const from = last && km(last, here) < 1 ? last : here
       safeSet(KEY, JSON.stringify({ lat: Math.round(from.lat * 100) / 100, lon: Math.round(from.lon * 100) / 100 }))
-      set({ from, fresh: true, status: '' })
+      set({ from, exact: here, fresh: true, status: '' })
     },
     (e) => {
       if (quiet) return
@@ -56,7 +56,7 @@ export function locate(quiet = false) {
 export function forgetPosition() {
   localStorage.removeItem(KEY)
   readAt = 0
-  set({ from: null, fresh: false, status: '' })
+  set({ from: null, exact: null, fresh: false, status: '' })
 }
 
 /** On opening the app or coming back to it: the position is brought up to date only where that needs no question. */

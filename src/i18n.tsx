@@ -301,6 +301,9 @@ const it = {
     groupNamed: (name: string, others: number) => (others === 1 ? `${name} e un altro` : `${name} e altri ${others}`),
     groupAria: (n: number, names: string) => `${n} cinema vicini: ${names}. Ingrandisci`,
     expand: 'Apri la mappa',
+    findNear: 'Trova i cinema vicini',
+    toYou: 'Vai a dove sei',
+    you: 'Tu sei qui',
     close: 'Chiudi',
   },
   theater: {
@@ -796,6 +799,9 @@ const en: Dict = {
     groupNamed: (name: string, others: number) => (others === 1 ? `${name} and one more` : `${name} and ${others} more`),
     groupAria: (n, names) => `${n} cinemas close together: ${names}. Zoom in`,
     expand: 'Open map',
+    findNear: 'Find cinemas near you',
+    toYou: 'Go to where you are',
+    you: 'You are here',
     close: 'Close',
   },
   theater: {
