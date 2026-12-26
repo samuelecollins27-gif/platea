@@ -4,7 +4,7 @@ import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
 import { MapNear } from './components/MapNear'
 import { mapStart } from './lib/mapStart'
-import { usePosition } from './lib/position'
+import { locate, neverAsked, refusePosition, usePosition } from './lib/position'
 import { HomePanel } from './components/HomePanel'
 import { TheaterPage } from './components/TheaterPage'
 import { ImportView, PileView } from './components/ImportView'
@@ -150,6 +150,20 @@ export default function App() {
   const [goodbye, setGoodbye] = useState('')
   const choosingPassword = !!sync.userId && sync.recovering
   const firstLaunch = sync.enabled && !sync.userId && !sync.session && !noAccount
+  // the position is asked once, on opening; never right after the account screen: then it waits for the next opening
+  const [askPlace] = useState(() => !firstLaunch && neverAsked())
+  const canAskPlace = useRef(false)
+  // not over the account screens, a film being written down or the notice of the new address
+  canAskPlace.current = !firstLaunch && !choosingPassword && !(moved && !movedLater) && !mapPick && !['account', 'log', 'edit'].includes(view.name)
+  useEffect(() => {
+    if (!askPlace) return
+    const id = setTimeout(async () => {
+      if (!canAskPlace.current || !neverAsked() || document.querySelector('dialog[open]')) return
+      if (await ask(t.place.ask)) locate()
+      else if (neverAsked()) refusePosition()
+    }, 1200)
+    return () => clearTimeout(id)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // a friend's diary, read from the cloud each time you open their map (never stored on this device)
   const friendId = view.name === 'friend' ? view.id : view.name === 'film' && view.friendId ? view.friendId : view.name === 'statFilms' && view.friend ? view.friend.id : null
   const diaries = useRef(new Map<string, AppData>())
