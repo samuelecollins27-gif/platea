@@ -29,7 +29,7 @@ export async function searchFilms(q: string, lang: Lang, signal?: AbortSignal): 
   }))
 }
 
-async function tmdbGet<T>(path: string, params: Record<string, string>): Promise<T> {
+export async function tmdbGet<T>(path: string, params: Record<string, string>): Promise<T> {
   const key = TMDB_KEY.trim()
   const bearer = key.startsWith('eyJ')
   const url = new URL(`https://api.themoviedb.org/3/${path}`)
