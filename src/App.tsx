@@ -6,6 +6,7 @@ import { MapNear } from './components/MapNear'
 import { mapStart } from './lib/mapStart'
 import { usePosition } from './lib/position'
 import { HomePanel } from './components/HomePanel'
+import { NowAll } from './components/NowAll'
 import { WhereOn } from './components/WhereOn'
 import { TheaterPage } from './components/TheaterPage'
 import { ImportView, PileView } from './components/ImportView'
@@ -53,6 +54,8 @@ type View =
   | { name: 'progFilm'; theaterId: string; title: string; day: string }
   /** a film showing now: which cinemas have it, and when */
   | { name: 'nowFilm'; title: string }
+  /** all the films showing now */
+  | { name: 'nowAll' }
   | { name: 'stats' }
   /** the films behind a number of the statistics; friend: of theirs */
   | { name: 'statFilms'; pick: StatPick; year: number | 'all'; friend?: { id: string; username: string } }
@@ -347,7 +350,7 @@ export default function App() {
     return [...bell.tags.filter((x) => x.friendId !== friendId), ...d.screenings.filter((s) => s.with?.some((c) => c.id === sync.userId)).map((film) => ({ friendId, film }))]
   }, [bell.tags, friendView?.data, friendId, sync.userId])
   const shared = useShared(data.screenings, tagged, friends.friends)
-  const activeTab = view.name === 'friend' || view.name === 'bell' ? 'friends' : view.name === 'statFilms' ? (view.friend ? 'friends' : 'stats') : view.name === 'theater' || view.name === 'festival' || view.name === 'progFilm' || view.name === 'nowFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId || view.from?.name === 'friend' ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'statFilms' ? 'stats' : view.from?.name === 'data' ? 'data' : 'map') : view.name
+  const activeTab = view.name === 'friend' || view.name === 'bell' ? 'friends' : view.name === 'statFilms' ? (view.friend ? 'friends' : 'stats') : view.name === 'theater' || view.name === 'festival' || view.name === 'progFilm' || view.name === 'nowFilm' || view.name === 'nowAll' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId || view.from?.name === 'friend' ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'statFilms' ? 'stats' : view.from?.name === 'data' ? 'data' : 'map') : view.name
 
   /** where a film lives in the app: its cinema's page, its festival's, or the films still to place */
   const homeOf = (s: Pick<Screening, 'theaterId' | 'festival'>): View => (s.festival ? { name: 'festival', id: s.festival } : s.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' })
@@ -386,6 +389,7 @@ export default function App() {
           nowFilms={nowFilms}
           home={homeCinema}
           onOpenNow={(title) => go({ name: 'nowFilm', title })}
+          onOpenAllNow={() => go({ name: 'nowAll' })}
           onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
           onOpenFestival={(id) => { setHoverId(null); go({ name: 'festival', id }) }}
           onHover={setHoverId}
@@ -540,6 +544,9 @@ export default function App() {
       )
       break
     }
+    case 'nowAll':
+      screen = <NowAll films={nowFilms} theaters={listed} home={homeCinema} onBack={() => (entry()?.prev ? stepBack() : go({ name: 'map' }))} onOpen={(title) => go({ name: 'nowFilm', title })} onOpenTheater={(id) => go({ name: 'theater', id })} />
+      break
     case 'nowFilm': {
       const v = view
       const f = findNow(nowFilms, v.title)
