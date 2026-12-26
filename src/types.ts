@@ -86,6 +86,8 @@ export interface Screening {
   lb?: { rating?: number; date: string }
   /** poster image URL, when we know it (from the cinema's programme) */
   poster?: string
+  /** the film's real running time in minutes, once found: kept here so the hours aren't counted from zero on every device */
+  runtime?: number
   source: 'letterboxd' | 'manual'
   /** last change, ms since epoch (for syncing between devices) */
   updatedAt?: number

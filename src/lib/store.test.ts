@@ -156,3 +156,31 @@ describe('a film taken out by hand', () => {
     expect(removedKeys(mergeData(reducer(out, { type: 'replaceAll', data: emptyData() }), out))).toEqual(new Set())
   })
 })
+
+describe('running times kept in the diary', () => {
+  const base = emptyData()
+  const film = (over: Partial<Screening> = {}): Screening => ({ id: 'a', title: 'Dune', year: 2021, date: '2026-01-01', theaterId: null, format: 'Digital', source: 'manual', updatedAt: 100, ...over })
+  const keep = (s: Screening) => reducer({ ...base, screenings: [s] }, { type: 'runtimes', found: { a: 155 } })
+  it('are saved with the film and reach the account', () => {
+    const d = keep(film())
+    expect(d.screenings[0].runtime).toBe(155)
+    expect(mergeData({ ...base, screenings: [film()] }, d).screenings[0].runtime).toBe(155)
+    expect(reducer(d, { type: 'runtimes', found: { a: 90 } })).toBe(d)
+  })
+  it('never win over an edit made on another device, which keeps them', () => {
+    const edited = { ...base, screenings: [film({ rating: 4, updatedAt: 200 })] }
+    for (const m of [mergeData(keep(film()), edited), mergeData(edited, keep(film()))]) expect(m.screenings[0]).toMatchObject({ rating: 4, runtime: 155 })
+  })
+  it('go when the film becomes another one, and stay with any other edit', () => {
+    const d = keep(film())
+    const edit = (patch: Partial<Screening>) => reducer(d, { type: 'updateScreening', id: 'a', patch }).screenings[0].runtime
+    expect(edit({ title: 'Dune', year: 2021, rating: 3 })).toBe(155)
+    expect(edit({ title: 'Dune: Part Two', year: 2024 })).toBeUndefined()
+    const renamed = reducer(d, { type: 'updateScreening', id: 'a', patch: { title: 'Alien' } })
+    expect(mergeData(d, renamed).screenings[0].runtime).toBeUndefined()
+  })
+  it('are the same on every device when two were found', () => {
+    const p = { ...base, screenings: [film({ runtime: 155 })] }, q = { ...base, screenings: [film({ runtime: 156 })] }
+    expect(stable(mergeData(p, q))).toBe(stable(mergeData(q, p)))
+  })
+})
