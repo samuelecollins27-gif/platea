@@ -1,0 +1,11 @@
+/* The app's own yes/no window (AskHost.tsx): the same sheet as the choices in log.css, only smaller. */
+.log-sheet.ask { max-width: 420px; padding-top: 20px; }
+.ask h2 { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.ask p { margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+/* the ticket's notches show what is behind it: here the sheet, not the page */
+.ask .stub { --bg: #1a1511; margin-top: 16px; }
+.ask-actions { display: flex; gap: 10px; margin-top: 20px; }
+.ask-actions .btn { flex: 1 1 0; min-height: 50px; }
+.ask-actions .btn.danger { background: var(--velvet); color: #fff; }
+
+@media (max-width: 860px) { .log-sheet.ask { max-width: none; padding-top: 24px; } }

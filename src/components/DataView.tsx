@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppData } from '../types'
 import { isPlaced, placeKey } from '../lib/festivals'
+import { ask } from '../lib/ask'
 import { validate } from '../lib/store'
 import { safeSet } from '../lib/storage'
 import { todayISO } from '../lib/format'
@@ -65,7 +66,7 @@ export function DataView({ data, sync, username, onRestore, onErase, onEraseAcco
     if (!f) return
     try {
       const d = validate(JSON.parse(await f.text()))
-      if (!confirm(t.data.restoreConfirm(d.screenings.length))) return
+      if (!await ask({ ...t.data.restoreConfirm(d.screenings.length), danger: true })) return
       onRestore(d)
       setMsg(t.data.restored)
     } catch {
@@ -108,8 +109,8 @@ export function DataView({ data, sync, username, onRestore, onErase, onEraseAcco
               <button type="button" className="btn ghost" disabled={leaving} onClick={async () => { setLeaving(true); try { await onSignOut() } finally { setLeaving(false) } }}>{leaving ? t.sync.wait : t.sync.signOut}</button>
             </>
           )}
-          <button type="button" className="link danger" onClick={() => confirm(sync.userId ? t.data.eraseConfirmSynced : t.data.eraseConfirm) && onErase()}>{t.data.erase}</button>
-          {sync.userId && <button type="button" className="link danger" onClick={() => confirm(t.data.eraseAccountConfirm) && onEraseAccount()}>{t.data.eraseAccount}</button>}
+          <button type="button" className="link danger" onClick={async () => { if (await ask({ ...(sync.userId ? t.data.eraseConfirmSynced : t.data.eraseConfirm), danger: true })) onErase() }}>{t.data.erase}</button>
+          {sync.userId && <button type="button" className="link danger" onClick={async () => { if (await ask({ ...t.data.eraseAccountConfirm, danger: true })) onEraseAccount() }}>{t.data.eraseAccount}</button>}
         </Fold>
       </div>
 
