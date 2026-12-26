@@ -45,7 +45,7 @@ export function TheaterPage({ theater: th, screenings, onBack, fromList, onUpdat
       <Hero theater={th}>
         <span className="hero-facts">{facts}</span>
         <h1>{th.name}</h1>
-        <span className="hero-address">{th.address}</span>
+        {th.address && <span className="hero-address">{th.address}</span>}
       </Hero>
       <div className="photo-actions">
         <label className="chip-btn">

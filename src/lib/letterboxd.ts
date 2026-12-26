@@ -114,17 +114,31 @@ export function placeFromTags(screenings: Screening[], theaters: Theater[]): { i
   return out
 }
 
+const short = (n: string) => slug(n.replace(/^((cinema|multisala|arena|cine|teatro)\s+)+/i, ''))
+
+/** What a tag can say to mean each cinema, worked out once: an import asks for hundreds of films, among over a thousand cinemas. */
+const spellings = new WeakMap<Theater, { id: string; names: Set<string> }>()
+function spelled(t: Theater) {
+  let s = spellings.get(t)
+  if (!s) {
+    // the list of all Italy has dozens of "Cinema Italia" and "Eden": those match only with their town ("eden prato")
+    const names = !t.id.startsWith('it-') || t.main ? [t.name] : [`${t.name} ${t.city}`, t.name].filter((n) => slug(n).includes(slug(t.city)))
+    s = { id: slug(t.id), names: new Set(names.flatMap((n) => [`=${slug(n)}`, `~${short(n)}`])) }
+    spellings.set(t, s)
+  }
+  return s
+}
+
 /** Finds a cinema by id, name or alias: "oz", "moretto", "mo.ca", "nuovo-eden"… */
 export function resolveCinema(name: string, theaters: Theater[]): string | null {
-  const short = (n: string) => slug(n.replace(/^((cinema|multisala|arena|cine|teatro)\s+)+/i, ''))
   const k = slug(name)
   if (!k) return null
   const ks = short(name)
   for (const key of [k, ks]) if (ALIASES[key] && theaters.some((t) => t.id === ALIASES[key])) return ALIASES[key]
-  const byId = theaters.find((t) => slug(t.id) === k || slug(t.id) === ks)
+  const byId = theaters.find((t) => spelled(t).id === k || spelled(t).id === ks)
   if (byId) return byId.id
   // same name in several towns ("Cinema Eden"): the built-in Brescia cinemas come first, then Brescia, then the rest
-  const named = theaters.filter((t) => slug(t.name) === k || short(t.name) === ks)
+  const named = theaters.filter((t) => spelled(t).names.has(`=${k}`) || spelled(t).names.has(`~${ks}`))
   const rank = (t: Theater) => (fromLongList(t.id) ? 2 : 0) + (t.city === 'Brescia' ? 0 : 1) + (t.hidden ? 4 : 0)
   return named.sort((a, b) => rank(a) - rank(b))[0]?.id ?? null
 }

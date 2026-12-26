@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withDefaults, emptyData, mergeData, reducer, removedKeys, stable, validate } from './store'
+import { withDefaults, emptyData, mergeData, reducer, removedKeys, slim, stable, validate } from './store'
 import { ALL_THEATERS } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -182,5 +182,16 @@ describe('running times kept in the diary', () => {
   it('are the same on every device when two were found', () => {
     const p = { ...base, screenings: [film({ runtime: 155 })] }, q = { ...base, screenings: [film({ runtime: 156 })] }
     expect(stable(mergeData(p, q))).toBe(stable(mergeData(q, p)))
+  })
+})
+
+describe('slim', () => {
+  it('leaves out the cinemas that come with the app, unless they are used or changed, and they come back when read', () => {
+    const data = withDefaults({ version: 1, theaters: [], screenings: [{ id: 'a', title: 'A', date: '2026-01-01', theaterId: 'oz', format: 'Digital', source: 'manual' }] })
+    const own = { id: 'mine', name: 'Mio', city: '', area: '', address: '', lat: 1, lon: 1, custom: true }
+    const small = slim({ ...data, theaters: [...data.theaters.map((t) => (t.id === 'moretto' ? { ...t, userPhoto: 'data:x' } : t)), own] })
+    expect(small.theaters.map((t) => t.id).sort()).toEqual(['mine', 'moretto', 'oz'])
+    expect(withDefaults(small).theaters).toHaveLength(data.theaters.length + 1)
+    expect(stable(small)).toBe(stable(withDefaults(small)))
   })
 })

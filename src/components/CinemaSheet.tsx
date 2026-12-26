@@ -28,6 +28,7 @@ export function CinemaSheet({ ref, title, theaters, diary, value, none, festival
   const q = query.trim()
   const { from } = usePosition()
   const groups = cinemaGroups(theaters, diary, query, from)
+  const elsewhere = q ? 0 : theaters.length - groups.reduce((sum, g) => sum + g.cinemas.length, 0)
   const fests = !festivals ? [] : [...new Set(q
     ? [...festivals.filter((id) => matches(q, festivalFullName(id))), ...searchFestivals(q).map((f) => f.id).slice(0, 40)]
     : [...festivals, ...FESTIVALS.map((f) => f.id)])]
@@ -69,6 +70,7 @@ export function CinemaSheet({ ref, title, theaters, diary, value, none, festival
             {g.cinemas.map((x) => row(x.id, x.name, g.city === null && !x.custom ? x.city : undefined))}
           </section>
         ))}
+        {elsewhere > 0 && <p className="sub">{t.home.elsewhere(elsewhere)}</p>}
         {fests.length > 0 && (
           <section>
             <h3>{t.festival.label}</h3>

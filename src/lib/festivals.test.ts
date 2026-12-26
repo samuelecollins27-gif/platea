@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { festivalById, festivalFromTag, festivalLabel, FESTIVAL_PINS, FESTIVALS, festivalsFromSavedTags, searchFestivals, isPlaced, placeKey, resolveFestival } from './festivals'
-import { importDiary, plainCinemaTag } from './letterboxd'
+import { importDiary, plainCinemaTag, resolveCinema } from './letterboxd'
 import { yearStats } from './stats'
 import { ALL_THEATERS, isListed } from '../data/theaters'
 import type { Screening } from '../types'
@@ -90,8 +90,24 @@ describe('cinemas shown to everyone', () => {
   it('never places a film in one of them from a bare tag', () => {
     expect(['ariston', 'moderno', 'the space cinema bologna', 'latina'].map((x) => plainCinemaTag(x, ALL_THEATERS))).toEqual([null, null, null, null])
   })
-  it('lists Brescia, Arcadia, the three Milan, the three Padova and the Castlebar cinemas, not the rest of Lombardy', () => {
-    expect(ALL_THEATERS.filter((t) => isListed(t) && !t.main && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'Cinema Rex', 'CityLife Anteo', 'Mayo Movie World', 'MultiAstra', 'Porto Astra'])
+  it('are the permanent ones of all Italy, each with an id and a position of its own', () => {
+    const shown = ALL_THEATERS.filter((t) => isListed(t))
+    expect(shown.length).toBeGreaterThan(1300)
+    expect(shown.filter((t) => t.seasonal || t.event || t.hidden)).toEqual([])
+    const outside = shown.filter((t) => !(t.lat > 35 && t.lat < 47.2 && t.lon > 6.6 && t.lon < 18.6)).map((t) => t.name)
+    expect(outside).toEqual(['Mayo Movie World'])
+    const spots = new Map<string, string>()
+    for (const t of shown) {
+      const spot = `${t.name}|${t.city}`
+      expect(spots.has(spot), spot).toBe(false)
+      spots.set(spot, t.id)
+    }
+  })
+  it('match a tag with their town only', () => {
+    const t = ALL_THEATERS.find((x) => x.id.startsWith('it-') && !x.main && x.name === 'Cinema Eden' ) ?? ALL_THEATERS.find((x) => x.id.startsWith('it-') && !x.main && /Eden/.test(x.name))!
+    expect(resolveCinema('eden', ALL_THEATERS)).toBe('eden')
+    expect(resolveCinema(`${t.name} ${t.city}`, ALL_THEATERS)).toBe(t.id)
+    expect(['cinema italia', 'cinema roma', 'aurora', 'cristallo'].map((x) => resolveCinema(x, ALL_THEATERS)).map((id) => ALL_THEATERS.find((c) => c.id === id)).filter((c) => c?.id.startsWith('it-') && !c.main)).toEqual([])
   })
 })
 

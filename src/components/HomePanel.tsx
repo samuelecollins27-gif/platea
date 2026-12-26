@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { matches } from '../lib/cinemaSearch'
+import { findCinemas, matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
@@ -57,7 +57,7 @@ export function HomePanel(p: Props) {
   const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
   const notYet = from ? notYetAll.filter((x, i) => i < 12 || x.custom) : notYetAll.filter(near)
   const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12) : []
-  const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).sort(nearFirst).slice(0, 60) : []
+  const foundCinemas = findCinemas([...visited, ...notYetAll], query, (a, b) => nearFirst(a, b) || (from ? 0 : (byTheater.get(b.id)?.length ?? 0) - (byTheater.get(a.id)?.length ?? 0)))
   const [allCinemas, setAllCinemas] = useKept('allCinemas', () => '')
   const shownCinemas = allCinemas === q || foundCinemas.length <= FEW + 1 ? foundCinemas : foundCinemas.slice(0, FEW)
   // every other film comes last: it arrives a moment later and must not push down what is already there
@@ -81,7 +81,7 @@ export function HomePanel(p: Props) {
       <CinemaStamp theater={x} visited={byTheater.has(x.id)} />
       <span className="row-text">
         <span className="row-title">{x.name}</span>
-        <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}{away(x)}</span>
+        <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city && x.address ? `${x.address}, ` : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}{away(x)}</span>
       </span>
     </button>
   )

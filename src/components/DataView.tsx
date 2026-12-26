@@ -3,7 +3,7 @@ import type { AppData } from '../types'
 import { isPlaced, placeKey } from '../lib/festivals'
 import { ask } from '../lib/ask'
 import { forgetPosition, locate, usePosition } from '../lib/position'
-import { validate } from '../lib/store'
+import { slim, validate } from '../lib/store'
 import { safeSet } from '../lib/storage'
 import { todayISO } from '../lib/format'
 import { fmtDate, useI18n, type Lang } from '../i18n'
@@ -51,7 +51,7 @@ export function DataView({ data, sync, username, onRestore, onErase, onDeleteAcc
   }, [focus])
 
   function download() {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(slim(data), null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     const url = URL.createObjectURL(blob)
     a.href = url
