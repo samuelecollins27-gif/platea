@@ -659,7 +659,7 @@ button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber);
 .map-sheet-head .sub { font-size: 13px; }
 .map-sheet-x { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #3a302a; background: none; color: var(--text); font-size: 15px; }
 .map-sheet-films { display: flex; gap: 10px; overflow-x: auto; margin: 12px -14px 0; padding: 0 14px 4px; scroll-snap-type: x proximity; scroll-padding: 0 14px; touch-action: pan-x; }
-.map-sheet-film { flex: 0 0 76px; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; scroll-snap-align: start; }
+.map-sheet-film { flex: 0 0 76px; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .map-sheet-film .poster { width: 76px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .map-sheet-film b { font-size: 12.5px; font-weight: 700; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .map-sheet-film small { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
@@ -799,12 +799,24 @@ button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber);
 
 /* ---------- where a film is showing (search at the top of the home panel, film page) ---------- */
 .home-search { scroll-margin-top: calc(var(--head, 0px) + 12px); min-height: 48px; }
-.now-films { display: flex; align-items: flex-start; gap: 18px; margin: 6px -14px 0; padding: 0 14px 4px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 14px; scroll-snap-type: x proximity; }
+/* no snapping: it pulled a slow trackpad back to where it started, and skipped films at the end of a fast one */
+.now-films { display: flex; align-items: flex-end; gap: 18px; margin: 6px -14px 0; padding: 0 14px 4px; overflow-x: auto; scrollbar-width: none; }
 .now-films::-webkit-scrollbar { display: none; }
-.now-cinema { flex: none; min-width: 148px; }
-/* the cinema's name stays in sight while its films slide past; always two lines, so nothing below moves */
+.now-cinema { flex: none; width: min-content; }
+.now-slide { position: relative; }
+.now-arrow { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .now-arrow { position: absolute; z-index: 1; bottom: 90px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: rgba(20, 17, 14, 0.92); color: var(--text); cursor: pointer; transition: opacity 160ms; }
+  .now-arrow.prev { left: -12px; }
+  .now-arrow.next { right: -12px; }
+  .now-arrow:hover { border-color: var(--amber); color: var(--amber); }
+  .now-arrow:disabled { opacity: 0; pointer-events: none; }
+  .now-arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+}
+/* the cinema's name stays in sight while its films slide past; up to two lines over a single film, no wider than it */
 .now-place { position: sticky; left: 0; display: block; width: fit-content; max-width: min(260px, 100%); min-height: 44px; margin-bottom: 6px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font-size: 13.5px; line-height: 1.35; }
-.now-place > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.now-place > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.now-place > b { -webkit-line-clamp: 2; }
 .now-place > span { color: var(--muted); }
 .now-row { display: flex; gap: 10px; }
 .now-film { display: flex; flex-direction: column; justify-content: flex-start; flex: 0 0 96px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; scroll-snap-align: start; }
