@@ -1,3 +1,4 @@
+import { ask } from '../lib/ask'
 import { useKept } from '../lib/kept'
 import { fmtDate, useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
@@ -100,7 +101,7 @@ export function FriendPage({ username, screenings, theaters, together, onOpenTog
           </section>
         </div>
       )}
-      <button className="link danger" onClick={() => { if (confirm(tf.removeConfirm(username))) onRemove() }}>{tf.remove}</button>
+      <button className="link danger" onClick={async () => { if (await ask({ ...tf.removeConfirm(username), danger: true })) onRemove() }}>{tf.remove}</button>
     </div>
   )
 }

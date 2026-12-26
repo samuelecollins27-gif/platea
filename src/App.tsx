@@ -17,6 +17,7 @@ import { SIGN_IN, useMoved } from './lib/moved'
 import { Welcome } from './components/Welcome'
 import { FriendsView } from './components/FriendsView'
 import { BellView } from './components/BellView'
+import { ask } from './lib/ask'
 import { useBell } from './lib/bell'
 import { FriendPage } from './components/FriendPage'
 import { TabBar } from './components/TabBar'
@@ -475,8 +476,8 @@ export default function App() {
             dispatch({ type: 'updateScreening', id: s.id, patch })
             leaveEdit(homeOf(patch), t.toast.edited)
           }}
-          onDelete={() => {
-            if (!confirm(t.toast.deleteConfirm(s.title))) return
+          onDelete={async () => {
+            if (!await ask({ ...t.toast.deleteConfirm, danger: true, film: s, cinema: data.theaters.find((x) => x.id === s.theaterId)?.name })) return
             leaveEdit(home, takeOut(s.id))
           }}
         />
