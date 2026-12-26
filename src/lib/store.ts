@@ -46,6 +46,17 @@ export function withDefaults(data: AppData): AppData {
   return { ...data, theaters: [...theaters, ...ALL_THEATERS.filter((t) => !have.has(t.id))], screenings: data.screenings.map(noNote) }
 }
 
+const BUILT_IN = new Set(ALL_THEATERS.map((t) => t.id))
+
+/**
+ * What is worth saving and sending to the account: the cinemas you added, changed or have films at. The others
+ * (well over a thousand) come with the app, and withDefaults puts them back.
+ */
+export function slim(data: AppData): AppData {
+  const used = new Set(data.screenings.map((s) => s.theaterId))
+  return { ...data, theaters: data.theaters.filter((t) => !BUILT_IN.has(t.id) || t.custom || t.updatedAt || t.moved || t.userPhoto || t.layouts || used.has(t.id)) }
+}
+
 /** Only entries that are films, each with a title and a date: one damaged entry must not take the whole app down. */
 export const readable = (list: unknown[]): Screening[] =>
   (list as (Screening | null)[]).filter((s): s is Screening => !!s && typeof s === 'object' && typeof s.id === 'string')
@@ -252,8 +263,9 @@ function joinHandLogged(list: Screening[], deleted: Record<string, number>): Scr
   return joined.filter((s) => !gone.has(s.id))
 }
 
-/** A diary as text that depends only on its content, not on the order of films or fields (the cloud reorders fields). */
-export function stable(d: AppData): string {
+/** A diary as text that depends only on its content, not on the order of films or fields (the cloud reorders fields), nor on the cinemas that come with the app. */
+export function stable(diary: AppData): string {
+  const d = slim(diary)
   const byId = <T extends { id: string }>(xs: T[]) => [...xs].sort((p, q) => p.id.localeCompare(q.id))
   return JSON.stringify({ theaters: byId(d.theaters), screenings: byId(d.screenings), deleted: d.deleted ?? {}, removed: d.removed ?? {} }, (_, v) =>
     v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v)
@@ -263,6 +275,6 @@ export function useStore() {
   const [data, dispatch] = useReducer(reducer, undefined, load)
   // false when the browser has no room left: the app keeps working and says so
   const [saved, setSaved] = useState(true)
-  useEffect(() => { setSaved(safeSet(KEY, JSON.stringify(data))) }, [data])
+  useEffect(() => { setSaved(safeSet(KEY, JSON.stringify(slim(data)))) }, [data])
   return { data, dispatch, saved }
 }

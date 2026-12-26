@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
 import { fmtDay, fmtDecimal, useI18n } from '../i18n'
+import { areaOf, isAbroad } from '../lib/abroad'
 import { compressPhoto } from '../lib/photo'
 import { isYearOnly } from '../lib/format'
 import { byEdition } from '../lib/festivals'
@@ -20,7 +21,7 @@ interface Props {
 }
 
 export function TheaterPage({ theater: th, screenings, onBack, fromList, onUpdate, onEdit, onLogHere }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const list = screenings.filter((s) => s.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
   const rated = list.filter((s) => s.rating)
   const first = list.at(-1)
@@ -41,7 +42,7 @@ export function TheaterPage({ theater: th, screenings, onBack, fromList, onUpdat
   const halls = th.halls && th.halls.length > 1 ? th.halls : []
   const seats = th.seats ?? (halls.length && halls.every((h) => h.seats) ? halls.reduce((n, h) => n + h.seats!, 0) : undefined)
   const screens = th.screens ?? (halls.length || undefined)
-  const where = [th.address, th.address.includes(th.city) ? null : th.city].filter(Boolean).join(', ')
+  const where = [th.address, isAbroad(th) ? areaOf(th, lang) : th.address.includes(th.city) ? null : th.city].filter(Boolean).join(', ')
   const size = [screens && t.theater.screens(screens), seats && t.theater.seats(seats)].filter(Boolean).join(', ')
   const about = [where, size && size[0].toUpperCase() + size.slice(1), th.seasonal && t.theater.summer, th.closed && t.theater.closed(th.closed)].filter(Boolean).map((x) => `${x}.`).join(' ')
   const yours = list.length > 0 && [

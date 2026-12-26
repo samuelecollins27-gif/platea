@@ -122,8 +122,8 @@
   "city": "Artogne",
   "area": "Artogne",
   "address": "Via Pradosole di Montecampione, 36",
-  "lat": 45.82923,
-  "lon": 10.18653
+  "lat": 45.82892,
+  "lon": 10.18506
  },
  {
   "id": "lo-cinema-san-carlo-asola",
@@ -319,9 +319,9 @@
   "name": "Cinema Teatro San Giorgio",
   "city": "Bisuschio",
   "area": "Bisuschio",
-  "address": "Via Repubblica 23",
-  "lat": 45.87229,
-  "lon": 8.87027
+  "address": "Via Repubblica 16",
+  "lat": 45.87473,
+  "lon": 8.87262
  },
  {
   "id": "lo-cineteatro-don-bosco-bolgare-bolgare",
@@ -626,8 +626,8 @@
   "city": "Chiavenna",
   "area": "Chiavenna",
   "address": "V. G. B. Picchi, 2",
-  "lat": 46.32071,
-  "lon": 9.39787
+  "lat": 46.32174,
+  "lon": 9.4071
  },
  {
   "id": "lo-cinema-teatro-bernina-chiesa-in-valmalenco",
@@ -1211,8 +1211,8 @@
   "city": "Lonato del Garda",
   "area": "Lonato del Garda",
   "address": "Via Fornaci dei Gorghi, 4",
-  "lat": 45.41826,
-  "lon": 10.50678
+  "lat": 45.42319,
+  "lon": 10.50537
  },
  {
   "id": "lo-cinema-teatro-crystal-lovere",
@@ -1985,8 +1985,8 @@
   "city": "Sale Marasino",
   "area": "Sale Marasino",
   "address": "Piazza L.go Marinai",
-  "lat": 45.71671,
-  "lon": 10.11031
+  "lat": 45.71462,
+  "lon": 10.11085
  },
  {
   "id": "lo-cinema-theater-cristal-salo",
@@ -2228,8 +2228,8 @@
   "city": "Stezzano",
   "area": "Stezzano",
   "address": "Via Guzzanica, 62",
-  "lat": 45.64893,
-  "lon": 9.63936
+  "lat": 45.64714,
+  "lon": 9.62864
  },
  {
   "id": "lo-cinema-politeama-suzzara-suzzara",

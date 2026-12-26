@@ -4,7 +4,7 @@ import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
 import { MapNear } from './components/MapNear'
 import { mapStart } from './lib/mapStart'
-import { usePosition } from './lib/position'
+import { locate, neverAsked, refusePosition, usePosition } from './lib/position'
 import { HomePanel } from './components/HomePanel'
 import { SearchView } from './components/SearchView'
 import { TheaterPage } from './components/TheaterPage'
@@ -35,7 +35,7 @@ import { fromEmailLink, useSync } from './lib/sync'
 import { hasOwner, safeSet } from './lib/storage'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
-import { customFestivals, festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
+import { festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch, usedFestivals } from './lib/festivals'
 import { FestivalPage } from './components/FestivalPage'
 import { isListed } from './data/theaters'
 import { useFilmName } from './lib/filmTitle'
@@ -152,6 +152,20 @@ export default function App() {
   const [goodbye, setGoodbye] = useState('')
   const choosingPassword = !!sync.userId && sync.recovering
   const firstLaunch = sync.enabled && !sync.userId && !sync.session && !noAccount
+  // the position is asked once, on opening; never right after the account screen: then it waits for the next opening
+  const [askPlace] = useState(() => !firstLaunch && neverAsked())
+  const canAskPlace = useRef(false)
+  // not over the account screens, a film being written down or the notice of the new address
+  canAskPlace.current = !firstLaunch && !choosingPassword && !(moved && !movedLater) && !mapPick && !['account', 'log', 'edit'].includes(view.name)
+  useEffect(() => {
+    if (!askPlace) return
+    const id = setTimeout(async () => {
+      if (!canAskPlace.current || !neverAsked() || document.querySelector('dialog[open]')) return
+      if (await ask(t.place.ask)) locate()
+      else if (neverAsked()) refusePosition()
+    }, 1200)
+    return () => clearTimeout(id)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // a friend's diary, read from the cloud each time you open their map (never stored on this device)
   const friendId = view.name === 'friend' ? view.id : view.name === 'film' && view.friendId ? view.friendId : view.name === 'statFilms' && view.friend ? view.friend.id : null
   const diaries = useRef(new Map<string, AppData>())
@@ -309,12 +323,13 @@ export default function App() {
   const { from: position } = usePosition()
   const start = useMemo(() => mapStart(mapPlaces, counts, position), [mapPlaces, counts, position])
   const [toYou, setToYou] = useState(0)
-  const festivalNames = useMemo(() => customFestivals(data.screenings), [data.screenings])
+  const festivalNames = useMemo(() => usedFestivals(data.screenings), [data.screenings])
   /** a cinema's or a festival's name, from its key on the map or in a picker */
   const theaterName = (id: string) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinemaName(id) }
   const cinemaName = (id: string) => data.theaters.find((x) => x.id === id)?.name ?? ''
   // one the form can show: not a cinema that is hidden by now (MO.CA)
-  const lastTheaterId = [...data.screenings].filter((s) => listed.some((x) => x.id === s.theaterId)).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
+  const listedIds = useMemo(() => new Set(listed.map((x) => x.id)), [listed])
+  const lastTheaterId = data.screenings.filter((s) => s.theaterId && listedIds.has(s.theaterId)).sort((a, b) => b.date.localeCompare(a.date))[0]?.theaterId ?? 'eden'
   // on a friend's map the pins, counts and selection are theirs
   const friendView = friendId && friendDiary.id === friendId ? friendDiary : null
   const friendMap = useMemo(() => {
@@ -447,7 +462,7 @@ export default function App() {
           defaultTheaterId={view.theaterId ?? lastTheaterId}
           openedAt={view.theaterId}
           openedFestival={view.festival}
-          customFestivals={festivalNames}
+          usedFestivals={festivalNames}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
             const from = canTear() ? document.querySelector('.log-form .log-stage')?.getBoundingClientRect() : undefined
@@ -477,7 +492,7 @@ export default function App() {
             dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
           }}
           existing={s}
-          customFestivals={festivalNames}
+          usedFestivals={festivalNames}
           onCancel={back}
           onSave={(patch) => {
             dispatch({ type: 'updateScreening', id: s.id, patch })

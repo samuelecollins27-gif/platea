@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { festivalLabel, FESTIVAL_PINS, festivalsFromSavedTags, isPlaced, placeKey, resolveFestival } from './festivals'
-import { importDiary, plainCinemaTag } from './letterboxd'
+import { festivalById, festivalFromTag, festivalLabel, FESTIVAL_PINS, FESTIVALS, festivalsFromSavedTags, searchFestivals, isPlaced, placeKey, resolveFestival } from './festivals'
+import { importDiary, plainCinemaTag, resolveCinema } from './letterboxd'
 import { yearStats } from './stats'
+import { isAbroad } from './abroad'
 import { ALL_THEATERS, isListed } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -90,8 +91,24 @@ describe('cinemas shown to everyone', () => {
   it('never places a film in one of them from a bare tag', () => {
     expect(['ariston', 'moderno', 'the space cinema bologna', 'latina'].map((x) => plainCinemaTag(x, ALL_THEATERS))).toEqual([null, null, null, null])
   })
-  it('lists Brescia, Arcadia, the three Milan, the three Padova and the Castlebar cinemas, not the rest of Lombardy', () => {
-    expect(ALL_THEATERS.filter((t) => isListed(t) && !t.main && t.city !== 'Brescia').map((t) => t.name).sort()).toEqual(['Anteo Palazzo del Cinema', 'Arcadia Melzo', 'Cinema Beltrade', 'Cinema Rex', 'CityLife Anteo', 'Mayo Movie World', 'MultiAstra', 'Porto Astra'])
+  it('are the permanent ones of all Italy, each with an id and a position of its own', () => {
+    const shown = ALL_THEATERS.filter((t) => isListed(t) && !isAbroad(t))
+    expect(shown.length).toBeGreaterThan(1300)
+    expect(shown.filter((t) => t.seasonal || t.event || t.hidden)).toEqual([])
+    const outside = shown.filter((t) => !(t.lat > 35 && t.lat < 47.2 && t.lon > 6.6 && t.lon < 18.6)).map((t) => t.name)
+    expect(outside).toEqual(['Mayo Movie World'])
+    const spots = new Map<string, string>()
+    for (const t of shown) {
+      const spot = `${t.name}|${t.city}`
+      expect(spots.has(spot), spot).toBe(false)
+      spots.set(spot, t.id)
+    }
+  })
+  it('match a tag with their town only', () => {
+    const t = ALL_THEATERS.find((x) => x.id.startsWith('it-') && !x.main && x.name === 'Cinema Eden' ) ?? ALL_THEATERS.find((x) => x.id.startsWith('it-') && !x.main && /Eden/.test(x.name))!
+    expect(resolveCinema('eden', ALL_THEATERS)).toBe('eden')
+    expect(resolveCinema(`${t.name} ${t.city}`, ALL_THEATERS)).toBe(t.id)
+    expect(['cinema italia', 'cinema roma', 'aurora', 'cristallo'].map((x) => resolveCinema(x, ALL_THEATERS)).map((id) => ALL_THEATERS.find((c) => c.id === id)).filter((c) => c?.id.startsWith('it-') && !c.main)).toEqual([])
   })
 })
 
@@ -100,5 +117,24 @@ describe('festivals in the stats', () => {
     const st = yearStats('all', [s({ festival: 'venezia' }), s({ festival: 'venezia', date: '2025-09-01' }), s({ theaterId: 'eden' }), s({})], ALL_THEATERS)
     expect([st.films, st.cinemas]).toEqual([3, 1])
     expect(st.festivals).toEqual([{ id: 'venezia', n: 2, years: ['2025', '2026'] }])
+  })
+})
+
+describe('the other festivals of Europe', () => {
+  const minor = FESTIVAL_PINS.map((p) => festivalById(p.id.slice(5))!).filter((f) => f.minor)
+  it('have a name of their own and a place in Europe', () => {
+    expect(minor.length).toBeGreaterThan(1100)
+    expect(new Set(FESTIVAL_PINS.map((p) => p.id)).size).toBe(FESTIVAL_PINS.length)
+    expect(minor.filter((f) => !f.city || f.lat < 27 || f.lat > 79 || f.lon < -32 || f.lon > 60)).toEqual([])
+    expect(minor.filter((f) => FESTIVALS.some((x) => x.id === f.id || x.fullName === f.fullName))).toEqual([])
+  })
+  it('are found by name in any language or by town, after those checked by hand', () => {
+    expect(searchFestivals('vienna international')[0].id).toBe('Viennale')
+    expect(searchFestivals('cannes')[0].id).toBe('cannes')
+    expect(searchFestivals('trieste').length).toBeGreaterThan(2)
+  })
+  it('are recognised from their whole name as a tag, never from a common word', () => {
+    expect(festivalFromTag('giffoni film festival')?.city).toBe('Giffoni Valle Piana')
+    expect(['cinema', 'film festival', 'festival', 'cinema city', 'short film festival', 'roma', 'venezia83'].map((x) => festivalFromTag(x)?.id)).toEqual([undefined, undefined, undefined, undefined, undefined, 'roma', 'venezia'])
   })
 })

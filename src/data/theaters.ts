@@ -1,6 +1,8 @@
 import type { Theater } from '../types'
+import italia from './italia.json'
 import lombardia from './lombardia.json'
 import province from './province.json'
+import world from './world.json'
 import { HALLS } from './halls'
 
 const commons = (file: string, credit: string, license: string, caption?: string): Theater['photo'] => ({
@@ -95,7 +97,26 @@ const LOMBARDY_MAIN: Record<string, Partial<Theater>> = {
   'lo-multiplex-impero-varese-varese': {},
 }
 
-export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({ ...t, photo: LOMBARDY_PHOTOS[t.id], ...(HIDDEN_LOMBARDY.has(t.id) ? { hidden: true } : {}), ...(LISTED_LOMBARDY.has(t.id) ? { listed: true } : {}), ...(LOMBARDY_MAIN[t.id] ? { ...LOMBARDY_MAIN[t.id], main: true } : {}) }))
+/** Open-air summer screens: shown only to those who have been there. */
+const SUMMER_LOMBARDY = new Set([
+  'lo-cinema-in-cascina-besate', 'lo-cinema-sotto-le-stelle-biassono-biassono', 'lo-cinema-nel-parco-villa-ghirlanda-cinisello-balsa', 'lo-cinema-sotto-le-stelle-cologno-al-serio-cologno',
+  'lo-arena-giardino-cremona', 'lo-cine-arena-baratta-mantova', 'lo-cinema-arena-palazzo-san-sebastiano-mantova', 'lo-cinema-sotto-le-stelle-monza-monza', 'lo-cinema-sotto-le-stelle-pavia-pavia',
+  'lo-arena-san-felice-del-benaco-san-felice-del-benac', 'lo-cinema-sotto-le-stelle-arena-casa-morandi-saronn', 'lo-cinema-alla-riva-torno', 'lo-cinema-al-parco-bernini-toscolano-maderno',
+])
+
+/** Closed, or a second entry for a cinema that is already there (2026-12-26): shown only to those who have logged a film in them. */
+const GONE_LOMBARDY = new Set(['lo-spazio-oberdan-milano', 'lo-multisala-skyline-milano', 'lo-notorious-cinema-milano-milano', 'lo-cinemainoratorio-san-rocco-monza', 'lo-multiplex-nexus-corte-franca', 'lo-cinestar-cortenuova-qmi-cortenuova'])
+
+export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>[]).map((t) => ({
+  ...t,
+  photo: LOMBARDY_PHOTOS[t.id],
+  ...(HIDDEN_LOMBARDY.has(t.id) ? { hidden: true } : {}),
+  ...(SUMMER_LOMBARDY.has(t.id) ? { seasonal: true } : {}),
+  ...(GONE_LOMBARDY.has(t.id) ? { event: true } : {}),
+  ...(LISTED_LOMBARDY.has(t.id) ? { listed: true } : {}),
+  ...(t.id === 'lo-cinema-conca-verde-del-borgo-arena-santa-lucia-b' ? { name: 'Cinema del Borgo' } : {}),
+  ...(LOMBARDY_MAIN[t.id] ? { ...LOMBARDY_MAIN[t.id], main: true } : {}),
+}))
 
 /**
  * The main cinema of every other Italian province (Sam 2026-12-24): the largest one still open in or near the
@@ -104,23 +125,36 @@ export const LOMBARDY_THEATERS: Theater[] = (lombardia as Omit<Theater, 'photo'>
  */
 export const PROVINCE_THEATERS: Theater[] = (province as Theater[]).map((t) => ({ ...t, main: true }))
 
-/** For now the app shows only cinemas in the comune of Brescia; set to false to bring back the rest of Lombardy. */
-export const ONLY_BRESCIA = true
+/**
+ * Every other permanent cinema of Italy (Sam 2026-12-26), one line each in italia.json: id, name, town, province,
+ * address, lat, lon. Built only from open data: OpenStreetMap (© OpenStreetMap contributors, ODbL) and Overture Maps
+ * places, buildings and house numbers, release 2026-12-16 (CDLA Permissive 2.0 and the sources' own licences).
+ * Summer arenas, closed cinemas and second entries were taken out by hand. The position is where at least two of
+ * them agree; about one in ten has a single source. Ids must never change: people's films point to them.
+ */
+export const ITALY_THEATERS: Theater[] = (italia as [string, string, string, string, string, number, number][]).map(([id, name, city, province, address, lat, lon]) => ({
+  id, name, city, area: city === province ? city : `${city}, ${province}`, address, lat, lon,
+}))
+
+/**
+ * The main cinemas of the world outside Italy (Sam 2026-12-26): the historic ones, the film archives and the leading
+ * ones of 250 big cities, in world.json. Chosen by hand; positions only from open data: OpenStreetMap (© OpenStreetMap
+ * contributors, ODbL), checked against Overture Maps 2026-12-16 or Wikidata. The country is in the id (see
+ * lib/abroad.ts, which also names city and country in the app's language). Ids must never change.
+ */
+export const WORLD_THEATERS: Theater[] = world.cinemas.map((t) => ({ ...t, area: t.city }))
 
 /**
  * Whether a cinema appears in lists, search, pickers and on the map: permanent cinemas only (no summer
- * arenas or event spaces) and, while ONLY_BRESCIA is on, only in Brescia, plus the main one of each province. Cinemas you've logged a film at
- * always stay, so your history keeps its place.
+ * arenas or event spaces). Cinemas you've logged a film at always stay, so your history keeps its place.
  */
 export function isListed(t: Theater, visited = false): boolean {
   if (t.hidden) return false
-  if (visited || t.custom || t.listed || t.main) return true
-  if (t.seasonal || t.event) return false
-  return !ONLY_BRESCIA || t.city === 'Brescia'
+  return visited || !!t.custom || !!t.listed || !!t.main || !(t.seasonal || t.event)
 }
 
 /** Every built-in cinema: Brescia first (the map opens there and name matching prefers them). */
-export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS, ...PROVINCE_THEATERS].map((t) => ({ ...t, ...HALLS[t.id] }))
+export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS, ...PROVINCE_THEATERS, ...ITALY_THEATERS, ...WORLD_THEATERS].map((t) => ({ ...t, ...HALLS[t.id] }))
 
-/** From the long lists (Lombardy, provinces), not one of the hand-picked cinemas: their names never match a bare tag. */
-export const fromLongList = (id: string) => /^(lo|it)-/.test(id)
+/** From the long lists (Lombardy, provinces, Italy, the world), not one of the hand-picked cinemas: their names never match a bare tag. */
+export const fromLongList = (id: string) => /^(lo|it|w)-/.test(id)

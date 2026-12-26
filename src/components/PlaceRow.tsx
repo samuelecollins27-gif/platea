@@ -1,5 +1,6 @@
 import type { Theater } from '../types'
 import { useI18n } from '../i18n'
+import { areaOf, isAbroad } from '../lib/abroad'
 import { festivalKey, type FESTIVALS } from '../lib/festivals'
 import { km, type Point } from '../lib/distance'
 
@@ -19,8 +20,8 @@ export const hoverPin = (id: string, onHover: RowActions['onHover']) => ({
 })
 
 export function PlaceRow({ theater: x, from, onOpenTheater, onHover }: { theater: Theater; from: Point | null } & RowActions) {
-  const { t } = useI18n()
-  const where = [x.city !== 'Brescia' && x.area === x.city ? x.address : null, x.area, x.area !== x.city ? x.city : null, x.seasonal ? t.summerOnly : null, x.closed ? t.closedSince(x.closed) : null].filter(Boolean).join(', ')
+  const { t, lang } = useI18n()
+  const where = [x.city !== 'Brescia' && !isAbroad(x) && x.area === x.city ? x.address : null, areaOf(x, lang), !isAbroad(x) && !x.area.includes(x.city) ? x.city : null, x.seasonal ? t.summerOnly : null, x.closed ? t.closedSince(x.closed) : null].filter(Boolean).join(', ')
   return (
     <button type="button" className="place" onClick={() => onOpenTheater(x.id)} {...hoverPin(x.id, onHover)}>
       <span className="place-text"><b>{x.name}</b><small>{where}</small></span>

@@ -25,7 +25,7 @@ export interface Theater {
   userPhoto?: string
   /** an events venue, not a cinema that runs every day (hidden from lists unless you've been) */
   event?: boolean
-  /** listed even outside Brescia while ONLY_BRESCIA is on */
+  /** hand-picked: in the opening list even far from you */
   listed?: boolean
   /** the main cinema of its province: on the map, in the search and in the pickers, but not in the opening list */
   main?: boolean

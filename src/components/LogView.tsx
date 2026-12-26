@@ -8,8 +8,8 @@ import { PROJECTIONS, type Format, type Screening, type Theater } from '../types
 import { useFilmName } from '../lib/filmTitle'
 import { PROJECTION_ORDER, formatParts, isPremiere, isReRelease, isYearOnly, looksReRelease, returnLabel, seenBefore, todayISO } from '../lib/format'
 import { fmtDate, useI18n } from '../i18n'
-import { FestivalOptions } from './FestivalOptions'
-import { festivalById, festivalLabel, resolveFestival } from '../lib/festivals'
+import { FestivalSheet } from './FestivalSheet'
+import { festivalById, festivalFullName, festivalLabel, resolveFestival } from '../lib/festivals'
 import { useFilmInfo } from '../lib/filmInfo'
 import { Back } from './Back'
 import { Poster } from './Poster'
@@ -33,8 +33,8 @@ interface Props {
   defaultTheaterId?: string
   /** the festival this form was opened from */
   openedFestival?: string
-  /** festivals written by hand before, offered again */
-  customFestivals: string[]
+  /** the festivals already in the diary, offered first */
+  usedFestivals: string[]
   /** the cinema this form was opened from: it wins over the one in an unfinished log */
   openedAt?: string
   /** fields filled in advance, e.g. from a film in cinemas now */
@@ -46,7 +46,7 @@ interface Props {
   onLayout: (theaterId: string, screen: string, l: Layout) => void
 }
 
-export function LogView({ theaters, usedScreens, existing, diary, friends, defaultTheaterId, openedFestival, customFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
+export function LogView({ theaters, usedScreens, existing, diary, friends, defaultTheaterId, openedFestival, usedFestivals, openedAt, prefill, onSave, onLayout, onDelete, onCancel }: Props) {
   const { t } = useI18n()
   const name = useFilmName()
   const sorted = [...theaters].sort((a, b) => a.name.localeCompare(b.name))
@@ -76,7 +76,6 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   type Draft = { d: typeof blank; picked: { title: string; poster?: string; year?: string; released?: string } | null }
   const [draft] = useState(() => (existing ? null : readDraft<Draft>(from)))
   const [d, setD] = useState({ ...blank, ...draft?.d, ...(draft && openedAt && openedAt !== draft.d.theaterId ? { theaterId: openedAt, festival: '', screen: '', seat: '' } : {}), ...(draft && openedFestival && openedFestival !== draft.d.festival ? { festival: openedFestival, theaterId: '', screen: '', seat: '' } : {}) })
-  const [typing, setTyping] = useState(false)
   const poster = existing?.poster ?? prefill?.poster
   // film chosen from the search: its poster is kept while the title stays the same
   const [picked, setPicked] = useState<{ title: string; poster?: string; year?: string; released?: string } | null>(draft?.picked ?? null)
@@ -104,6 +103,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const cinemaSheet = useRef<HTMLDialogElement>(null)
   const whenSheet = useRef<HTMLDialogElement>(null)
   const moreSheet = useRef<HTMLDialogElement>(null)
+  const festivalSheet = useRef<HTMLDialogElement>(null)
   /** the title is being written: no stars and no poster until it is settled */
   const [searching, setSearching] = useState(false)
   // "Ricordo solo l'anno": the date is then just "2009", or '' until a year is chosen
@@ -186,7 +186,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
       // '' remembers that the cinema was taken off by hand, so the saved tags don't put it back
       theaterId: d.theaterId || (existing && existing.theaterId !== null ? '' : null),
       // '' remembers that it was taken off by hand, so the saved tags don't put it back
-      festival: resolveFestival(d.festival, customFestivals) || (existing?.festival !== undefined ? '' : undefined),
+      festival: resolveFestival(d.festival, usedFestivals) || (existing?.festival !== undefined ? '' : undefined),
       format: d.projections[0] ?? 'Digital',
       projections: d.projections,
       vo: d.vo,
@@ -337,6 +337,8 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
         onPick={(id) => { if (id !== d.theaterId) setD({ ...d, theaterId: id, screen: '', seat: '' }) }}
       />
 
+      <FestivalSheet ref={festivalSheet} value={d.festival} used={usedFestivals} onPick={(id) => pickFestival(resolveFestival(id, usedFestivals))} />
+
       <Sheet ref={whenSheet} title={t.log.whenSeen} done={t.log.done}>
           {error?.at === 'date' && <p className="log-error" role="alert">{error.text}</p>}
           {yearOnly ? (
@@ -349,14 +351,9 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
       </Sheet>
 
       <Sheet ref={moreSheet} title={t.log.more} done={t.log.done}>
-          <label className="field">{t.festival.label}
-            <select className="fld" value={typing ? '+' : d.festival} onChange={(e) => { setTyping(e.target.value === '+'); pickFestival(e.target.value === '+' ? '' : e.target.value) }}>
-              <option value="">{t.festival.none}</option>
-              <FestivalOptions custom={[...new Set([...customFestivals, ...(d.festival && !typing && !festivalById(d.festival) ? [d.festival] : [])])]} />
-              <option value="+">{t.festival.other}</option>
-            </select>
-          </label>
-          {typing && <input className="fld" autoFocus value={d.festival} placeholder={t.festival.otherName} aria-label={t.festival.otherName} onChange={(e) => { if (!d.festival && e.target.value) setD({ ...d, festival: e.target.value, theaterId: existing ? d.theaterId : '', ...(existing ? {} : { screen: '', seat: '' }) }); else set('festival', e.target.value) }} />}
+          <div className="field">{t.festival.label}
+            <button type="button" className="fld festival-fld" aria-haspopup="dialog" onClick={() => openSheet(festivalSheet)}>{d.festival ? festivalFullName(d.festival) : t.festival.none}</button>
+          </div>
           {(screenOptions.length > 0 || theater?.screens !== 1) && (
             <fieldset className="field">
               <legend>{t.log.screen}</legend>

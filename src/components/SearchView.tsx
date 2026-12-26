@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { matches } from '../lib/cinemaSearch'
+import { findCinemas, matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { useI18n } from '../i18n'
-import { FESTIVALS } from '../lib/festivals'
+import { searchFestivals } from '../lib/festivals'
 import { plain, searchNow, type NowFilm } from '../lib/inCinemas'
 import { screeningsOf, useAnyFilm } from '../lib/anyFilm'
 import { byDistance, usePosition } from '../lib/position'
@@ -38,14 +38,14 @@ export function SearchView({ theaters, screenings, nowFilms, onOpenFilm, onOpenS
   // coming back from a result, the keyboard stays down
   const [fresh] = useState(() => !query)
   const foundFilms = q ? searchNow(nowFilms, q).slice(0, 12) : []
-  const foundCinemas = q ? theaters.filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).sort((a, b) => nearFirst(a, b) || Number(been.has(b.id)) - Number(been.has(a.id))).slice(0, 60) : []
+  const foundCinemas = findCinemas(theaters, query, (a, b) => nearFirst(a, b) || Number(been.has(b.id)) - Number(been.has(a.id)))
   const [allCinemas, setAllCinemas] = useKept('allCinemas', () => '')
   const shownCinemas = allCinemas === q || foundCinemas.length <= FEW + 1 ? foundCinemas : foundCinemas.slice(0, FEW)
   // every other film comes last: it arrives a moment later and must not push down what is already there
   const any = useAnyFilm(query, lang)
   const otherFilms = any.films.filter((f) => !foundFilms.some((x) => x.id === f.id))
   const diaryFilms = q && any.state === 'failed' ? screenings.filter((s, i, all) => matches(q, s.title) && all.findIndex((x) => x.title === s.title && x.year === s.year) === i).slice(0, 12) : []
-  const festivals = q ? FESTIVALS.filter((f) => matches(q, `${f.fullName} ${f.city}`)) : []
+  const festivals = q ? searchFestivals(q).slice(0, 40) : []
   const seen = (f: NowFilm) => screeningsOf(screenings, { titles: f.original ? [f.title, f.original] : [f.title], years: [f.year] }).length > 0
   const filmRow = (f: NowFilm, now = false) => (
     <button key={f.id} type="button" className="place film-row" onClick={() => onOpenFilm(f)}>

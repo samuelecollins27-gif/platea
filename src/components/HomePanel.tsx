@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { fmtDay, useI18n } from '../i18n'
-import { FESTIVALS, festivalFullName, festivalKey, isPlaced } from '../lib/festivals'
+import { areaOf } from '../lib/abroad'
+import { FESTIVALS, festivalFullName, festivalKey, HOW_MANY_MORE, isPlaced } from '../lib/festivals'
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { isYearOnly } from '../lib/format'
 import { km } from '../lib/distance'
@@ -47,7 +48,7 @@ function Visited({ id, name, sub, films, big, onOpen, onOpenSeen, onHover }: { i
 
 /** The Cinema tab: every cinema you've been to with its films, what is on now, then the places still to visit. */
 export function HomePanel({ theaters, screenings, nowFilms, onOpenFilm, onOpenSeen, onSearch, onGoImport, onGoPile, onGoLog, ...open }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { from, status } = usePosition()
   const nearFirst = byDistance(from)
   /** lists put in a new order come in softly instead of jumping */
@@ -100,7 +101,7 @@ export function HomePanel({ theaters, screenings, nowFilms, onOpenFilm, onOpenSe
           {noPosition}
           <div key={`yours ${orderKey}`} className="fade-in">
             {shown.map((x, i) => (
-              <Visited key={x.id} id={x.id} name={x.name} films={byTheater.get(x.id)!} big={i === 0} sub={<>{away(x)}{x.area}, {lastTime(byTheater.get(x.id)![0])}</>}
+              <Visited key={x.id} id={x.id} name={x.name} films={byTheater.get(x.id)!} big={i === 0} sub={<>{away(x)}{areaOf(x, lang)}, {lastTime(byTheater.get(x.id)![0])}</>}
                 onOpen={() => open.onOpenTheater(x.id)} onOpenSeen={onOpenSeen} onHover={open.onHover} />
             ))}
           </div>
@@ -124,9 +125,10 @@ export function HomePanel({ theaters, screenings, nowFilms, onOpenFilm, onOpenSe
         <div className="home-sum"><h2>{visited.length ? t.home.notYet : t.home.allCinemas}</h2>{!visited.length && <NearButton />}</div>
         {!visited.length && noPosition}
         <div key={`others ${orderKey}`} className="fade-in">{notYet.map((x) => <PlaceRow key={x.id} theater={x} from={from} {...open} />)}</div>
-        {elsewhere > 0 && <button type="button" className="link more" onClick={onSearch}>{t.home.elsewhere(elsewhere)}</button>}
+        {elsewhere > 0 && <button type="button" className="link more" onClick={onSearch}>{t.home.searchOthers(elsewhere)}</button>}
       </section>
-      {otherFestivals.length > 0 && <section><h2>{festivals.length ? t.festival.notYet : t.festival.label}</h2>{otherFestivals.map((f) => <FestivalRow key={f.id} festival={f} {...open} />)}</section>}
+      {otherFestivals.length > 0 && <section><h2>{festivals.length ? t.festival.notYet : t.festival.label}</h2>{otherFestivals.map((f) => <FestivalRow key={f.id} festival={f} {...open} />)}
+        <button type="button" className="link more" onClick={onSearch}>{t.festival.searchOthers(HOW_MANY_MORE)}</button></section>}
     </div>
   )
 }

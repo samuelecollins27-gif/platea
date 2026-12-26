@@ -265,15 +265,18 @@ const it = {
     retry: 'Riprova',
     moreCinemas: (n: number) => (n === 1 ? 'Mostra un altro cinema' : `Mostra altri ${n} cinema`),
     searchAll: 'Cerca un film, un cinema, una città',
-    elsewhere: (n: number) => `Cerca tra altri ${n} cinema`,
+    elsewhere: (n: number) => `Altri ${n} cinema, in Italia e nel mondo, si trovano con la ricerca in alto.`,
+    searchOthers: (n: number) => `Cerca tra altri ${n.toLocaleString('it')} cinema`,
     searchAria: 'Cerca un film, un cinema o una città',
     lastVisit: (day: string, yearOnly: boolean) => `ultima volta ${quando(day, yearOnly)}`,
   },
   festival: {
     label: 'Festival',
     none: 'Nessun festival',
-    other: 'Altro festival…',
-    otherName: 'Nome del festival',
+    searchAria: 'Cerca un festival o una città',
+    write: (name: string) => `Scrivi «${name}»`,
+    more: (n: number) => `Altri ${n.toLocaleString('it')} festival d'Europa si trovano con la ricerca in alto.`,
+    searchOthers: (n: number) => `Cerca tra altri ${n.toLocaleString('it')} festival d’Europa`,
     noCinema: 'Al festival, nessun cinema in lista',
     yours: 'I tuoi festival',
     notYet: 'Altri festival',
@@ -288,9 +291,10 @@ const it = {
   map: {
     pinAria: (name: string, n: number) => `${name}, ${n} film`,
     groupMixed: (n: number) => `${n} luoghi`,
+    groupFestivals: (n: number) => `${n} festival`,
     groupLabel: (n: number) => `${n} cinema`,
     groupNamed: (name: string, others: number) => (others === 1 ? `${name} e un altro` : `${name} e altri ${others}`),
-    groupAria: (n: number, names: string) => `${n} cinema vicini: ${names}. Ingrandisci`,
+    groupAria: (places: string, names: string) => `${places} vicini: ${names}. Apri`,
     expand: 'Apri la mappa',
     findNear: 'Trova i cinema vicini',
     toYou: 'Vai a dove sei',
@@ -478,6 +482,10 @@ const it = {
     deleteConfirm: { title: 'Eliminare questa visione?', yes: 'Elimina', no: 'Tienilo' },
   },
   ask: { cancel: 'Annulla' },
+  place: {
+    title: 'Posizione', on: 'Accesa', off: 'Spenta',
+    ask: { title: 'Vuoi vedere i cinema vicino a te?', text: 'Platea usa la tua posizione per aprire la mappa dove sei e mettere prima i cinema più vicini. Resta su questo dispositivo, e la spegni quando vuoi dal Profilo.', yes: 'Usa la posizione', no: 'Non ora' },
+  },
 }
 
 export type Dict = typeof it
@@ -734,15 +742,18 @@ const en: Dict = {
     retry: 'Try again',
     moreCinemas: (n) => (n === 1 ? 'Show one more cinema' : `Show ${n} more cinemas`),
     searchAll: 'Search a film, a cinema, a town',
-    elsewhere: (n) => `Search ${n} more cinemas`,
+    elsewhere: (n) => `Find ${n} more cinemas, in Italy and around the world, with the search above.`,
+    searchOthers: (n) => `Search ${n.toLocaleString('en')} more cinemas`,
     searchAria: 'Search a film, a cinema or a town',
     lastVisit: (day, yearOnly) => `last time ${yearOnly ? 'in' : 'on'} ${day}`,
   },
   festival: {
     label: 'Festival',
     none: 'No festival',
-    other: 'Another festival…',
-    otherName: 'Festival name',
+    searchAria: 'Search a festival or a town',
+    write: (name) => `Write “${name}”`,
+    more: (n) => `Find ${n.toLocaleString('en')} more European festivals with the search above.`,
+    searchOthers: (n) => `Search ${n.toLocaleString('en')} more European festivals`,
     noCinema: 'At the festival, no cinema from the list',
     yours: 'Your festivals',
     notYet: 'Other festivals',
@@ -757,9 +768,10 @@ const en: Dict = {
   map: {
     pinAria: (name, n) => `${name}, ${n} ${n === 1 ? 'film' : 'films'}`,
     groupMixed: (n) => `${n} places`,
+    groupFestivals: (n) => `${n} festivals`,
     groupLabel: (n) => `${n} cinemas`,
     groupNamed: (name: string, others: number) => (others === 1 ? `${name} and one more` : `${name} and ${others} more`),
-    groupAria: (n, names) => `${n} cinemas close together: ${names}. Zoom in`,
+    groupAria: (places, names) => `${places} close together: ${names}. Open`,
     expand: 'Open map',
     findNear: 'Find cinemas near you',
     toYou: 'Go to where you are',
@@ -947,6 +959,10 @@ const en: Dict = {
     deleteConfirm: { title: 'Delete this screening?', yes: 'Delete', no: 'Keep it' },
   },
   ask: { cancel: 'Cancel' },
+  place: {
+    title: 'Position', on: 'On', off: 'Off',
+    ask: { title: 'See the cinemas near you?', text: 'Platea uses your position to open the map where you are and list the closest cinemas first. It stays on this device, and you can turn it off any time in your Profile.', yes: 'Use my position', no: 'Not now' },
+  },
 }
 
 export const DICTS: Record<Lang, Dict> = { it, en }

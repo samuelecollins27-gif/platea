@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_THEATERS, isListed } from './theaters'
+import { ALL_THEATERS, fromLongList, isListed } from './theaters'
 import { HALLS } from './halls'
 
 const byId = new Map(ALL_THEATERS.map((t) => [t.id, t]))
@@ -14,8 +14,8 @@ describe('screens and seats of the cinemas', () => {
       for (const h of info.halls ?? []) if ('seats' in h) expect(h.seats, `${id} ${h.name}`).toBeGreaterThan(10)
     }
   })
-  it('are there for nearly every cinema shown', () => {
-    const missing = ALL_THEATERS.filter((t) => isListed(t) && !t.seats && !t.halls?.some((h) => h.seats)).map((t) => t.id)
+  it('are there for nearly every hand-picked or main cinema', () => {
+    const missing = ALL_THEATERS.filter((t) => isListed(t) && (t.main || !fromLongList(t.id)) && !t.seats && !t.halls?.some((h) => h.seats)).map((t) => t.id)
     expect(missing.length).toBeLessThan(20)
   })
 })

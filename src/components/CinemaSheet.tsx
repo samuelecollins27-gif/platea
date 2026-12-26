@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
 import { usePosition } from '../lib/position'
+import { areaOf, isAbroad } from '../lib/abroad'
 import { cinemaGroups, matches } from '../lib/cinemaSearch'
+import { FESTIVALS, festivalById, festivalFullName, festivalKey, searchFestivals } from '../lib/festivals'
 import { Sheet, type SheetRef } from './Sheet'
 
 interface Props {
@@ -15,20 +17,23 @@ interface Props {
   value?: string
   /** a choice before the cinemas, such as "not placed yet" (its id is '') */
   none?: string
-  /** festivals, where a film can also be placed */
-  festivals?: { id: string; name: string }[]
+  /** the festivals in the diary, when a film can also be placed at one: the others follow them */
+  festivals?: string[]
   onPick: (id: string) => void
 }
 
 /** Choosing a cinema: a list with a search on top, by name or town. */
-export function CinemaSheet({ ref, title, theaters, diary, value, none, festivals = [], onPick }: Props) {
-  const { t } = useI18n()
+export function CinemaSheet({ ref, title, theaters, diary, value, none, festivals, onPick }: Props) {
+  const { t, lang } = useI18n()
   const [query, setQuery] = useState('')
   const q = query.trim()
   const { from } = usePosition()
   const groups = cinemaGroups(theaters, diary, query, from)
-  const fests = q ? festivals.filter((f) => matches(q, f.name)) : festivals
-  const first = groups[0]?.cinemas[0]?.id ?? fests[0]?.id
+  const elsewhere = q ? 0 : theaters.length - groups.reduce((sum, g) => sum + g.cinemas.length, 0)
+  const fests = !festivals ? [] : [...new Set(q
+    ? [...festivals.filter((id) => matches(q, festivalFullName(id))), ...searchFestivals(q).map((f) => f.id).slice(0, 40)]
+    : [...festivals, ...FESTIVALS.map((f) => f.id)])]
+  const first = groups[0]?.cinemas[0]?.id ?? (fests.length ? festivalKey(fests[0]) : undefined)
   const pick = (id: string) => { ref.current?.close(); onPick(id) }
   const row = (id: string, name: string, city?: string) => (
     <button type="button" key={id} className="cinema-pick" aria-pressed={value === id} onClick={() => pick(id)}>
@@ -62,14 +67,15 @@ export function CinemaSheet({ ref, title, theaters, diary, value, none, festival
         {!q && none && row('', none)}
         {groups.map((g) => (
           <section key={g.city ?? ''}>
-            {!q && <h3>{g.city ?? t.log.yourCinemas}</h3>}
-            {g.cinemas.map((x) => row(x.id, x.name, g.city === null && !x.custom ? x.city : undefined))}
+            {!q && <h3>{g.city === null ? t.log.yourCinemas : isAbroad(g.cinemas[0]) ? areaOf(g.cinemas[0], lang) : g.city}</h3>}
+            {g.cinemas.map((x) => row(x.id, x.name, g.city === null && !x.custom ? (isAbroad(x) ? areaOf(x, lang) : x.city) : undefined))}
           </section>
         ))}
+        {elsewhere > 0 && <p className="sub">{t.home.elsewhere(elsewhere)}</p>}
         {fests.length > 0 && (
           <section>
             <h3>{t.festival.label}</h3>
-            {fests.map((f) => row(f.id, f.name))}
+            {fests.map((id) => row(festivalKey(id), festivalFullName(id), festivalById(id)?.city))}
           </section>
         )}
         {first === undefined && <p className="sub" role="status">{t.log.noCinema}</p>}
