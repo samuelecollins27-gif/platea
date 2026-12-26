@@ -293,12 +293,12 @@ export default function App() {
     const used = new Set(data.screenings.map((s) => s.theaterId))
     return data.theaters.filter((t) => isListed(t, used.has(t.id)))
   }, [data.theaters, data.screenings])
-  // films with a show still to come, each with the cinemas that have it
+  // films with a show still to come, each with the cinemas that have it and only those shows
   const nowFilms = useMemo(() => {
     if (!showtimes) return []
     const [today, now] = [todayISO(), new Date().toTimeString().slice(0, 5)]
     return nowShowing(showtimes.cinemas, new Set(listed.map((x) => x.id)))
-      .map((f) => ({ ...f, at: f.at.filter(({ film }) => film.shows.some((s) => s.d > today || (s.d === today && s.t >= now))) }))
+      .map((f) => ({ ...f, at: f.at.map((x) => ({ ...x, film: { ...x.film, shows: x.film.shows.filter((s) => s.d > today || (s.d === today && s.t >= now)) } })).filter((x) => x.film.shows.length > 0) }))
       .filter((f) => f.at.length > 0)
   }, [showtimes, listed])
   // the cinema you go to most: other cinemas are listed by distance from it
@@ -395,7 +395,9 @@ export default function App() {
           key={th.id}
           theater={th}
           screenings={data.screenings}
-          onBack={() => goBack({ name: 'map' })}
+          // to where it was opened from: the film whose cinemas you were looking at, the map with its card open
+          onBack={() => (entry()?.prev ? stepBack() : go({ name: 'map' }))}
+          fromList={!entry()?.prev || (JSON.parse(entry()!.prev) as View | '' || { name: 'map' }).name === 'map'}
           onUpdate={(patch) => dispatch({ type: 'updateTheater', id: th.id, patch })}
           onEdit={(id) => go({ name: 'film', id, from: { name: 'theater', id: th.id } })}
           onLogHere={() => go({ name: 'log', theaterId: th.id })}
