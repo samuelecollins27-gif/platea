@@ -35,12 +35,12 @@ export const BRESCIA_THEATERS: Theater[] = [
   { id: 'moretto-stelle', name: 'Moretto sotto le stelle', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 78', lat: 45.53513, lon: 10.22307, seasonal: true, screens: 1,
     photo: commons('Palazzo_Martinengo_Colleoni_di_Malpaga_facciata_notte_Brescia.jpg', 'Wolfgang Moroder', 'CC BY-SA 3.0', 'Palazzo Martinengo Colleoni, sede del MO.CA') },
   // outside Brescia: Sam's multiplex near Milan (position from OpenStreetMap, 2026-12-17). Halls and seats
-  // from its Webtic plans (2026-12-21); always listed, like the Brescia cinemas.
+  // from Webtic (2026-12-21); always listed, like the Brescia cinemas.
   { id: 'arcadia', name: 'Arcadia Melzo', city: 'Melzo (MI)', area: 'Melzo, Milano', address: 'Via Martiri della Libertà 5', lat: 45.49885, lon: 9.41905, listed: true,
     screens: 5, halls: [{ name: 'Acqua', seats: 220 }, { name: 'Aria', seats: 220 }, { name: 'Energia', seats: 630 }, { name: 'Fuoco', seats: 220 }, { name: 'Terra', seats: 220 }],
     programmeUrl: 'https://www.arcadiacinema.com/melzo' },
   // Padova (Sam 2026-12-24): always listed. Positions from Webtic (Porto Astra) and ComingSoon. Porto Astra's seats
-  // are counted on its Webtic plans, MultiAstra's on its booking maps (src/data/handPlans.ts); Rex has one hall.
+  // were counted on Webtic, MultiAstra's on its ticket shop; Rex has one hall.
   { id: 'portoastra', name: 'Porto Astra', city: 'Padova', area: 'Padova', address: 'Via Santa Maria Assunta 20', lat: 45.38365, lon: 11.8656, listed: true,
     screens: 8, halls: [161, 223, 99, 99, 119, 119, 164, 204].map((seats, i) => ({ name: `Sala ${i + 1}`, seats })),
     programmeUrl: 'https://portoastra.it/' },

@@ -16,7 +16,7 @@ function named(seats: Record<string, number>): Info {
 /** Only the cinema's total is known (or it has a single screen). */
 const total = (screens: number, seats?: number): Info => ({ screens, ...(seats ? { seats } : {}) })
 
-/** Counted on the seating plans of Webtic, which sells these cinemas' tickets (wheelchair spaces included). */
+/** Counted on 2026-12-25 on Webtic, which sells these cinemas' tickets (wheelchair spaces included). */
 const BOOKING: Record<string, string> = {
   'it-torino': '140 140 137 140 270 702 270 140 131 140 132',
   'it-vercelli': '110 110 167 332 167 129 129',
@@ -98,16 +98,16 @@ const LISTINGS: Record<string, string> = {
 }
 
 const OTHERS: Record<string, Info> = {
-  // Brescia: the plans in seatmaps/
+  // Brescia: counted on Webtic
   moretto: named({ Astra: 91, Centrale: 26, Adria: 26, Super: 72 }),
   oz: numbered('219 257 259 125 362 125 139 285 139 219'),
   sociale: total(1, 210),
   // Brescia: the comune's list of theatres and halls (Santa Giulia: 272 stalls + 132 balcony)
   santagiulia: { ...total(1, 404), halls: [{ name: 'Sala unica', seats: 404 }] },
   sereno: total(1, 210),
-  // the plan in handPlans.ts
+  // counted on its ticket shop
   rex: total(1, 364),
-  // Webtic plans, halls with their own names
+  // Webtic, halls with their own names
   'it-novara': total(1, 197),
   'it-lucca': total(1, 496),
   'it-siena': total(1, 200),
@@ -120,7 +120,7 @@ const OTHERS: Record<string, Info> = {
   'it-caltanissetta': named({ Bauffremont: 559, Blu: 90, Rossa: 109, Verde: 75 }),
   'it-macerata': named({ 'Sala 1': 247, 'Sala 2': 223, 'Sala 3': 382, 'Sala 4': 223, 'Sala 5': 75, 'Sala A': 229, 'Sala B': 310, 'Sala C': 229 }),
   'lo-cinecity-mantova-mantova': named({ 'Sala 1': 264, 'Sala 2': 263, 'Sala 3': 331, 'Sala 4': 73, 'Sala 5': 153, 'Sala 6': 151, 'Sala Bios': 70 }),
-  // Webtic plans, hall names from ComingSoon
+  // Webtic, hall names from ComingSoon
   'it-olbia': named({ Rossa: 376, Blu: 90 }),
   // ComingSoon
   'lo-citylife-anteo-milano': named({ Maestoso: 346, Ariston: 147, Aurora: 147, Zenit: 147, Mignon: 147, Capitol: 147, Corallo: 96 }),
