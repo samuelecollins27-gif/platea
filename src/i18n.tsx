@@ -499,6 +499,10 @@ const it = {
     deleteConfirm: { title: 'Eliminare questo biglietto?', yes: 'Elimina', no: 'Tienilo' },
   },
   ask: { cancel: 'Annulla' },
+  place: {
+    title: 'Posizione', on: 'Accesa', off: 'Spenta',
+    ask: { title: 'Vuoi vedere i cinema vicino a te?', text: 'Platea usa la tua posizione per aprire la mappa dove sei e mettere prima i cinema più vicini. Resta su questo dispositivo, e la spegni quando vuoi da Dati.', yes: 'Usa la posizione', no: 'Non ora' },
+  },
 }
 
 export type Dict = typeof it
@@ -995,6 +999,10 @@ const en: Dict = {
     deleteConfirm: { title: 'Delete this ticket?', yes: 'Delete', no: 'Keep it' },
   },
   ask: { cancel: 'Cancel' },
+  place: {
+    title: 'Position', on: 'On', off: 'Off',
+    ask: { title: 'See the cinemas near you?', text: 'Platea uses your position to open the map where you are and list the closest cinemas first. It stays on this device, and you can turn it off any time in Data.', yes: 'Use my position', no: 'Not now' },
+  },
 }
 
 export const DICTS: Record<Lang, Dict> = { it, en }
