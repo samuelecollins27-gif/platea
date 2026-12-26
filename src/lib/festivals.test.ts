@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { festivalLabel, FESTIVAL_PINS, festivalsFromSavedTags, isPlaced, placeKey, resolveFestival } from './festivals'
+import { festivalById, festivalFromTag, festivalLabel, FESTIVAL_PINS, FESTIVALS, festivalsFromSavedTags, searchFestivals, isPlaced, placeKey, resolveFestival } from './festivals'
 import { importDiary, plainCinemaTag } from './letterboxd'
 import { yearStats } from './stats'
 import { ALL_THEATERS, isListed } from '../data/theaters'
@@ -100,5 +100,24 @@ describe('festivals in the stats', () => {
     const st = yearStats('all', [s({ festival: 'venezia' }), s({ festival: 'venezia', date: '2025-09-01' }), s({ theaterId: 'eden' }), s({})], ALL_THEATERS)
     expect([st.films, st.cinemas]).toEqual([3, 1])
     expect(st.festivals).toEqual([{ id: 'venezia', n: 2, years: ['2025', '2026'] }])
+  })
+})
+
+describe('the other festivals of Europe', () => {
+  const minor = FESTIVAL_PINS.map((p) => festivalById(p.id.slice(5))!).filter((f) => f.minor)
+  it('have a name of their own and a place in Europe', () => {
+    expect(minor.length).toBeGreaterThan(1100)
+    expect(new Set(FESTIVAL_PINS.map((p) => p.id)).size).toBe(FESTIVAL_PINS.length)
+    expect(minor.filter((f) => !f.city || f.lat < 27 || f.lat > 79 || f.lon < -32 || f.lon > 60)).toEqual([])
+    expect(minor.filter((f) => FESTIVALS.some((x) => x.id === f.id || x.fullName === f.fullName))).toEqual([])
+  })
+  it('are found by name in any language or by town, after those checked by hand', () => {
+    expect(searchFestivals('vienna international')[0].id).toBe('Viennale')
+    expect(searchFestivals('cannes')[0].id).toBe('cannes')
+    expect(searchFestivals('trieste').length).toBeGreaterThan(2)
+  })
+  it('are recognised from their whole name as a tag, never from a common word', () => {
+    expect(festivalFromTag('giffoni film festival')?.city).toBe('Giffoni Valle Piana')
+    expect(['cinema', 'film festival', 'festival', 'cinema city', 'short film festival', 'roma', 'venezia83'].map((x) => festivalFromTag(x)?.id)).toEqual([undefined, undefined, undefined, undefined, undefined, 'roma', 'venezia'])
   })
 })

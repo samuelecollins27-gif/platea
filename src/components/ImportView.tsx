@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useSlidingRows } from '../lib/motion'
 import { useKept } from '../lib/kept'
-import { FESTIVALS, customFestivals, festivalKey, isPlaced } from '../lib/festivals'
+import { isPlaced, usedFestivals } from '../lib/festivals'
 import { CinemaSheet } from './CinemaSheet'
 import { openSheet } from './Sheet'
 import type { Screening, Theater } from '../types'
@@ -118,8 +118,6 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
   const unplaced = q ? allUnplaced.filter((s) => [s.title, name(s)].some((x) => x.toLowerCase().includes(q)) || String(s.year ?? '').includes(q)) : allUnplaced
   const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
   const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const custom = customFestivals(screenings)
-  const festivals = [...FESTIVALS.map((f) => ({ id: festivalKey(f.id), name: f.fullName })), ...custom.map((name) => ({ id: festivalKey(name), name }))]
   const sheet = useRef<HTMLDialogElement>(null)
   /** the films waiting for the choice: one, or all those selected */
   const [placing, setPlacing] = useState<string[] | 'selected'>([])
@@ -159,7 +157,7 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
           <button type="button" className="link" onClick={() => setSel(new Set())}>{t.import.clearSel}</button>
         </div>
       )}
-      <CinemaSheet ref={sheet} title={t.import.where} theaters={theaters} diary={screenings} festivals={festivals} onPick={place} />
+      <CinemaSheet ref={sheet} title={t.import.where} theaters={theaters} diary={screenings} festivals={usedFestivals(screenings)} onPick={place} />
     </section>
   )
 }

@@ -1,14 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Map as MlMap, Marker, NavigationControl, AttributionControl, LngLatBounds, setWorkerUrl, type GeoJSONSource, type RasterDEMSourceSpecification } from 'maplibre-gl'
 // MapLibre 6 ships its tile worker as a separate module; let Vite bundle it and hand MapLibre the URL.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FeatureCollection, Position } from 'geojson'
 import type { Theater } from '../types'
-import { keyFestival } from '../lib/festivals'
+import { isMinorPlace, keyFestival } from '../lib/festivals'
+import { groupPins, toPins, worldPx, type Pin } from '../lib/mapGroups'
 import type { MapStart } from '../lib/mapStart'
 import { usePosition } from '../lib/position'
 import { useI18n } from '../i18n'
+import { openSheet, Sheet } from './Sheet'
 
 
 interface Props {
@@ -137,6 +139,16 @@ function pinElement(className: string, count: string, label: string, aria: strin
   return el
 }
 
+/** Pins closer than this on screen are grouped into one bubble that zooms in when tapped. */
+const GROUP_PX = 44
+/** As far in as a tap on a bubble goes: what is still one on top of the other there opens as a list. */
+const CLOSEST = 15.5
+/** The many festivals placed only on their town show from this close. */
+const MINOR_ZOOM = 9
+
+/** Something drawn on the map: a pin, or a bubble holding more. */
+interface Drawn { marker: Marker; pins: Pin[] }
+
 export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen, start, toYou }: Props) {
   const { t: tr } = useI18n()
   const box = useRef<HTMLDivElement>(null)
@@ -146,8 +158,12 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
   startRef.current = start
   /** moved by hand: from then on the map stays where you put it */
   const moved = useRef(false)
-  const markers = useRef<{ marker: Marker; theater: Theater; n: number }[]>([])
-  const clusters = useRef<{ marker: Marker; ids: string[] }[]>([])
+  /** only what is in sight, or just outside it: with thousands of places the phone could not move them all */
+  const drawn = useRef(new Map<string, Drawn>())
+  const regroup = useRef(() => {})
+  const pile = useRef<HTMLDialogElement>(null)
+  /** places on the very same spot, to choose from */
+  const [piled, setPiled] = useState<Pin[]>([])
   const pick = useRef(selectedId)
   pick.current = selectedId
   const outlines = useRef<Record<string, Position[][]>>({})
@@ -208,72 +224,102 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
   useEffect(() => {
     const m = map.current
     if (!m) return
-    markers.current.forEach(({ marker }) => marker.remove())
-    markers.current = theaters.map((t) => {
-      const n = counts.get(t.id) ?? 0
-      const el = pinElement(`pin${keyFestival(t.id) ? ' festival' : ''}${n ? ' visited' : ''}${t.id === selectedId ? ' selected' : ''}`, n ? String(n) : '', t.name,
-        tr.map.pinAria(t.name, n))
+    const all = toPins(theaters, counts)
+    let groups: Pin[][] = []
+    let groupedAt = 0
+    let seenFrom = { x: 0, y: 0 }
+
+    const draw = (pins: Pin[]) => {
+      const [top] = pins, one = pins.length === 1
+      const { theater: t, n } = top
+      if (one) {
+        const el = pinElement(`pin${keyFestival(t.id) ? ' festival' : ''}${n ? ' visited' : ''}${n && outlines.current[t.id] ? ' lit' : ''}`, n ? String(n) : '', t.name, tr.map.pinAria(t.name, n))
+        el.addEventListener('click', (e) => { e.stopPropagation(); handlers.current.onOpen(t.id) })
+        return new Marker({ element: el, anchor: 'center' }).setLngLat([t.lon, t.lat]).addTo(m)
+      }
+      const films = pins.reduce((sum, p) => sum + p.n, 0)
+      const fests = pins.filter((p) => keyFestival(p.theater.id)).length
+      const label = fests === pins.length ? tr.map.groupFestivals : fests ? tr.map.groupMixed : tr.map.groupLabel
+      const bounds = new LngLatBounds()
+      pins.forEach((p) => bounds.extend([p.theater.lon, p.theater.lat]))
+      const el = pinElement(`pin cluster${films ? ' visited' : ''}`, String(films || pins.length), films ? tr.map.groupNamed(t.name, pins.length - 1) : label(pins.length),
+        tr.map.groupAria(label(pins.length), pins.slice(0, 5).map((p) => p.theater.name).join(', ') + (pins.length > 5 ? '…' : '')))
       el.addEventListener('click', (e) => {
         e.stopPropagation()
-        handlers.current.onOpen(t.id)
+        const px = worldPx(Math.max(CLOSEST, m.getZoom()))
+        if (pins.every((p) => Math.hypot(p.x - top.x, p.y - top.y) * px < GROUP_PX)) { setPiled(pins); openSheet(pile); return }
+        moved.current = true
+        m.fitBounds(bounds, { padding: 90, maxZoom: CLOSEST, duration: 600 })
       })
-      return { marker: new Marker({ element: el, anchor: 'center' }).setLngLat([t.lon, t.lat]).addTo(m), theater: t, n }
-    })
-
-    /** Pins closer than this on screen are grouped into one bubble that zooms in when tapped. */
-    const GROUP_PX = 44
-    const regroup = () => {
-      clusters.current.forEach((c) => c.marker.remove())
-      clusters.current = []
-      const items = markers.current.map((it) => ({ ...it, p: m.project([it.theater.lon, it.theater.lat]) }))
-        .sort((a, b) => b.n - a.n)
-      const used = new Set<string>()
-      for (const it of items) {
-        if (used.has(it.theater.id)) continue
-        const group = items.filter((o) => !used.has(o.theater.id) && Math.hypot(o.p.x - it.p.x, o.p.y - it.p.y) < GROUP_PX)
-        group.forEach((g) => used.add(g.theater.id))
-        const solo = group.length === 1 || group.some((g) => g.theater.id === selectedId)
-        group.forEach((g) => { g.marker.getElement().style.visibility = solo ? '' : 'hidden' })
-        if (solo) continue
-        const films = group.reduce((sum, g) => sum + g.n, 0)
-        const top = group[0]
-        const bounds = new LngLatBounds()
-        group.forEach((g) => bounds.extend([g.theater.lon, g.theater.lat]))
-        const el = pinElement(`pin cluster${films ? ' visited' : ''}`, String(films || group.length), films ? tr.map.groupNamed(top.theater.name, group.length - 1) : (group.some((g) => keyFestival(g.theater.id)) ? tr.map.groupMixed : tr.map.groupLabel)(group.length),
-          tr.map.groupAria(group.length, group.map((g) => g.theater.name).join(', ')))
-        el.addEventListener('click', (e) => {
-          e.stopPropagation()
-          moved.current = true
-          m.fitBounds(bounds, { padding: 90, maxZoom: 15.5, duration: 600 })
-        })
-        clusters.current.push({ marker: new Marker({ element: el, anchor: 'center' }).setLngLat(bounds.getCenter()).addTo(m), ids: group.map((g) => g.theater.id) })
+      return new Marker({ element: el, anchor: 'center' }).setLngLat(bounds.getCenter()).addTo(m)
+    }
+    /** Draws what is in sight, with half a screen more on each side, and takes away the rest. */
+    const place = () => {
+      const { clientWidth: w, clientHeight: h } = m.getContainer()
+      const px = worldPx(m.getZoom())
+      const [{ x, y }] = toPins([{ lat: m.getCenter().lat, lon: m.getCenter().lng } as Theater], new Map())
+      seenFrom = { x, y }
+      const now = new Set<string>()
+      for (const pins of groups) {
+        const [top] = pins
+        if (Math.abs(top.x - x) * px > w || Math.abs(top.y - y) * px > h) continue
+        const key = top.theater.id, before = drawn.current.get(key)
+        now.add(key)
+        if (before?.pins.length === pins.length && pins.every((p, i) => p === before.pins[i])) continue
+        before?.marker.remove()
+        drawn.current.set(key, { marker: draw(pins), pins })
       }
+      for (const [key, { marker }] of drawn.current) if (!now.has(key)) { marker.remove(); drawn.current.delete(key) }
+      drawn.current.forEach(({ marker, pins }) => marker.getElement().classList.toggle('selected', pins.length === 1 && pins[0].theater.id === pick.current))
       highlight(hoverRef.current)
       sides()
+    }
+    const group = () => {
+      const zoom = groupedAt = m.getZoom()
+      // the open one always has its own pin, never hidden in a bubble nor under one
+      const open = all.find((p) => p.theater.id === pick.current)
+      const px = worldPx(zoom)
+      const rest = all.filter((p) => p !== open && (zoom >= MINOR_ZOOM || p.n > 0 || !isMinorPlace(p.theater.id)))
+      groups = groupPins(rest, zoom, GROUP_PX)
+      if (open) groups = [[open], ...groups.filter(([p]) => Math.hypot(p.x - open.x, p.y - open.y) * px > GROUP_PX / 2)]
+      place()
     }
     /** Names near the right edge go to the left of their pin, so none is cut off. */
     const sides = () => {
       const w = m.getContainer().clientWidth
-      for (const { marker } of [...markers.current, ...clusters.current]) {
-        const el = marker.getElement()
-        const x = m.project(marker.getLngLat()).x
-        const need = 24 + (el.querySelector<HTMLElement>('.pin-label')?.offsetWidth ?? 0)
-        el.classList.toggle('flip', x + need > w && x - need > 0)
-      }
+      const need = [...drawn.current.values()].map(({ marker }) => ({ el: marker.getElement(), x: m.project(marker.getLngLat()).x, need: 24 + (marker.getElement().querySelector<HTMLElement>('.pin-label')?.offsetWidth ?? 0) }))
+      for (const { el, x, need: n } of need) el.classList.toggle('flip', x + n > w && x - n > 0)
     }
     /** Lights the building of every cinema you've been to, and of the one that is open. Only whole, recognised buildings: no outline, no light. */
     const light = () => {
-      const on = markers.current.filter(({ theater: t, n }) => outlines.current[t.id] && (n || t.id === selectedId))
+      const on = all.filter(({ theater: t, n }) => outlines.current[t.id] && (n || t.id === pick.current))
       m.getSource<GeoJSONSource>('lit')?.setData({ type: 'FeatureCollection', features: on.map(({ theater: t }) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: outlines.current[t.id] } })) })
-      markers.current.forEach(({ marker, theater: t, n }) => marker.getElement().classList.toggle('lit', !!n && !!outlines.current[t.id]))
+      drawn.current.forEach(({ marker, pins: [p, more] }) => marker.getElement().classList.toggle('lit', !more && !!p.n && !!outlines.current[p.theater.id]))
+    }
+    /** On the way: new pins come in before the edge of what is drawn is reached. */
+    const moving = () => {
+      if (Math.abs(m.getZoom() - groupedAt) >= 1) { group(); return }
+      const px = worldPx(m.getZoom()), c = m.getCenter()
+      const [{ x, y }] = toPins([{ lat: c.lat, lon: c.lng } as Theater], new Map())
+      const { clientWidth: w, clientHeight: h } = m.getContainer()
+      if (Math.abs(x - seenFrom.x) * px > w / 4 || Math.abs(y - seenFrom.y) * px > h / 4) place()
     }
     relight.current = light
-    regroup()
-    light()
-    m.on('zoomend', regroup)
-    m.on('moveend', sides)
-    return () => { m.off('zoomend', regroup); m.off('moveend', sides) }
-  }, [theaters, counts, selectedId, tr])
+    regroup.current = () => { group(); light() }
+    const pins = drawn.current
+    regroup.current()
+    m.on('zoomend', group)
+    m.on('move', moving)
+    m.on('moveend', place)
+    return () => {
+      m.off('zoomend', group); m.off('move', moving); m.off('moveend', place)
+      pins.forEach(({ marker }) => marker.remove())
+      pins.clear()
+    }
+  }, [theaters, counts, tr])
+
+  // opening a place only moves its own pin out of its bubble: nothing else is drawn again
+  useEffect(() => { regroup.current() }, [selectedId])
 
   useEffect(() => { highlight(hoverId) }, [hoverId])
 
@@ -332,14 +378,27 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
     // the map may have just opened full screen; the card at the bottom must not cover the pin
     m.resize()
     const card = box.current?.parentElement?.querySelector<HTMLElement>('.map-sheet')?.offsetHeight ?? 0
-    m.easeTo({ center: [t.lon, t.lat], offset: [0, -card / 2], zoom: Math.max(m.getZoom(), 15.6), duration: 900, essential: true })
+    m.easeTo({ center: [t.lon, t.lat], offset: [0, -card / 2], zoom: Math.max(m.getZoom(), isMinorPlace(t.id) ? 12.5 : 15.6), duration: 900, essential: true })
   }, [selectedId, theaters])
 
   /** Lights up the pin of the hovered cinema, or the bubble it is grouped in. */
   function highlight(id: string | null) {
-    markers.current.forEach(({ marker, theater }) => marker.getElement().classList.toggle('hover', theater.id === id))
-    clusters.current.forEach(({ marker, ids }) => marker.getElement().classList.toggle('hover', !!id && ids.includes(id)))
+    drawn.current.forEach(({ marker, pins }) => marker.getElement().classList.toggle('hover', !!id && pins.some((p) => p.theater.id === id)))
   }
 
-  return <div ref={box} className="cinema-map" />
+  return (
+    <>
+      <div ref={box} className="cinema-map" />
+      <Sheet ref={pile} title={piled[0]?.theater.city || tr.aria.map} done={tr.log.close} className="cinema-sheet">
+        <div className="cinema-list">
+          {piled.map(({ theater: t, n }) => (
+            <button type="button" key={t.id} className="cinema-pick" onClick={() => { pile.current?.close(); onOpen(t.id) }}>
+              <span>{t.name}</span>
+              {n > 0 && <span>{n}</span>}
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    </>
+  )
 }

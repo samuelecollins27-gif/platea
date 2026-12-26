@@ -34,7 +34,7 @@ import { fromEmailLink, useSync } from './lib/sync'
 import { hasOwner, safeSet } from './lib/storage'
 import { placeFromTags } from './lib/letterboxd'
 import type { AppData, Screening } from './types'
-import { customFestivals, festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch } from './lib/festivals'
+import { festivalFullName, festivalKey, FESTIVAL_PINS, festivalPlace, festivalsFromSavedTags, isPlaced, keyFestival, placeKey, placePatch, usedFestivals } from './lib/festivals'
 import { FestivalPage } from './components/FestivalPage'
 import { isListed } from './data/theaters'
 import { useFilmName } from './lib/filmTitle'
@@ -307,7 +307,7 @@ export default function App() {
   const { from: position } = usePosition()
   const start = useMemo(() => mapStart(mapPlaces, counts, position), [mapPlaces, counts, position])
   const [toYou, setToYou] = useState(0)
-  const festivalNames = useMemo(() => customFestivals(data.screenings), [data.screenings])
+  const festivalNames = useMemo(() => usedFestivals(data.screenings), [data.screenings])
   /** a cinema's or a festival's name, from its key on the map or in a picker */
   const theaterName = (id: string) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinemaName(id) }
   const cinemaName = (id: string) => data.theaters.find((x) => x.id === id)?.name ?? ''
@@ -429,7 +429,7 @@ export default function App() {
           defaultTheaterId={view.theaterId ?? lastTheaterId}
           openedAt={view.theaterId}
           openedFestival={view.festival}
-          customFestivals={festivalNames}
+          usedFestivals={festivalNames}
           onSave={(s) => {
             dispatch({ type: 'addScreenings', screenings: [{ ...s, id: crypto.randomUUID(), source: 'manual' }] })
             const from = canTear() ? document.querySelector('.log-form .log-stage')?.getBoundingClientRect() : undefined
@@ -459,7 +459,7 @@ export default function App() {
             dispatch({ type: 'updateTheater', id: theaterId, patch: { layouts: { ...th?.layouts, [screen]: l } } })
           }}
           existing={s}
-          customFestivals={festivalNames}
+          usedFestivals={festivalNames}
           onCancel={back}
           onSave={(patch) => {
             dispatch({ type: 'updateScreening', id: s.id, patch })
