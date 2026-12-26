@@ -7,6 +7,7 @@ import App from './App'
 import { Crash } from './components/Crash'
 import { LangProvider } from './i18n'
 import { takeScroll } from './lib/scrollKeep'
+import { newAddress, setMoved } from './lib/moved'
 import { smoothDetails } from './lib/motion'
 
 takeScroll()
@@ -33,6 +34,8 @@ async function checkForUpdate() {
   try {
     const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })
     const { build } = await r.json()
+    const moved = build && newAddress(r.url, location.href)
+    if (moved) { setMoved(moved); return }
     if (build && build !== __BUILD__ && sessionStorage.getItem('platea:reloadedFor') !== build) {
       sessionStorage.setItem('platea:reloadedFor', build)
       location.reload()
