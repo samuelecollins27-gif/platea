@@ -4,7 +4,7 @@ import type { Sync } from '../lib/sync'
 
 /** Email and password: a new account, signing in, or, when it's forgotten, the code from the email and then the new password. */
 export function AccountForm({ sync, mode, onMode }: { sync: Sync; mode: 'create' | 'login'; onMode: (m: 'create' | 'login') => void }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
@@ -68,6 +68,9 @@ export function AccountForm({ sync, mode, onMode }: { sync: Sync; mode: 'create'
       {sync.error && sync.error !== 'noTable' && <div className="banner error" role="alert">{known[sync.error] ?? sync.error}</div>}
       {told && <div className="banner" role="status">{told}</div>}
       <button className="btn big" disabled={busy}>{busy ? s.wait : choosing ? s.savePassword : mode === 'create' ? s.create : s.signIn}</button>
+      {!choosing && mode === 'create' && (
+        <p className="gate-legal">{t.gate.legal[0]}<a href={`./privacy.html${lang === 'en' ? '#en' : ''}`}>{t.gate.legal[1]}</a>{t.gate.legal[2]}</p>
+      )}
       {!choosing && (
         <div className="gate-links">
           <button type="button" className="link" onClick={() => switchTo(mode === 'create' ? 'login' : 'create')}>{mode === 'create' ? s.haveAccount : s.noAccount}</button>

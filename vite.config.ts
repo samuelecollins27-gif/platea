@@ -17,7 +17,7 @@ const offline: Plugin = {
   enforce: 'post',
   generateBundle(_, bundle) {
     const built = Object.keys(bundle).filter((f) => /^assets\//.test(f) && !/\.(map|webp)$|\/(it|lo)-[^/]*\.json$/.test(f))
-    const files = ['./', ...built, ...readdirSync('public')].sort()
+    const files = ['./', 'privacy.html', ...built, ...readdirSync('public')].sort()
     const version = createHash('sha256').update(BUILD + files.join()).digest('hex').slice(0, 10)
     const source = readFileSync('scripts/sw-template.js', 'utf8').replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files))
     this.emitFile({ type: 'asset', fileName: 'sw.js', source })
@@ -32,5 +32,6 @@ export default defineConfig({
   define: { __BUILD__: JSON.stringify(BUILD) },
   worker: { format: 'es' },
   // seating plans stay files of their own, however small (src/lib/plans.ts)
-  build: { assetsInlineLimit: (file) => (file.includes('/seatmaps/') ? false : undefined) },
+  // privacy.html is a page of its own, with an address that can be given to anyone
+  build: { rolldownOptions: { input: ['index.html', 'privacy.html'] }, assetsInlineLimit: (file) => (file.includes('/seatmaps/') ? false : undefined) },
 })
