@@ -720,6 +720,7 @@ button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber);
 .gate-body { width: 100%; max-width: 440px; margin: 0 auto; padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 12px; }
 .gate-body h1 { font-size: 42px; }
 .gate-text { margin: 0 0 4px; font-size: 16px; line-height: 1.45; color: var(--muted); }
+.gate-body a.btn { flex: none; text-decoration: none; }
 .gate-form { display: flex; flex-direction: column; gap: 10px; }
 .gate-form .fld { min-height: 52px; padding: 0 14px; border-radius: 12px; }
 .gate-form .btn { flex: none; }
