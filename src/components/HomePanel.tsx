@@ -4,7 +4,7 @@ import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { fmtDate, useI18n } from '../i18n'
 import { CinemaStamp } from './CinemaStamp'
-import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } from '../lib/festivals'
+import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, HOW_MANY_MORE, isPlaced, searchFestivals } from '../lib/festivals'
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { km } from '../lib/distance'
 import { plain, searchNow, type NowFilm } from '../lib/inCinemas'
@@ -65,7 +65,7 @@ export function HomePanel(p: Props) {
   const otherFilms = any.films.filter((f) => !foundFilms.some((x) => x.id === f.id))
   const diaryFilms = q && any.state === 'failed' ? p.screenings.filter((s, i, all) => matches(q, s.title) && all.findIndex((x) => x.title === s.title && x.year === s.year) === i).slice(0, 12) : []
   const elsewhere = notYetAll.length - notYet.length
-  const otherFestivals = FESTIVALS.filter((f) => (q ? matches(q, `${f.fullName} ${f.city}`) : !festivals.has(f.id)))
+  const otherFestivals = q ? searchFestivals(q).slice(0, 40) : FESTIVALS.filter((f) => !festivals.has(f.id))
   const away = (x: Theater) => (from ? `, ${t.where.km(km(from, x))}` : '')
   /** the first list of cinemas, with the button that orders them all by distance */
   const nearHead = (label: string) => (
@@ -198,6 +198,7 @@ export function HomePanel(p: Props) {
       {elsewhere > 0 && <p className="sub">{t.home.elsewhere(elsewhere)}</p>}
       {otherFestivals.length > 0 && <h2 className="label">{festivals.size ? t.festival.notYet : t.festival.label}</h2>}
       {otherFestivals.map(festivalRow)}
+      <p className="sub">{t.festival.more(HOW_MANY_MORE)}</p>
     </div>
   )
 }
