@@ -35,7 +35,7 @@ interface Props {
   customFestivals: string[]
   /** the cinema this form was opened from: it wins over the one in an unfinished log */
   openedAt?: string
-  /** fields filled in advance, e.g. from the cinema's programme */
+  /** fields filled in advance, e.g. from a film in cinemas now */
   prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster'>>
   onSave: (s: Omit<Screening, 'id' | 'source'>) => void
   onDelete?: () => void

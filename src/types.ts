@@ -39,7 +39,7 @@ export interface Theater {
   screens?: number
   /** seating per screen (key: screen name in lower case, '' = the only screen) */
   layouts?: Record<string, { rows: number; seats: number }>
-  /** the cinema's own programme page, when we can't show its times in the app */
+  /** the cinema's own programme page */
   programmeUrl?: string
   /** last change, ms since epoch (for syncing between devices) */
   updatedAt?: number
@@ -84,7 +84,7 @@ export interface Screening {
   tags?: string[]
   /** rating and date as Letterboxd last had them, to tell a change made there from one made here */
   lb?: { rating?: number; date: string }
-  /** poster image URL, when we know it (from the cinema's programme) */
+  /** poster image URL, when we know it */
   poster?: string
   /** the film's real running time in minutes, once found: kept here so the hours aren't counted from zero on every device */
   runtime?: number

@@ -1,6 +1,6 @@
 import type { Theater } from '../types'
 import { keyFestival } from './festivals'
-import { km, type Point } from './nowShowing'
+import { km, type Point } from './distance'
 
 /** What the map shows before it is touched: you and the cinemas around, the ones you go to most, or all of Italy. */
 export interface MapStart { kind: 'near' | 'yours' | 'italy'; /** the map is fitted around these */ points: Point[] }

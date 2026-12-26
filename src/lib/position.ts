@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Theater } from '../types'
-import { km, type Point } from './nowShowing'
+import { km, type Point } from './distance'
 import { safeSet } from './storage'
 
 /**

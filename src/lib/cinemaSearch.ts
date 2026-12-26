@@ -1,5 +1,5 @@
 import type { Screening, Theater } from '../types'
-import { km, type Point } from './nowShowing'
+import { km, type Point } from './distance'
 
 /** lower case without accents, for searching */
 export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
