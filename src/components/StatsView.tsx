@@ -4,7 +4,7 @@ import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import type { Friend } from '../lib/friends'
 import { companionsOf } from '../lib/together'
-import { type StatPick, isCounted, overLastYear, topRated, undatedMoments, yearStats } from '../lib/stats'
+import { type StatPick, isCounted, longestFilm, overLastYear, topRated, undatedMoments, yearStats } from '../lib/stats'
 import { fmtHours } from '../lib/format'
 import { lookingUp, useFilmFacts } from '../lib/filmInfo'
 import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
@@ -83,15 +83,13 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
   // one favourite sits with the first and last film; more than one get their own rows, all of them
   const best = tops.length === 1 ? tops[0] : undefined
   const { first, last } = st
-  const others = undatedMoments(st, [first, last, ...tops])
+  const longest = longestFilm(st.list, info)
+  const shown = [first, last !== first && last, best, longest].filter(Boolean).length
+  const others = undatedMoments(st, [first, last, longest?.film, ...tops]).slice(0, Math.max(0, 3 - shown))
   const undated = st.films - st.dated
   const wall = [...st.list].reverse()
   const open = (s: Screening) => () => onOpenFilm(s.id)
-  const pick = (p: StatPick, y: number | 'all' = year) => () => onPick(p, y)
-  /** one column of a chart: tappable when there are films in it */
-  const col = (key: number, n: number, onClick: () => void, label: string, bar: React.ReactNode, cls = '') => (
-    <button key={key} type="button" className={`bar-col${cls}`} disabled={!n} onClick={onClick} aria-label={`${label}: ${ts.nFilms(n)}`}>{bar}</button>
-  )
+  const pick = (p: StatPick) => () => onPick(p, year)
 
   const picker = years.length > 0 && (
     <div className="year-pills" role="tablist" aria-label={ts.year}>
@@ -116,28 +114,29 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
       {picker}
 
       <div className="tiles">
-        <button type="button" className="tile" onClick={pick({ kind: 'films' })}>
+        <div className="tile">
           <b className="amber big">{st.films}</b><span>{ts.films}</span>
           {more !== null && <span className="tile-note">{ts.vsLast(more, (year as number) - 1)}</span>}
           {waiting > 0 && <span className="tile-note">{ts.waiting(waiting)}</span>}
-        </button>
-        <button type="button" className="tile" disabled={!st.cinemas} onClick={pick({ kind: 'cinemas' })}><b className="big">{st.cinemas}</b><span>{ts.cinemas}</span></button>
-        <button type="button" className="tile" onClick={pick({ kind: 'hours' })}>
+        </div>
+        <div className="tile"><b className="big">{st.cinemas}</b><span>{ts.cinemas}</span></div>
+        <div className="tile">
           <b className="big">{fmtHours(minutes)}</b><span>{ts.hoursReal}</span>
           {unknown > 0 && <span className="tile-note">{ts.noRuntime(unknown)}</span>}
-        </button>
-        <button type="button" className="tile" disabled={!st.rated} onClick={pick({ kind: 'rated' })}>
+        </div>
+        <div className="tile">
           <b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : <span className="none">{ts.noRating}</span>}</b><span>{ts.avg}</span>
           {st.avgRating !== null && <span className="tile-note">{ts.ratedOf(st.rated, st.films)}</span>}
-        </button>
+        </div>
       </div>
 
       <div className="card">
         <span className="label">{ts.moments}</span>
-        {(first || last || best || others.length > 0) && <div className="moments">
+        {shown + others.length > 0 && <div className={`moments${shown === 4 ? ' four' : ''}`}>
           {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{ts.first}</i><b>{first.title}</b><small>{fmtDate(first.date, t)}</small></span></button>}
           {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{ts.last}</i><b>{last.title}</b><small>{fmtDate(last.date, t)}</small></span></button>}
           {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{ts.best}</i><b>{best.title}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
+          {longest && <button type="button" className="moment" onClick={open(longest.film)}><Poster title={longest.film.title} year={longest.film.year} src={longest.film.poster} /><span><i>{ts.longest}</i><b>{longest.film.title}</b><small>{fmtHours(longest.minutes)}</small></span></button>}
           {others.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><i>{ts.seenIn(s.date)}</i><b>{s.title}</b>{s.rating ? <small className="amber">{stars(s.rating, t)}</small> : null}</span></button>)}
         </div>}
         {tops.length > 1 && <>
@@ -185,19 +184,20 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
             <div className="track"><i style={{ width: `${Math.round((x.n / st.together[0].n) * 100)}%` }} /></div>
           </button>
         ))}
-        {st.together.length > 1 && <div className="chips"><button type="button" className="chip" onClick={pick({ kind: 'together' })}>{ts.accompanied(st.accompanied, st.films)} ›</button></div>}
+        {st.together.length > 1 && <span className="sub">{ts.accompanied(st.accompanied, st.films)}</span>}
       </div>}
 
       {/* a year with no film whose day is known has nothing to show month by month */}
       {(all || st.dated > 0) && <div className="card">
         <span className="label">{all ? ts.perYear : ts.perMonth(year)}</span>
         <div className="bars">
-          {bars.map((n, i) => col(i, n, all ? pick({ kind: 'films' }, asc[i]) : pick({ kind: 'month', value: i }), all ? String(asc[i]) : barLabels[i],
-            <>
+          {bars.map((n, i) => (
+            <div key={i} className={`bar-col${i > thisMonth ? ' future' : ''}`}>
               <span>{n || ''}</span>
               <div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxM) * 70)) }} />
               <span className={i === busiestI && bars.length > 1 ? 'hi' : ''}>{barLabels[i]}</span>
-            </>, i > thisMonth ? ' future' : ''))}
+            </div>
+          ))}
         </div>
         {!all && undated > 0 && <span className="sub">{ts.yearOnly(undated)}</span>}
         {bars.length > 1 && bars[busiestI] > 0 && <span className="sub">{all ? ts.busiestYear : ts.busiest}: <b>{all ? asc[busiestI] : t.months[busiestI]}</b> · {ts.nFilms(bars[busiestI])}</span>}
@@ -206,12 +206,13 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
       {st.dated > 0 && <div className="card">
         <span className="label">{ts.perWeekday}</span>
         <div className="bars short">
-          {st.weekdays.map((n, i) => col(i, n, pick({ kind: 'weekday', value: i }), weekdayLabels[i],
-            <>
+          {st.weekdays.map((n, i) => (
+            <div key={i} className="bar-col">
               <span>{n || ''}</span>
               <div className={`bar${n === maxW && n ? ' on' : n ? ' mid' : ''}`} style={{ height: Math.max(3, Math.round((n / maxW) * 44)) }} />
               <span>{weekdayLabels[i]}</span>
-            </>))}
+            </div>
+          ))}
         </div>
         {all && undated > 0 && <span className="sub">{ts.yearOnly(undated)}</span>}
       </div>}
@@ -233,9 +234,14 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
         <div className="card">
           <span className="label">{ts.ratingsTitle}</span>
           <div className="rating-dist">
-            {st.ratings.map((n, i) => col(i, n, pick({ kind: 'rating', value: i }), stars((i + 1) / 2, t), <><span>{n || ''}</span><div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxR) * 44)) }} /></>))}
+            {st.ratings.map((n, i) => (
+              <button key={i} type="button" className="bar-col" disabled={!n} onClick={pick({ kind: 'rating', value: i })} aria-label={`${ts.picked.rating((i + 1) / 2)}: ${ts.nFilms(n)}`}>
+                <span>{n || ''}</span>
+                <div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxR) * 44)) }} />
+                <span className="rating-stars">{stars((i + 1) / 2, t)}</span>
+              </button>
+            ))}
           </div>
-          <div className="rating-axis"><span className="amber">★</span><span className="amber">★★★★★</span></div>
         </div>
       )}
 
