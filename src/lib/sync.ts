@@ -125,7 +125,7 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
       } catch (e) {
         if (left()) return false
         // the account was deleted from another device: its diary goes from this one too
-        if ((e as { code?: string })?.code === '23503') { await eraseDevice(); return false }
+        if ((e as { code?: string })?.code === '23503') { await accountGone(); return false }
         setStatus('error')
         const m = (e as { message?: string; code?: string })?.message ?? String(e)
         const code = (e as { code?: string })?.code
@@ -284,13 +284,20 @@ export function useSync(data: AppData, dispatch: (a: Action) => void) {
     dispatch({ type: 'synced', data: emptyData() })
   }
 
+  /** The account no longer exists. The device forgets it before the first screen shows, which would otherwise ask to sign in to it. */
+  async function accountGone() {
+    const erased = eraseDevice()
+    eraseDeviceKeys()
+    await erased
+  }
+
   /** Deletes the account with its diary, username and friendships (supabase/delete-account.sql), then clears this device. false = nothing was deleted. */
   async function deleteAccount(): Promise<boolean> {
     if (!client || !user.current) return false
     const { error: e } = await client.rpc('delete_my_account')
     if (e) return false
     endReset()
-    await eraseDevice()
+    await accountGone()
     return true
   }
 
