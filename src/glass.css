@@ -98,7 +98,7 @@
 
   /* ---------- buttons: capsules of amber or clear glass (no blur: they lie on the page) ---------- */
   .btn, .chip-btn { border-radius: 999px; }
-  .btn:not(.ghost), .pill.on, .year-pills button.on, .day.on, .round-btn:not(.open) { background: linear-gradient(180deg, #ffbf62, #f0a035); box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3); }
+  .btn:not(.ghost), .pill.on, .year-pills button.on, .round-btn:not(.open) { background: linear-gradient(180deg, #ffbf62, #f0a035); box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3); }
   .btn.save-bar { box-shadow: inset 1px 1.5px 1px -0.5px rgba(255, 255, 255, 0.7), inset -1px -1.5px 1px -0.5px rgba(255, 255, 255, 0.3), var(--glass-drop); }
   .btn.ghost, .chip-btn:not(.quiet), .round-btn.open { border-color: var(--glass-edge); background: rgba(255, 238, 214, 0.08); box-shadow: var(--glass-rim); }
   /* two-way switches: the chosen side is a raised drop */
@@ -109,7 +109,6 @@
   /* corners that follow the capsules */
   .card, .tile, .row, .row.quiet, .prog-film, .sets, .set summary, .pile, .drop { border-radius: 20px; }
   .fld, .panel .search, .gate-form .fld { border-radius: 16px; }
-  .day { border-radius: 18px; }
 
   /* under the finger glass swells a little, as on iOS */
   .map-toggle, .back { transition: transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }

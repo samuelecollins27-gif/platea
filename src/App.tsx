@@ -301,12 +301,12 @@ export default function App() {
     const used = new Set(data.screenings.map((s) => s.theaterId))
     return data.theaters.filter((t) => isListed(t, used.has(t.id)))
   }, [data.theaters, data.screenings])
-  // films with a show still to come, each with the cinemas that have it, only those shows, and whether it is on today
+  // films on today or later, each with the cinemas that have it, only those days, and whether it is on today
   const nowFilms = useMemo(() => {
     if (!showtimes) return []
-    const [today, now] = [todayISO(), new Date().toTimeString().slice(0, 5)]
+    const today = todayISO()
     return nowShowing(showtimes.cinemas, new Set(listed.map((x) => x.id)))
-      .map((f) => ({ ...f, at: f.at.map((x) => ({ ...x, today: x.film.shows.some((s) => s.d === today), film: { ...x.film, shows: x.film.shows.filter((s) => s.d > today || (s.d === today && s.t >= now)) } })).filter((x) => x.film.shows.length > 0) }))
+      .map((f) => ({ ...f, at: f.at.map((x) => ({ ...x, today: x.film.shows.some((s) => s.d === today), film: { ...x.film, shows: x.film.shows.filter((s) => s.d >= today) } })).filter((x) => x.film.shows.length > 0) }))
       .filter((f) => f.at.length > 0)
   }, [showtimes, listed])
   // the cinema you go to most: other cinemas are listed by distance from it

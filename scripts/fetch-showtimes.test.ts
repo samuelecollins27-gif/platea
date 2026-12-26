@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain JS script without types
-import { isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo, parseComingSoonTickets, tidy, kept } from './fetch-showtimes.mjs'
+import { isoDay, parseWebtic, webticVersion, parseMyMovies, parseComingSoon, parseMultiAstra, withAccents, mayoFilmPages, parseMayo, parseComingSoonTickets, tidy, kept, daysOnly } from './fetch-showtimes.mjs'
 
 describe('programme scraper', () => {
   it('puts day/month in the right year around new year', () => {
@@ -150,4 +150,9 @@ describe('kept', () => {
     expect(() => kept({ cinemas: {} })).toThrow()
     expect(() => kept(null)).toThrow()
   })
+})
+
+it('publishes the days a film is on, never the times', () => {
+  expect(daysOnly([{ title: 'Hexe', shows: [{ d: '2026-12-26', t: '18:00' }, { d: '2026-12-26', t: '21:00', v: 'O.V.' }, { d: '2026-12-27', t: '21:00', v: 'O.V.' }] }]))
+    .toEqual([{ title: 'Hexe', shows: [{ d: '2026-12-26' }, { d: '2026-12-27', v: 'O.V.' }] }])
 })
