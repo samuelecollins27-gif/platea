@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { findNow, km, filmsByCinema, nearestWith, nowShowing, searchNow, showsByDay } from './nowShowing'
+import { findNow, km, filmsByCinema, nearestWith, nowShowing, searchNow, placesWith } from './nowShowing'
 import { niceTitle } from './showtimes'
 
-const show = (d: string, t: string, v?: string) => ({ d, t, ...(v ? { v } : {}) })
+const show = (d: string, v?: string) => ({ d, ...(v ? { v } : {}) })
 const cinemas = {
-  oz: { url: '', films: [{ title: 'DUNE PARTE TRE', shows: [show('2026-12-25', '15:00'), show('2026-12-25', '21:00')] }, { title: 'HEXE - IL REGNO DELLE STREGHE', shows: [show('2026-12-26', '15:00')] }] },
-  milano: { url: '', films: [{ title: 'Dune - Parte Tre', original: 'Dune: Part Three', director: 'Denis Villeneuve', shows: [show('2026-12-26', '20:00', 'O.V.')] }, { title: 'Hexe: Il Regno Delle Streghe', original: 'Hexed', shows: [show('2026-12-26', '17:00')] }] },
-  castlebar: { url: '', films: [{ title: 'Hexed', shows: [show('2026-12-26', '13:00')] }, { title: 'Dune: Part Two', shows: [show('2026-12-26', '13:00')] }] },
-  bolzano: { url: '', films: [{ title: 'Wie Verhext', original: 'Hexed', shows: [show('2026-12-26', '13:00', 'in tedesco')] }] },
-  hidden: { url: '', films: [{ title: 'Mustang', shows: [show('2026-12-26', '13:00')] }] },
+  oz: { url: '', films: [{ title: 'DUNE PARTE TRE', shows: [show('2026-12-25'), show('2026-12-25')] }, { title: 'HEXE - IL REGNO DELLE STREGHE', shows: [show('2026-12-26')] }] },
+  milano: { url: '', films: [{ title: 'Dune - Parte Tre', original: 'Dune: Part Three', director: 'Denis Villeneuve', shows: [show('2026-12-26', 'O.V.')] }, { title: 'Hexe: Il Regno Delle Streghe', original: 'Hexed', shows: [show('2026-12-26')] }] },
+  castlebar: { url: '', films: [{ title: 'Hexed', shows: [show('2026-12-26')] }, { title: 'Dune: Part Two', shows: [show('2026-12-26')] }] },
+  bolzano: { url: '', films: [{ title: 'Wie Verhext', original: 'Hexed', shows: [show('2026-12-26', 'in tedesco')] }] },
+  hidden: { url: '', films: [{ title: 'Mustang', shows: [show('2026-12-26')] }] },
 }
 const films = nowShowing(cinemas, new Set(['oz', 'milano', 'castlebar', 'bolzano']))
 
@@ -33,12 +33,9 @@ describe('films showing now', () => {
     expect(findNow(films, 'Wie Verhext')?.title).toBe('Hexe: Il Regno delle Streghe')
     expect(findNow(films, 'Mustang')).toBeUndefined()
   })
-  it('lists the days still to come, without today’s shows already started', () => {
-    const days = showsByDay(findNow(films, 'Dune Parte Tre')!, '2026-12-25', '16:00')
-    expect([...days]).toEqual([
-      ['2026-12-25', [{ theaterId: 'oz', shows: [show('2026-12-25', '21:00')] }]],
-      ['2026-12-26', [{ theaterId: 'milano', shows: [show('2026-12-26', '20:00', 'O.V.')] }]],
-    ])
+  it('tells the cinemas that have it, with the first day still to come', () => {
+    expect([...placesWith(findNow(films, 'Dune Parte Tre')!, '2026-12-25')]).toEqual([['oz', '2026-12-25'], ['milano', '2026-12-26']])
+    expect([...placesWith(findNow(films, 'Dune Parte Tre')!, '2026-12-26').keys()]).toEqual(['milano'])
   })
   it('lists each film once, under the nearest cinema that has it', () => {
     const place = (id: string, lat: number) => ({ id, name: id, city: id, area: id, address: '', lat, lon: 10 })
@@ -52,7 +49,7 @@ describe('films showing now', () => {
     expect(nearestWith(findNow(films, 'Dune: Part Two')!, theaters, { lat: 45.4, lon: 10 })?.theater.id).toBe('castlebar')
   })
   it('takes a title with its year for the same film', () => {
-    const today = [show('2026-12-26', '15:00')]
+    const today = [show('2026-12-26')]
     const [film, ...others] = nowShowing({ eden: { url: '', films: [{ title: 'Mustang (2026)', original: 'Mustang2026', shows: today }] }, anteo: { url: '', films: [{ title: 'Mustang', shows: today }] } }, new Set(['eden', 'anteo']))
     expect([film.title, film.at.length, others.length]).toEqual(['Mustang', 2, 0])
     expect(findNow([film], 'Mustang (2026)')).toBe(film)

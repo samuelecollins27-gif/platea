@@ -367,14 +367,29 @@ async function fetchWebtic(local) {
 /** Each show once (two halls can start the same film together), in order; past days dropped. */
 export function tidy(films, today = romeDay()) {
   return films.map((f) => {
-    const once = new Map(f.shows.filter((s) => s.d >= today).map((s) => [`${s.d} ${s.t} ${s.v ?? ''}`, s]))
-    return { ...f, shows: [...once.values()].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)) }
+    const once = new Map(f.shows.filter((s) => s.d >= today).map((s) => [`${s.d} ${s.t ?? ''} ${s.v ?? ''}`, s]))
+    // names in other alphabets reach us as "¿¿ ¿¿¿"
+    const director = f.director?.replace(/(,\s*)?¿[¿\s]*/g, '').trim()
+    return { ...f, director: director || undefined, shows: [...once.values()].sort((a, b) => (a.d + (a.t ?? '')).localeCompare(b.d + (b.t ?? ''))) }
   }).filter((f) => f.shows.length)
 }
 
 const LIVE = 'https://samuelecollins27-gif.github.io/platea/showtimes.json'
 
-async function write(out) {
+/**
+ * What gets published of a film's shows: the days it is on, never the times (Sam 2026-12-26: Platea lists the films,
+ * for the times there is the cinema's site). A day keeps the version only when all its shows share it.
+ */
+export function daysOnly(films) {
+  return films.map((f) => {
+    const days = new Map()
+    for (const { d, v = '' } of f.shows) days.set(d, days.has(d) && days.get(d) !== v ? '' : v)
+    return { ...f, shows: [...days].map(([d, v]) => ({ d, ...(v ? { v } : {}) })) }
+  })
+}
+
+async function write({ updated, cinemas }) {
+  const out = { updated, cinemas: Object.fromEntries(Object.entries(cinemas).map(([id, c]) => [id, { ...c, films: daysOnly(c.films) }])) }
   const dir = fileURLToPath(new URL('../public/', import.meta.url))
   await mkdir(dir, { recursive: true })
   await writeFile(dir + 'showtimes.json', JSON.stringify(out))
