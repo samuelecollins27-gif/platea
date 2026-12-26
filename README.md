@@ -49,3 +49,5 @@ npm run build   # static site in dist/
 Stack: Vite, React, TypeScript, MapLibre GL, JSZip, Supabase (sync and friends).
 
 Cinemas without a photo show a stock one (src/lib/backdrops.ts): Flickr photos under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), cropped and toned, credited on the page.
+
+The cinemas of Italy (`src/data/italia.json`, `province.json`, `lombardia.json`) and the building outlines (`outlines.json`) are built from open data: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), and [Overture Maps](https://overturemaps.org/) places. These files stay available under the ODbL.

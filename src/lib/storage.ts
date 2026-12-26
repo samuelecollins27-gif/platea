@@ -1,5 +1,5 @@
 import type { AppData } from '../types'
-import { emptyData, mergeData } from './store'
+import { emptyData, mergeData, slim } from './store'
 
 export const DATA_KEY = 'platea:data:v1'
 /** a diary that could not be read, set aside instead of being overwritten */
@@ -48,7 +48,7 @@ export function archiveNotes(d: AppData) {
 export function takeOver(userId: string, current: AppData): AppData | null {
   const owner = localStorage.getItem(OWNER)
   if (owner === userId) return null
-  if (owner && !safeSet(STASH + owner, JSON.stringify(current))) throw new Error('storageFull')
+  if (owner && !safeSet(STASH + owner, JSON.stringify(slim(current)))) throw new Error('storageFull')
   // films of this account set aside here earlier, not yet in the cloud
   const raw = localStorage.getItem(STASH + userId)
   let mine: AppData | null = null
