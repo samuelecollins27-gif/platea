@@ -597,6 +597,10 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .stats .tile-note { font-size: 12px; }
 .stats-empty { margin: 0; font-size: 15px; line-height: 1.5; }
 .moments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* four of them: two by two, poster beside the words */
+.moments.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+.moments.four .moment { flex-direction: row; align-items: center; gap: 10px; }
+.moments.four .poster { width: 60px; flex-shrink: 0; }
 .moments-top { margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
 .moment { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; text-align: left; min-width: 0; }
 .moment .poster { width: 100%; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
@@ -614,9 +618,10 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .bar-col span.hi { color: var(--amber); font-weight: 700; }
 .stats .card > .sub { margin: 0; }
 .stats .card > .sub b { color: var(--text); }
-.rating-dist { display: flex; align-items: flex-end; gap: 4px; height: 66px; }
-.rating-dist .bar-col span { font-size: 10px; }
-.rating-axis { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 1px; }
+.rating-dist { display: flex; align-items: flex-end; gap: 4px; height: 96px; }
+.rating-dist .bar-col span { font-size: 10px; letter-spacing: 0; }
+/* three to a row at most, so five stars fit under a narrow column */
+.rating-dist .bar-col .rating-stars { width: 25px; height: 26px; font-size: 12.5px; line-height: 13px; color: var(--amber); text-align: center; overflow-wrap: anywhere; }
 .row-line { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .row-line:last-child { border-bottom: 0; }
 .row-line .mono { color: var(--muted); font-size: 13px; }
@@ -630,12 +635,10 @@ h1 { margin: 0; font-weight: 800; font-stretch: 78%; font-variation-settings: 'w
 .trow .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
 .trow .track i { display: block; height: 100%; background: var(--amber); border-radius: 4px; }
 
-/* every number opens its films */
-button.tile, button.bar-col, button.trow, button.hbar, button.row-line, button.chip { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-button.tile { position: relative; background: var(--surface); }
-button.tile:not(:disabled)::after { content: '›'; position: absolute; top: 8px; right: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
-button.tile:disabled, button.bar-col:disabled { cursor: default; opacity: 1; }
-button.tile:disabled:active, button.bar-col:disabled:active { transform: none; }
+/* the numbers that open their films */
+button.bar-col, button.trow, button.hbar, button.row-line, button.chip { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.bar-col:disabled { cursor: default; opacity: 1; }
+button.bar-col:disabled:active { transform: none; }
 button.bar-col { min-width: 0; padding: 0; font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: center; }
 button.trow { width: 100%; min-height: 44px; justify-content: center; }
 button.hbar { width: 100%; min-height: 40px; padding: 0; font-size: 14.5px; }

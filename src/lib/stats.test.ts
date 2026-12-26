@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overLastYear, pickedFilms, topRated, type StatPick, undatedMoments, yearStats } from './stats'
+import { longestFilm, overLastYear, pickedFilms, topRated, type StatPick, undatedMoments, yearStats } from './stats'
 import { BRESCIA_THEATERS } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -82,24 +82,26 @@ describe('films behind a number', () => {
   ]
   const facts = (x: Screening) => (x.title === 'Y' ? { title: 'Y', directors: ['Lynch'], countries: [], runtime: 90 } : x.id === 'a' ? { title: 'X', directors: ['Leone'], countries: [], runtime: 120 } : null)
   const st = yearStats(2026, list, BRESCIA_THEATERS)
-  const ids = (p: StatPick) => pickedFilms(p, st, facts).map((g) => g.films.map((x) => x.id))
+  const ids = (p: StatPick) => pickedFilms(p, st, facts).map((x) => x.id)
 
   it('always matches the number shown', () => {
-    const n = (p: StatPick) => ids(p).flat().length
-    st.months.forEach((x, value) => expect(n({ kind: 'month', value })).toBe(x))
-    st.weekdays.forEach((x, value) => expect(n({ kind: 'weekday', value })).toBe(x))
+    const n = (p: StatPick) => ids(p).length
     st.ratings.forEach((x, value) => expect(n({ kind: 'rating', value })).toBe(x))
     st.theaters.forEach((x) => expect(n({ kind: 'theater', value: x.theater.id })).toBe(x.n))
     st.formats.forEach((x) => expect(n({ kind: 'format', value: x.label })).toBe(x.n))
-    expect([n({ kind: 'films' }), n({ kind: 'rated' }), n({ kind: 'reReleases' }), n({ kind: 'rewatches' }), n({ kind: 'premieres' })]).toEqual([st.films, st.rated, st.reReleases, st.rewatches, 1])
-    expect(ids({ kind: 'cinemas' }).length).toBe(st.cinemas)
+    expect([n({ kind: 'reReleases' }), n({ kind: 'rewatches' }), n({ kind: 'premieres' })]).toEqual([st.reReleases, st.rewatches, 1])
   })
   it('keeps to the period, latest first', () => {
-    expect(ids({ kind: 'films' })).toEqual([['b', 'a', 'c']])
-    expect(ids({ kind: 'rating', value: 9 })).toEqual([['a', 'c']])
+    expect(ids({ kind: 'rating', value: 9 })).toEqual(['a', 'c'])
   })
-  it('finds a director, and puts the longest film first with the unknown ones apart', () => {
-    expect(ids({ kind: 'director', value: 'Lynch' })).toEqual([['b']])
-    expect(ids({ kind: 'hours' })).toEqual([['a', 'b'], ['c']])
+  it('finds a director', () => {
+    expect(ids({ kind: 'director', value: 'Lynch' })).toEqual(['b'])
+  })
+  it('opens empty for a list of an earlier version', () => {
+    expect(ids({ kind: 'hours' } as unknown as StatPick)).toEqual([])
+  })
+  it('knows the longest film, once two can be compared', () => {
+    expect(longestFilm(st.list, facts)).toMatchObject({ film: { id: 'a' }, minutes: 120 })
+    expect(longestFilm(st.list.filter((x) => x.id !== 'b'), facts)).toBeNull()
   })
 })

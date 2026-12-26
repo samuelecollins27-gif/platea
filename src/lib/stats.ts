@@ -158,37 +158,35 @@ function statFormats(s: Screening): string[] {
   return [...p.projections, ...(p.vo ? ['VO'] : []), ...(p.openAir ? ['Open air'] : [])]
 }
 
-/** A number tapped in the statistics. `value` counts from 0 like the arrays of YearStats. */
+/**
+ * A number tapped in the statistics; a rating's `value` counts from 0 like YearStats.ratings.
+ * Only what selects films you couldn't find elsewhere on the page: totals, months and weekdays aren't tappable.
+ */
 export type StatPick =
-  | { kind: 'films' | 'cinemas' | 'hours' | 'rated' | 'reReleases' | 'rewatches' | 'premieres' | 'together' }
-  | { kind: 'rating' | 'month' | 'weekday'; value: number }
+  | { kind: 'reReleases' | 'rewatches' | 'premieres' }
+  | { kind: 'rating'; value: number }
   | { kind: 'theater' | 'format' | 'director' | 'friend'; value: string }
 
-/** The films behind a number of the statistics, latest first (longest first for the hours), in groups where that helps. */
-export function pickedFilms(pick: StatPick, st: Pick<YearStats, 'list' | 'theaters'>, info: (s: Screening) => FilmInfo | null | undefined): { key: string; films: Screening[] }[] {
-  const latest = [...st.list].reverse()
-  const only = (test: (s: Screening) => boolean) => [{ key: '', films: latest.filter(test) }].filter((g) => g.films.length)
+/** The films behind a number of the statistics, latest first. */
+export function pickedFilms(pick: StatPick, st: Pick<YearStats, 'list'>, info: (s: Screening) => FilmInfo | null | undefined): Screening[] {
+  const only = (test: (s: Screening) => boolean) => st.list.filter(test).reverse()
   switch (pick.kind) {
-    case 'films': return only(() => true)
     case 'reReleases': return only(isReRelease)
     case 'rewatches': return only((s) => !!s.rewatch)
     case 'premieres': return only(isPremiere)
-    case 'together': return only((s) => !!s.with?.length)
     case 'friend': return only((s) => !!s.with?.some((c) => c.id === pick.value))
     case 'rating': return only((s) => ratingOf(s) === pick.value)
-    case 'month': return only((s) => monthOf(s) === pick.value)
-    case 'weekday': return only((s) => weekdayOf(s) === pick.value)
     case 'theater': return only((s) => s.theaterId === pick.value)
     case 'format': return only((s) => statFormats(s).includes(pick.value))
     case 'director': return only((s) => !!info(s)?.directors.includes(pick.value))
-    case 'cinemas': return st.theaters.map(({ theater }) => ({ key: theater.id, films: latest.filter((s) => s.theaterId === theater.id) }))
-    case 'rated': return [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((r) => ({ key: String(r), films: latest.filter((s) => ratingOf(s) === r) })).filter((g) => g.films.length)
-    case 'hours': {
-      const min = (s: Screening) => info(s)?.runtime ?? 0
-      return [
-        { key: 'known', films: latest.filter(min).sort((a, b) => min(b) - min(a)) },
-        { key: 'unknown', films: latest.filter((s) => !min(s)) },
-      ].filter((g) => g.films.length)
-    }
+    // a list that no longer exists, still in the browser's history from an earlier version
+    default: return []
   }
+}
+
+/** The film with the longest running time, the latest screening of it; null until there are two films to compare. */
+export function longestFilm(list: Screening[], info: (s: Screening) => FilmInfo | null | undefined): { film: Screening; minutes: number } | null {
+  const timed = list.flatMap((film) => { const minutes = info(film)?.runtime; return minutes ? [{ film, minutes }] : [] })
+  if (new Set(timed.map(({ film }) => `${film.title.trim().toLowerCase()}|${film.year ?? ''}`)).size < 2) return null
+  return timed.reduce((a, b) => (b.minutes >= a.minutes ? b : a))
 }

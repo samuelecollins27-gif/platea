@@ -58,7 +58,6 @@ describe('films seen together', () => {
     const anna2 = { id: 'a', name: 'anna' }
     const st = yearStats(2026, [film({ id: '1', with: l }), film({ id: '2', with: [...l, anna2] }), film({ id: '3' }), film({ id: '4', date: '2025-01-01', with: l })], BRESCIA_THEATERS)
     expect(st).toMatchObject({ accompanied: 2, together: [{ id: 'l', n: 2 }, { id: 'a', n: 1 }] })
-    expect(pickedFilms({ kind: 'friend', value: 'a' }, st, () => null)[0].films.map((s) => s.id)).toEqual(['2'])
-    expect(pickedFilms({ kind: 'together' }, st, () => null)[0].films).toHaveLength(2)
+    expect(pickedFilms({ kind: 'friend', value: 'a' }, st, () => null).map((s) => s.id)).toEqual(['2'])
   })
 })
