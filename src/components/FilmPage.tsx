@@ -5,6 +5,7 @@ import type { InItaly } from '../lib/anyFilm'
 import { usePoster } from '../lib/posters'
 import type { Friend } from '../lib/friends'
 import { useFilmName } from '../lib/filmTitle'
+import { Back } from './Back'
 import { Poster } from './Poster'
 import { FilmTicket } from './FilmTicket'
 import { FilmPlot } from './FilmPlot'
@@ -71,9 +72,10 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
   const lbUrl = s.letterboxdUri ?? `https://letterboxd.com/search/${encodeURIComponent(s.title)}/`
 
   return (
+    <>
+    <Back onClick={onBack} />
     <div className="stack film">
       {glow && <div className="film-glow" aria-hidden="true"><img src={glow} alt="" referrerPolicy="no-referrer" /></div>}
-      <button className="back" onClick={onBack}>{t.film.back}</button>
       <div className="film-head">
         <Poster title={s.title} year={s.year} src={poster} className="film-poster" />
         <div className="film-titles">
@@ -83,7 +85,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
         </div>
       </div>
       {inItaly && <InCinemas at={inItaly} />}
-      {(theirs ? others.length > 0 : others.length > 1) && <h2 className="label">{others.length > 1 ? (theirs ? t.film.theyTimes : t.film.seenTimes)(others.length) : t.film.theirScreening}</h2>}
+      {(theirs ? others.length > 0 : others.length > 1) && <h2>{others.length > 1 ? (theirs ? t.film.theyTimes : t.film.seenTimes)(others.length) : t.film.theirScreening}</h2>}
       {others.map((o) => (
         <FilmTicket key={o.id} screening={o} theater={theater(o.theaterId)} current={others.length > 1 && o.id === s.id}
           me={me} friends={friends} onOpenFriend={onOpenFriend} onOpen={onOpenVisit} onEdit={others.length > 1 ? onEdit : undefined} onRate={onRate} onOpenTheater={onOpenTheater} onOpenFestival={onOpenFestival} />
@@ -98,7 +100,7 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
         return layout && placeSeat(s.seat, layout) && (
           <details className="film-seat">
             <summary><span>{theirs ? t.seats.titleTheirs : t.seats.title}</span><span>{t.seats.seat(s.seat!)}</span></summary>
-            <SeatView seat={s.seat!} layout={layout} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
+            <SeatView seat={s.seat!} layout={layout} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(', ')} />
             <SeatMap layout={layout} seat={s.seat} />
           </details>
         )
@@ -109,5 +111,6 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
         {plot && <a href={plot.url} target="_blank" rel="noreferrer">TMDB</a>}
       </div>
     </div>
+    </>
   )
 }

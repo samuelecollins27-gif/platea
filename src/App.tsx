@@ -6,6 +6,7 @@ import { MapNear } from './components/MapNear'
 import { mapStart } from './lib/mapStart'
 import { usePosition } from './lib/position'
 import { HomePanel } from './components/HomePanel'
+import { SearchView } from './components/SearchView'
 import { TheaterPage } from './components/TheaterPage'
 import { ImportView, PileView } from './components/ImportView'
 import { LogView } from './components/LogView'
@@ -42,6 +43,8 @@ import { keepScroll } from './lib/scrollKeep'
 
 type View =
   | { name: 'map' }
+  /** films, cinemas and festivals by name */
+  | { name: 'search' }
   | { name: 'theater'; id: string }
   | { name: 'festival'; id: string }
   | { name: 'log'; theaterId?: string; festival?: string; prefill?: Partial<Pick<Screening, 'title' | 'date' | 'format' | 'vo' | 'poster' | 'year'>> }
@@ -64,10 +67,9 @@ type View =
 
 const TABS = [
   { name: 'map', icon: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
-  { name: 'log', icon: 'M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM12 7v12' },
+  { name: 'log', icon: 'M12 5v14M5 12h14' },
   { name: 'stats', icon: 'M5 20V11M12 20V5M19 20v-7' },
   { name: 'friends', icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a6 6 0 0 0-4-5.6' },
-  { name: 'data', icon: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
 ] as const
 
 /**
@@ -332,7 +334,7 @@ export default function App() {
     return [...bell.tags.filter((x) => x.friendId !== friendId), ...d.screenings.filter((s) => s.with?.some((c) => c.id === sync.userId)).map((film) => ({ friendId, film }))]
   }, [bell.tags, friendView?.data, friendId, sync.userId])
   const shared = useShared(data.screenings, tagged, friends.friends)
-  const activeTab = view.name === 'friend' || view.name === 'bell' ? 'friends' : view.name === 'statFilms' ? (view.friend ? 'friends' : 'stats') : view.name === 'theater' || view.name === 'festival' || view.name === 'nowFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId || view.from?.name === 'friend' ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'statFilms' ? 'stats' : view.from?.name === 'data' ? 'data' : 'map') : view.name
+  const activeTab = view.name === 'friend' || view.name === 'bell' ? 'friends' : view.name === 'statFilms' ? (view.friend ? 'friends' : 'stats') : view.name === 'search' || view.name === 'theater' || view.name === 'festival' || view.name === 'nowFilm' ? 'map' : view.name === 'edit' ? 'log' : view.name === 'film' ? (view.friendId || view.from?.name === 'friend' ? 'friends' : view.from?.name === 'stats' || view.from?.name === 'statFilms' ? 'stats' : view.from?.name === 'data' ? 'data' : 'map') : view.name
 
   /** where a film lives in the app: its cinema's page, its festival's, or the films still to place */
   const homeOf = (s: Pick<Screening, 'theaterId' | 'festival'>): View => (s.festival ? { name: 'festival', id: s.festival } : s.theaterId ? { name: 'theater', id: s.theaterId } : { name: 'data', focus: 'pile' })
@@ -375,9 +377,25 @@ export default function App() {
           onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
           onOpenFestival={(id) => { setHoverId(null); go({ name: 'festival', id }) }}
           onHover={setHoverId}
+          onSearch={() => go({ name: 'search' })}
           onGoImport={() => go({ name: 'data', focus: 'import' })}
           onGoPile={() => go({ name: 'data', focus: 'pile' })}
           onGoLog={() => go({ name: 'log' })}
+        />
+      )
+      break
+    case 'search':
+      screen = (
+        <SearchView
+          theaters={listed}
+          screenings={data.screenings}
+          nowFilms={nowFilms}
+          onOpenFilm={(f) => go({ name: 'nowFilm', id: f.id, title: f.title, year: f.year, original: f.original, poster: f.poster })}
+          onOpenSeen={(id) => go({ name: 'film', id })}
+          onOpenTheater={(id) => { setHoverId(null); go({ name: 'theater', id }) }}
+          onOpenFestival={(id) => { setHoverId(null); go({ name: 'festival', id }) }}
+          onHover={setHoverId}
+          onBack={() => (entry()?.prev ? stepBack() : go({ name: 'map' }))}
         />
       )
       break
@@ -679,19 +697,32 @@ export default function App() {
 
   // also over a friend's statistics: if it left, their whole page would jump up under the finger
   const mapOnPhone = view.name === 'map' || view.name === 'friend'
+  // on the computer the map stays beside the pages about places, the others take the whole window
+  const beside = mapOnPhone || view.name === 'search' || view.name === 'theater' || view.name === 'festival'
+  // the sections carry their name in the header, the pages inside them only the way back (phone)
+  const depth = view.name === 'map' ? 'home' : view.name === 'log' || view.name === 'stats' || view.name === 'friends' || view.name === 'data' ? 'section' : 'inner'
   const viewKey = view.name === 'theater' ? `theater-${view.id}` : view.name === 'festival' ? `festival-${view.id}` : view.name === 'edit' || view.name === 'film' ? `${view.name}-${view.id}` : view.name === 'data' ? `data-${view.focus ?? ''}` : view.name === 'friend' ? `friend-${view.id}` : view.name === 'statFilms' ? `stat-${JSON.stringify(view.pick)}-${view.year}` : view.name
 
   return (
-    <div className={`app${mapOnPhone ? ' with-map' : ''}${mapBig ? ' map-big' : ''}`}>
+    <div className={`app ${depth}${mapOnPhone ? ' with-map' : ''}${beside ? ' beside' : ''}${mapBig ? ' map-big' : ''}`}>
       <header className="top">
         <button type="button" className="brand logo" aria-label={t.aria.home} onClick={() => go({ name: 'map' })}>Platea</button>
         <TabBar tabs={TABS.map((tab) => ({ ...tab, label: t.tabs[tab.name] }))} active={activeTab} label={t.aria.sections} onPick={(name) => go({ name })} />
+        <div className="top-tools">
+          <button type="button" className="top-tool search-tool" aria-label={t.aria.search} onClick={() => go({ name: 'search' })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM16 16l4.5 4.5" /></svg>
+          </button>
+          <button type="button" className="btn top-log" aria-current={view.name === 'log' ? 'page' : undefined} onClick={() => go({ name: 'log' })}>{t.tabs.log}</button>
         {sync.userId && (
-          <button type="button" className={`bell${view.name === 'bell' ? ' on' : ''}`} aria-label={t.bell.open(bell.unseen)} onClick={() => go({ name: 'bell' })}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0" /></svg>
+          <button type="button" className={`top-tool${view.name === 'bell' ? ' on' : ''}`} aria-label={t.bell.open(bell.unseen)} onClick={() => go({ name: 'bell' })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0" /></svg>
             {bell.unseen > 0 && <span key={bell.unseen} className="bell-count" aria-hidden="true">{bell.unseen > 9 ? '9+' : bell.unseen}</span>}
           </button>
         )}
+          <button type="button" className={`top-tool${view.name === 'data' ? ' on' : ''}`} aria-label={t.data.title} onClick={() => go({ name: 'data' })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM4.5 20.5c.6-4 3.7-6.2 7.5-6.2s6.9 2.2 7.5 6.2" /></svg>
+          </button>
+        </div>
       </header>
       <div className="body">
         <section className="map-pane" aria-label={t.aria.map}>
@@ -699,7 +730,7 @@ export default function App() {
             theaters={view.name === 'friend' ? friendMap?.theaters ?? mapPlaces : mapPlaces}
             counts={view.name === 'friend' ? friendMap?.counts ?? EMPTY_COUNTS : counts}
             selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'festival' ? festivalKey(view.id) : view.name === 'film' && !view.friendId ? viewedPlace : null)}
-            hoverId={view.name === 'map' ? hoverId : null}
+            hoverId={view.name === 'map' || view.name === 'search' ? hoverId : null}
             start={start}
             toYou={toYou}
             onOpen={(id) => {
@@ -726,11 +757,10 @@ export default function App() {
             )
           })()}
           {!mapPick && view.name !== 'friend' && <MapNear wide={start.kind === 'italy'} onGo={() => setToYou((n) => n + 1)} onFail={() => setToast(t.where.noPosition)} />}
-          <button type="button" className="map-toggle" onClick={() => (mapBig ? closeMap() : openOver(true, null))} aria-expanded={mapBig}>
+          <button type="button" className="map-toggle" onClick={() => (mapBig ? closeMap() : openOver(true, null))} aria-expanded={mapBig} aria-label={mapBig ? t.map.close : t.map.expand}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={mapBig ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
+              <path d={mapBig ? 'M6 6l12 12M18 6L6 18' : 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'} />
             </svg>
-            <span>{mapBig ? t.map.close : t.map.expand}</span>
           </button>
         </section>
         <main className="panel">

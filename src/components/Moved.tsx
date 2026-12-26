@@ -3,7 +3,7 @@ import { useI18n } from '../i18n'
 import { SIGN_IN } from '../lib/moved'
 import type { Sync } from '../lib/sync'
 import { AccountForm } from './AccountForm'
-import { Stalls } from './Welcome'
+import { GatePosters } from './Welcome'
 
 interface Props {
   /** the new address */
@@ -42,7 +42,7 @@ export function Moved({ to, sync, films, onLater }: Props) {
   return (
     <div className="gate">
       <div className="gate-top"><span className="logo">Platea</span></div>
-      <Stalls />
+      <GatePosters />
       <main className="gate-body">
         <h1>{waiting ? t.gate.codeTitle : m.title}</h1>
         <p className="gate-text" role="status">{text}</p>

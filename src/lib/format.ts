@@ -91,9 +91,6 @@ export function formatLabels(s: Pick<Screening, 'format' | 'vo' | 'openAir'> & {
   return out
 }
 
-/** exact time in the seat: whole hours, plus minutes when there are any (e.g. 41h 23m) */
-export const fmtHours = (min: number) => `${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}`
-
 export function slugify(name: string): string {
   return name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }

@@ -25,11 +25,13 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
 
   if (!signedIn) {
     return (
-      <div className="stack">
-        <h1>{tf.title}</h1>
+      <>
+        <div className="page-head"><h1>{tf.title}</h1></div>
+        <div className="stack friends">
         <p className="sub">{tf.signInFirst}</p>
         <button className="btn" onClick={onGoSignIn}>{tf.goSignIn}</button>
-      </div>
+        </div>
+      </>
     )
   }
 
@@ -39,16 +41,18 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
   // nothing known yet: neither "no friends" nor "pick a username" would be true
   if (!f.ready) {
     return (
-      <div className="stack">
-        <h1>{tf.title}</h1>
+      <>
+        <div className="page-head"><h1>{tf.title}</h1></div>
+        <div className="stack friends">
         {error || <p className="sub">{tf.loadingList}</p>}
         {error && <button className="btn ghost" onClick={() => f.refresh()}>{tf.retry}</button>}
-      </div>
+        </div>
+      </>
     )
   }
 
   const nameForm = (
-    <form className="card" onSubmit={(e) => { e.preventDefault(); run(async () => { if (await f.setUsername(name)) setEditName(false) }) }}>
+    <form className="friend-form" onSubmit={(e) => { e.preventDefault(); run(async () => { if (await f.setUsername(name)) setEditName(false) }) }}>
       <label className="field">{f.username ? tf.yourName : tf.pickName}
         <input className="fld" value={name} onChange={(e) => { setName(e.target.value); if (f.error) f.setError('') }} placeholder={tf.namePlaceholder}
           autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={21} required />
@@ -57,7 +61,7 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
       <button className="btn" disabled={busy}>{tf.save}</button>
     </form>
   )
-  if (!f.username) return <div className="stack"><h1>{tf.title}</h1>{nameForm}</div>
+  if (!f.username) return <><div className="page-head"><h1>{tf.title}</h1></div><div className="stack friends">{nameForm}</div></>
 
   const incoming = f.friends.filter((x) => x.incoming && !x.accepted)
   const accepted = f.friends.filter((x) => x.accepted)
@@ -65,16 +69,16 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
   const open = (yes: boolean) => { setAdding(yes); setEditName(false); setWho(''); f.setError('') }
 
   return (
-    <div className="stack">
-      <div className="friends-head">
-        <h1>{tf.title}</h1>
-        <button type="button" className={`round-btn${adding ? ' open' : ''}`} aria-expanded={adding} aria-label={adding ? tf.closeAdd : tf.add} onClick={() => open(!adding)}>
+    <>
+      <div className="page-head"><h1>{tf.title}</h1></div>
+      <div className="stack friends">
+        <button type="button" className={`friend-new${adding ? ' open' : ''}`} aria-expanded={adding} onClick={() => open(!adding)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          {adding ? tf.closeAdd : tf.add}
         </button>
-      </div>
 
       <Fold open={adding}>{() => (editName ? nameForm : (
-        <form className="card friend-add" onSubmit={(e) => {
+        <form className="friend-form" onSubmit={(e) => {
           e.preventDefault()
           run(async () => {
             const done = await f.addFriend(who)
@@ -93,8 +97,8 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
       {!adding && error}
 
       {incoming.map((x) => (
-        <div key={x.id} className="card friend-row">
-          <span className="row-text"><b>@{x.username}</b><span className="row-sub">{tf.wants}</span></span>
+        <div key={x.id} className="friend-ask">
+          <span className="place-text"><b>@{x.username}</b><small>{tf.wants}</small></span>
           <div className="actions">
             <button className="btn" disabled={busy} onClick={() => run(() => f.accept(x.id))}>{tf.accept}</button>
             <button className="btn ghost" disabled={busy} onClick={() => run(() => f.remove(x.id))}>{tf.decline}</button>
@@ -104,19 +108,19 @@ export function FriendsView({ friends: f, signedIn, onGoSignIn, onOpenFriend, on
 
       {f.friends.length === 0 && !adding && <p className="sub">{tf.none}</p>}
       {accepted.map((x) => (
-        <button key={x.id} className="row" onClick={() => onOpenFriend(x.id, x.username)}>
+        <button key={x.id} className="place" onClick={() => onOpenFriend(x.id, x.username)}>
           <span className="friend-avatar" aria-hidden="true">{x.username.slice(0, 1).toUpperCase()}</span>
-          <span className="row-text"><span className="row-title">@{x.username}</span></span>
-          <span className="friend-go" aria-hidden="true">›</span>
+          <span className="place-text"><b>@{x.username}</b></span>
         </button>
       ))}
       {outgoing.map((x) => (
-        <div key={x.id} className="friend-wait">
+        <div key={x.id} className="place wait">
           <span className="friend-avatar" aria-hidden="true">{x.username.slice(0, 1).toUpperCase()}</span>
-          <span className="row-text"><span className="row-title">@{x.username}</span><span className="row-sub">{tf.waiting}</span></span>
+          <span className="place-text"><b>@{x.username}</b><small>{tf.waiting}</small></span>
           <button className="link" disabled={busy} onClick={() => run(() => f.remove(x.id))}>{tf.cancel}</button>
         </div>
       ))}
-    </div>
+      </div>
+    </>
   )
 }

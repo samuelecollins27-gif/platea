@@ -34,7 +34,7 @@ function Fold({ title, value, open, children }: { title: string; value?: string;
   )
 }
 
-/** The "Dati" tab: your card, the settings one per line, then the films to place. */
+/** Your profile: who you are, the settings one per line, then the films to place. */
 export function DataView({ data, sync, username, onRestore, onErase, onDeleteAccount, onSignOut, onJoin, importer, pile, focus }: Props) {
   const { t, lang, setLang } = useI18n()
   const [msg, setMsg] = useState('')
@@ -78,8 +78,9 @@ export function DataView({ data, sync, username, onRestore, onErase, onDeleteAcc
   const langs: [Lang, string][] = [['it', 'Italiano'], ['en', 'English']]
 
   return (
-    <div className="stack data" ref={root}>
-      <h1>{t.data.title}</h1>
+    <>
+      <div className="page-head"><h1>{t.data.title}</h1></div>
+      <div className="stack data" ref={root}>
       <MemberCard sync={sync} username={username} films={data.screenings.length} cinemas={cinemas} onJoin={onJoin} />
 
       <div className="sets">
@@ -117,6 +118,7 @@ export function DataView({ data, sync, username, onRestore, onErase, onDeleteAcc
 
       {pile}
       <p className="sub build"><a href={`./privacy.html${lang === 'en' ? '#en' : ''}`}>{t.data.privacy}</a><br />{t.data.version} {__BUILD__}</p>
-    </div>
+      </div>
+    </>
   )
 }

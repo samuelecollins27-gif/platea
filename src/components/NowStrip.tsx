@@ -40,7 +40,7 @@ export function NowStrip({ films, onOpen }: { films: NowFilm[]; onOpen: (film: N
   )
   return (
     <section className="now-strip" aria-label={t.where.now}>
-      <h2 className="label">{t.where.now}</h2>
+      <h2>{t.where.now}</h2>
       <div className="now-slide">
       {arrow(-1, ends.first)}
       <div className="now-films" ref={row} onScroll={measure} {...drag}>

@@ -72,7 +72,7 @@ export function ImportView({ synced, allTheaters, screenings, takenOut, onImport
       </label>
       {error && <div className="banner error">{error}</div>}
       {report && (
-        <div className="card mono">
+        <div className="report">
           <div className="hi">{report.fileName}</div>
           <div>{t.import.read(report.total)}</div>
           <div className="amber">{t.import.added(report.kept)}</div>

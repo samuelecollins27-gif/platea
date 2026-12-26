@@ -2,8 +2,9 @@ import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import { fmtDecimal, useI18n } from '../i18n'
 import { byEdition, festivalPlace } from '../lib/festivals'
+import { Back } from './Back'
+import { FilmGrid } from './FilmGrid'
 import { Hero } from './Hero'
-import { Stub } from './Stub'
 
 interface Props {
   id: string
@@ -28,33 +29,27 @@ export function FestivalPage({ id, films, theaters, onBack, onOpenFilm, onLogHer
   // the totals follow the edition picked
   const inView = shown.flatMap(([, list]) => list)
   const rated = inView.filter((s) => s.rating)
-  const avg = rated.length ? fmtDecimal(rated.reduce((a, s) => a + s.rating!, 0) / rated.length, t) : '–'
+  const about = [t.stats.nFilms(inView.length), editions.length > 1 && year === 'all' ? `${editions.length} ${t.festival.editions(editions.length)}` : null, rated.length ? t.theater.avg(fmtDecimal(rated.reduce((a, s) => a + s.rating!, 0) / rated.length, t)) : null].filter(Boolean).join(', ')
   return (
-    <div className="stack theater">
-      <button className="back" onClick={onBack}>{t.film.back}</button>
-      <Hero theater={place}>
-        <span className="hero-facts">{t.festival.kind}</span>
-        <h1>{place.name}</h1>
-        {place.city && <span className="hero-address">{place.city}</span>}
-      </Hero>
-      {editions.length > 1 && (
-        <div className="year-pills fest-years" role="group" aria-label={t.stats.year}>
-          {[...editions.map(([y]) => y), 'all'].map((y) => <button key={y} type="button" aria-pressed={year === y} className={year === y ? 'on' : ''} onClick={() => pick(y)}>{y === 'all' ? t.stats.allTime : y}</button>)}
-        </div>
-      )}
-      <div className="tiles three">
-        <div className="tile"><b className="amber">{inView.length}</b><span>{t.theater.filmsHere}</span></div>
-        <div className="tile"><b>{editions.length}</b><span>{t.festival.editions(editions.length)}</span></div>
-        <div className="tile"><b>{avg}</b><span>{t.theater.avg}</span></div>
+    <>
+      <Back onClick={onBack} />
+      <div className="venue">
+        <Hero theater={place}><h1 className="sign">{place.name}</h1></Hero>
+        <p className="venue-about">{place.city ? `${place.city}. ` : ''}{films.length > 0 && `${about}.`}</p>
+        <div className="venue-actions"><button type="button" className="btn" onClick={onLogHere}>{t.theater.logHere}</button></div>
+        {editions.length > 1 && (
+          <div className="year-pills" role="group" aria-label={t.stats.year}>
+            {[...editions.map(([y]) => y), 'all'].map((y) => <button key={y} type="button" aria-pressed={year === y} className={year === y ? 'on' : ''} onClick={() => pick(y)}>{y === 'all' ? t.stats.allTime : y}</button>)}
+          </div>
+        )}
+        {films.length === 0 && <p className="sub">{t.theater.empty}</p>}
+        {shown.map(([y, list]) => (
+          <section key={`${year}-${y}`} className="fade-in">
+            <h2>{y} <small>{t.stats.nFilms(list.length)}</small></h2>
+            <FilmGrid films={list} short onOpen={onOpenFilm} place={(s) => theaters.find((x) => x.id === s.theaterId)?.name ?? s.screen ?? ''} />
+          </section>
+        ))}
       </div>
-      <div className="actions single"><button className="btn" onClick={onLogHere}>{t.theater.logHere}</button></div>
-      {films.length === 0 && <p className="sub">{t.theater.empty}</p>}
-      {shown.map(([y, list]) => (
-        <section key={`${year}-${y}`} className="stack fade-in">
-          <h2 className="label">{y} · {t.stats.nFilms(list.length)}</h2>
-          {list.map((s) => <Stub key={s.id} screening={s} theaterName={theaters.find((x) => x.id === s.theaterId)?.name} onClick={() => onOpenFilm(s.id)} />)}
-        </section>
-      ))}
-    </div>
+    </>
   )
 }

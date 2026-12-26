@@ -177,10 +177,10 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
       relight.current()
       import('../data/outlines.json').then((o) => { outlines.current = o.default as unknown as Record<string, Position[][]>; if (map.current === m) relight.current() }).catch(() => { /* offline: nothing lit */ })
       // place names in the app's own typeface, drawn on the device instead of downloaded
-      const own = await document.fonts.load('600 16px "Bricolage Grotesque Variable"').catch(() => [])
+      const own = await document.fonts.load('600 16px "Archivo Variable"').catch(() => [])
       if (own.length && map.current === m) {
         m.setGlyphs(null)
-        for (const l of m.getStyle().layers) if (l.type === 'symbol') m.setLayoutProperty(l.id, 'text-font', ['Bricolage Grotesque Variable'])
+        for (const l of m.getStyle().layers) if (l.type === 'symbol') m.setLayoutProperty(l.id, 'text-font', ['Archivo Variable'])
       }
     })
     const zoomClass = () => {
