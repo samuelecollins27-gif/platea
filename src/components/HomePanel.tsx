@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
@@ -8,8 +8,9 @@ import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } fro
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
-import { filmsByCinema, km, nearestWith, plain, searchNow, type NowFilm } from '../lib/nowShowing'
+import { km, nearestWith, plain, searchNow, type NowFilm } from '../lib/nowShowing'
 import { byDistance, usePosition } from '../lib/position'
+import { useOnNow } from '../lib/onNow'
 import { NowStrip } from './NowStrip'
 import { Poster } from './Poster'
 
@@ -23,6 +24,8 @@ interface Props {
   home: Theater
   /** where and when a film is showing */
   onOpenNow: (title: string) => void
+  /** all the films showing now, on a page of their own */
+  onOpenAllNow: () => void
   onOpenTheater: (id: string) => void
   /** pointer over a cinema card (null when it leaves): highlights its pin */
   onHover: (id: string | null) => void
@@ -53,12 +56,7 @@ export function HomePanel(p: Props) {
   const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id)).sort(nearFirst)
   const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
   const notYet = from ? notYetAll.filter((x, i) => i < 12 || x.custom) : notYetAll.filter(near)
-  // on now: with a show in the next seven days, not the opera on sale for spring (the search finds that too)
-  // and in Italy: Castlebar only for who is over there
-  const nowNear = useMemo(() => {
-    const here = from ?? p.home
-    return filmsByCinema(p.nowFilms, p.theaters.filter((x) => !x.area.endsWith('Irlanda') || km(here, x) < 300), here, todayISO(-6))
-  }, [p.nowFilms, p.theaters, p.home, from])
+  const nowNear = useOnNow(p.nowFilms, p.theaters, p.home)
   const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12) : []
   const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).sort(nearFirst).slice(0, 60) : []
   const elsewhere = notYetAll.length - notYet.length
@@ -102,7 +100,7 @@ export function HomePanel(p: Props) {
       onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'start', behavior: 'smooth' })}
       placeholder={t.home.searchAll} aria-label={t.home.searchAria} />
   )
-  const strip = nowNear.length > 0 && <NowStrip cinemas={nowNear} onOpen={p.onOpenNow} onOpenTheater={p.onOpenTheater} />
+  const strip = nowNear.length > 0 && <NowStrip cinemas={nowNear} onOpen={p.onOpenNow} onOpenAll={p.onOpenAllNow} onOpenTheater={p.onOpenTheater} />
   if (q) return (
     <div className="stack home-found">
       {search}

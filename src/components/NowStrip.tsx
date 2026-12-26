@@ -3,21 +3,44 @@ import { useI18n } from '../i18n'
 import { useKept } from '../lib/kept'
 import { EASE, stillness, useMouseDrag } from '../lib/motion'
 import type { NearCinema, NowFilm } from '../lib/nowShowing'
+import type { OnNow } from '../lib/onNow'
 import { usePosition } from '../lib/position'
 import { NearButton } from './NearButton'
 import { Poster } from './Poster'
 
 interface Props {
   /** every film once, under the nearest cinema that has it */
-  cinemas: (NearCinema & { films: NowFilm[] })[]
+  cinemas: OnNow
   onOpen: (title: string) => void
+  onOpenAll: () => void
   onOpenTheater: (id: string) => void
 }
 
-/** The films showing now, a row of posters to slide, cinema by cinema from the nearest: a tap says where and when. */
-export function NowStrip({ cinemas, onOpen, onOpenTheater }: Props) {
+/** A cinema's name over its films, with how far it is once the position is known: a tap opens its page. */
+export function NowPlace({ cinema: { theater: x, far }, onOpen }: { cinema: NearCinema; onOpen: () => void }) {
   const { t } = useI18n()
-  const { from, status } = usePosition()
+  const { from } = usePosition()
+  return (
+    <button type="button" className="now-place" onClick={onOpen}>
+      <b>{x.name}</b>
+      <span>{from ? `${t.where.km(far)}, ${x.city}` : x.city}</span>
+    </button>
+  )
+}
+
+export function NowFilmButton({ film: f, onOpen }: { film: NowFilm; onOpen: () => void }) {
+  return (
+    <button type="button" className="now-film" data-film={f.key} onClick={onOpen}>
+      <Poster title={f.title} src={f.poster} />
+      <span className="now-title">{f.title}</span>
+    </button>
+  )
+}
+
+/** The films showing now, a row of posters to slide, cinema by cinema from the nearest: a tap says where and when. */
+export function NowStrip({ cinemas, onOpen, onOpenAll, onOpenTheater }: Props) {
+  const { t } = useI18n()
+  const { status } = usePosition()
   const row = useRef<HTMLDivElement>(null)
   // coming back from a film finds the row where it was
   const [slid, setSlid] = useKept('nowSlid', () => 0)
@@ -84,23 +107,16 @@ export function NowStrip({ cinemas, onOpen, onOpenTheater }: Props) {
       <div className="now-films" ref={row} onScroll={measure} {...drag}>
         {cinemas.map(({ theater: x, far, films }) => (
           <div key={x.id} className="now-cinema">
-            <button type="button" className="now-place" onClick={() => leave(() => onOpenTheater(x.id))}>
-              <b>{x.name}</b>
-              <span>{from ? `${t.where.km(far)}, ${x.city}` : x.city}</span>
-            </button>
+            <NowPlace cinema={{ theater: x, far }} onOpen={() => leave(() => onOpenTheater(x.id))} />
             <div className="now-row">
-              {films.map((f) => (
-                <button key={f.key} type="button" className="now-film" data-film={f.key} onClick={() => leave(() => onOpen(f.title))}>
-                  <Poster title={f.title} src={f.poster} />
-                  <span className="now-title">{f.title}</span>
-                </button>
-              ))}
+              {films.map((f) => <NowFilmButton key={f.key} film={f} onOpen={() => leave(() => onOpen(f.title))} />)}
             </div>
           </div>
         ))}
       </div>
       {arrow(1, ends.last)}
       </div>
+      <button type="button" className="btn ghost now-more" onClick={() => leave(onOpenAll)}>{t.where.allFilms(cinemas.reduce((n, c) => n + c.films.length, 0))}</button>
     </section>
   )
 }
