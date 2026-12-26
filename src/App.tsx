@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStore, emptyData, removedKeys, stable } from './lib/store'
 import { useI18n } from './i18n'
 import { CinemaMap } from './components/CinemaMap'
+import { MapNear } from './components/MapNear'
+import { mapStart } from './lib/mapStart'
+import { usePosition } from './lib/position'
 import { HomePanel } from './components/HomePanel'
 import { WhereOn } from './components/WhereOn'
 import { TheaterPage } from './components/TheaterPage'
@@ -316,6 +319,9 @@ export default function App() {
   }, [data.screenings])
   // the map also shows the festivals
   const mapPlaces = useMemo(() => [...listed, ...FESTIVAL_PINS], [listed])
+  const { from: position } = usePosition()
+  const start = useMemo(() => mapStart(mapPlaces, counts, position), [mapPlaces, counts, position])
+  const [toYou, setToYou] = useState(0)
   const festivalNames = useMemo(() => customFestivals(data.screenings), [data.screenings])
   /** a cinema's or a festival's name, from its key on the map or in a picker */
   const theaterName = (id: string) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinemaName(id) }
@@ -728,6 +734,8 @@ export default function App() {
             counts={view.name === 'friend' ? friendMap?.counts ?? EMPTY_COUNTS : counts}
             selectedId={mapPick ?? (view.name === 'friend' ? view.theaterId ?? null : view.name === 'theater' ? view.id : view.name === 'festival' ? festivalKey(view.id) : view.name === 'progFilm' ? view.theaterId : view.name === 'film' && !view.friendId ? viewedPlace : null)}
             hoverId={view.name === 'map' ? hoverId : null}
+            start={start}
+            toYou={toYou}
             onOpen={(id) => {
               // on a phone the small map has no room for the card: it opens full screen
               openOver(mapBig || matchMedia('(max-width: 860px)').matches, id, view.name === 'friend' ? { ...view, theaterId: id } : view)
@@ -751,6 +759,7 @@ export default function App() {
               />
             )
           })()}
+          {!mapPick && view.name !== 'friend' && <MapNear wide={start.kind === 'italy'} onGo={() => setToYou((n) => n + 1)} onFail={() => setToast(t.where.noPosition)} />}
           <button type="button" className="map-toggle" onClick={() => (mapBig ? closeMap() : openOver(true, null))} aria-expanded={mapBig}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={mapBig ? 'M6 6l12 12M18 6L6 18' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
