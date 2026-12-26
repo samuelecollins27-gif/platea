@@ -14,7 +14,7 @@ const ROWS = Array.from({ length: 6 }, (_, r) => {
   })
 })
 
-function Stalls() {
+export function Stalls() {
   return (
     <svg className="gate-stalls" viewBox="0 0 390 270" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
       <defs>
