@@ -833,12 +833,6 @@ button.chip { min-height: 40px; padding: 0 14px; border: 1px solid var(--amber);
 .now-row { display: flex; gap: 10px; }
 .now-film { display: flex; flex-direction: column; justify-content: flex-start; flex: 0 0 96px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; scroll-snap-align: start; }
 .now-film .poster { width: 96px; border-radius: 8px; }
-.now-more { width: 100%; margin-top: 12px; }
-.now-all h1 { margin: 0; }
-.now-all section { margin-top: 6px; }
-.now-all .now-place { position: static; max-width: 100%; }
-.now-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 12px 10px; }
-.now-grid .poster { width: 100%; }
 .now-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .now-head .label { margin: 0; }
 .chip-btn.near { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 44px; transition: background-color 200ms, border-color 200ms, color 200ms; }
