@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n'
 import { placeSeat, type Layout } from '../lib/seats'
 
-/** Where you sat, in words: "Posto H11 · a metà sala, al centro". */
+/** Where you sat, in words: "Posto H11, a metà sala, al centro". */
 export function SeatView({ seat, layout, title }: { seat: string; layout: Layout; title: string }) {
   const { t } = useI18n()
   const p = placeSeat(seat, layout)
@@ -12,7 +12,7 @@ export function SeatView({ seat, layout, title }: { seat: string; layout: Layout
   const side = Math.abs(across) <= 0.3 ? t.seats.centre : across < 0 ? t.seats.left : t.seats.right
   return (
     <p className="seatview">
-      <span><b>{t.seats.seat(seat)}</b> · {where}, {side}</span>
+      <span><b>{t.seats.seat(seat)}</b>, {where}, {side}</span>
       <span className="sub small">{title}</span>
     </p>
   )

@@ -47,7 +47,7 @@ export function TicketTear({ ticket, onCovered, onDone }: { ticket: Tearing; /**
     // a ticket below the fold comes in from just under the screen
     '--from-y': `${Math.min(top + height / 2, innerHeight + height / 2) - innerHeight / 2}px`,
   } as CSSProperties
-  const stub = <Stub screening={ticket.screening} theaterName={ticket.venue} lookup={false} eager />
+  const stub = <Stub screening={ticket.screening} theaterName={ticket.venue} lookup={false} />
   return (
     <div className="tear" aria-hidden="true" onClick={() => { cover(); onDone() }}>
       <div className="tear-ticket" style={style}>

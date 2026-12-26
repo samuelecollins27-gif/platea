@@ -10,6 +10,9 @@ import { PROJECTION_ORDER, formatParts, isPremiere, isReRelease, isYearOnly, loo
 import { fmtDate, useI18n } from '../i18n'
 import { FestivalSheet } from './FestivalSheet'
 import { festivalById, festivalFullName, festivalLabel, resolveFestival } from '../lib/festivals'
+import { useFilmInfo } from '../lib/filmInfo'
+import { Back } from './Back'
+import { Poster } from './Poster'
 import { Stub } from './Stub'
 import { usePoster } from '../lib/posters'
 import { SeatMap } from './SeatMap'
@@ -218,20 +221,31 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
   const asking = searching || !d.title.trim()
   // looked up only once the title is settled, not at every letter
   const cover = usePoster(d.title.trim(), Number(d.year) || undefined, stubPoster, !asking)
+  const { info } = useFilmInfo(asking ? '' : d.title.trim(), Number(d.year) || undefined)
   const day = otherDay || yearOnly
   /** Today or yesterday, straight from the form. */
   const pickDay = (date: string) => { setError(null); setYearOnly(false); set('date', date) }
 
   return (
+    <>
+    {existing && onCancel && <Back onClick={onCancel} />}
+    <div className="page-head">
+      <h1>{existing ? t.log.titleEdit : t.log.titleNew}</h1>
+      {existing && onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
+    </div>
     <form className={`log-form${existing ? ' editing' : ''}`} aria-label={existing ? t.log.titleEdit : t.tabs.log} onSubmit={submit}>
-      {existing ? (
-        <div className="log-head">
-          {onCancel && <button type="button" className="back" onClick={onCancel}>{t.log.back}</button>}
-          {onDelete && <button type="button" className="link danger" onClick={onDelete}>{t.log.delete}</button>}
+      {/* once chosen, the film is its poster and title; the field comes back to change it */}
+      {!asking && (
+        <div className="log-film">
+          <Poster title={d.title} year={Number(d.year) || undefined} src={cover || undefined} lookup={false} eager />
+          <div>
+            <h2>{shownTitle}</h2>
+            <p>{[d.year, info?.directors.join(', ')].filter(Boolean).join(', ')}</p>
+            <button type="button" className="link" onClick={() => setSearching(true)}>{t.log.changeFilm}</button>
+          </div>
         </div>
-      ) : <h1>{t.log.titleNew}</h1>}
-
-      <div
+      )}
+      {asking && <div
         className={`log-search${error?.at === 'film' ? ' missing' : ''}`}
         onFocus={() => setSearching(true)}
         // leaving the field, or Enter, settles the title as written
@@ -241,6 +255,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
         <FilmSearch
           value={shownTitle}
           label={t.log.film}
+          autoFocus={searching}
           placeholder={error?.at === 'film' ? error.text : t.log.filmPlaceholder}
           // another title: the year that came with the chosen film goes too; none at all, and the stars go
           onChange={(text) => { const v = existing && text === name(existing) ? existing.title : text; setError(null); setD({ ...d, title: v, ...(!existing && !v.trim() ? { rating: 0 } : {}), year: picked?.year && picked.year === d.year && v.trim() !== picked.title ? '' : d.year }) }}
@@ -253,7 +268,7 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
           }}
         />
         {error?.at === 'film' && <span className="log-alert" role="alert">{error.text}</span>}
-      </div>
+      </div>}
 
       <div className="log-rows">
         <button type="button" className="log-row pick" aria-haspopup="dialog" onClick={() => openSheet(cinemaSheet)}>
@@ -304,9 +319,11 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
       </div>
 
       {/* the ticket as it will be kept; saving tears it from here */}
-      <div className="log-stage">
-        <Stub screening={{ ...d, title: shownTitle.trim(), reRelease, rewatch, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined, year: Number(d.year) || undefined, poster: asking ? stubPoster : cover || undefined }} theaterName={theater?.name} lookup={false} eager />
-      </div>
+      {!asking && (
+        <div className="log-stage">
+          <Stub screening={{ ...d, title: shownTitle.trim(), reRelease, rewatch, format: d.projections[0] ?? 'Digital', screen: d.screen || undefined }} theaterName={theater?.name} lookup={false} />
+        </div>
+      )}
 
       <button type="submit" className="btn big save-bar">{existing ? t.log.saveEdit : t.log.save}</button>
 
@@ -394,5 +411,6 @@ export function LogView({ theaters, usedScreens, existing, diary, friends, defau
           </fieldset>
       </Sheet>
     </form>
+    </>
   )
 }

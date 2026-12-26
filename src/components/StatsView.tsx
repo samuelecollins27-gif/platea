@@ -1,17 +1,19 @@
 import { safeSet } from '../lib/storage'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import type { Friend } from '../lib/friends'
 import { companionsOf } from '../lib/together'
 import { type StatPick, isCounted, longestFilm, overLastYear, topRated, undatedMoments, yearStats } from '../lib/stats'
-import { fmtHours } from '../lib/format'
 import { lookingUp, useFilmFacts } from '../lib/filmInfo'
-import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
+import { fmtDate, fmtDecimal, fmtLong, stars, useI18n } from '../i18n'
 import { festivalFullName, isPlaced } from '../lib/festivals'
 import { useFilmName } from '../lib/filmTitle'
 import { Poster } from './Poster'
+import { bold } from './bold'
 import { Fold } from './Fold'
+import { MonthPosters } from './MonthPosters'
+import { Shelf } from './Shelf'
 
 const WALL_KEY = 'platea:stats:wall'
 
@@ -69,202 +71,199 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
   }
   const topDirectors = [...directors].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5)
 
+  const [allCinemas, setAllCinemas] = useKept('statCinemas', () => false)
+
   const asc = [...years].sort((a, b) => a - b)
   const perYear = asc.map((y) => counted.filter((s) => s.date.startsWith(String(y))).length)
-  const bars = all ? perYear : st.months
-  const barLabels = all ? asc.map((y) => `’${String(y).slice(2)}`) : t.months
-  const maxM = Math.max(1, ...bars)
-  const busiestI = bars.indexOf(Math.max(...bars))
-  const thisMonth = !all && year === new Date().getFullYear() ? new Date().getMonth() : 12
-  const maxF = Math.max(1, ...st.formats.map((f) => f.n))
-  const maxT = Math.max(1, ...st.theaters.map((x) => x.n))
+  const maxY = Math.max(1, ...perYear)
+  const busiest = Math.max(...(all ? perYear : st.months))
+  const busiestAt = (all ? perYear : st.months).indexOf(busiest)
   const maxW = Math.max(1, ...st.weekdays)
   const maxR = Math.max(1, ...st.ratings)
   const weekdayLabels = [...t.weekdays.slice(1), t.weekdays[0]]
   const tops = topRated(st.list)
-  // one favourite sits with the first and last film; more than one get their own rows, all of them
-  const best = tops.length === 1 ? tops[0] : undefined
   const { first, last } = st
   const longest = longestFilm(st.list, info)
-  const shown = [first, last !== first && last, best, longest].filter(Boolean).length
-  const others = undatedMoments(st, [first, last, longest?.film, ...tops]).slice(0, Math.max(0, 3 - shown))
+  const moments: { film: Screening; what: string; note?: string }[] = [
+    ...(first ? [{ film: first, what: ts.first, note: fmtDate(first.date, t) }] : []),
+    ...(last && last !== first ? [{ film: last, what: ts.last, note: fmtDate(last.date, t) }] : []),
+    ...(longest ? [{ film: longest.film, what: ts.longest, note: fmtLong(longest.minutes, t) }] : []),
+  ]
+  for (const film of undatedMoments(st, [first, last, longest?.film, ...tops]).slice(0, Math.max(0, 3 - moments.length))) moments.push({ film, what: ts.seenIn(film.date) })
   const undated = st.films - st.dated
   const wall = [...st.list].reverse()
   const open = (s: Screening) => () => onOpenFilm(s.id)
   const pick = (p: StatPick) => () => onPick(p, year)
 
-  const picker = years.length > 0 && (
-    <div className="year-pills" role="tablist" aria-label={ts.year}>
-      {years.map((y) => <button key={y} type="button" role="tab" aria-selected={year === y} className={year === y ? 'on' : ''} onClick={() => setYear(y)}>{y}</button>)}
-      {years.length > 1 && <button type="button" role="tab" aria-selected={all} className={all ? 'on' : ''} onClick={() => setYear('all')}>{ts.allTime}</button>}
+  const label = (y: number | 'all') => (y === 'all' ? ts.allTime : String(y))
+  const choices: (number | 'all')[] = years.length > 1 ? [...years, 'all'] : years
+  // on the phone the year is the page's title, and a tap on it opens the phone's own picker; on the computer the years are in a row
+  const Title = theirs ? 'div' : 'h1'
+  const picker = (
+    <div className={theirs ? 'year-head' : 'year-head page-head'}>
+      <Title className="year-now">
+        {label(year)}
+        {choices.length > 1 && (
+          <>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
+            <select aria-label={ts.year} value={year} onChange={(e) => setYear(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
+              {choices.map((y) => <option key={y} value={y}>{label(y)}</option>)}
+            </select>
+          </>
+        )}
+      </Title>
+    </div>
+  )
+  const pills = !theirs && choices.length > 1 && (
+    <div className="year-pills wide-only" role="group" aria-label={ts.year}>
+      {choices.map((y) => <button key={y} type="button" aria-pressed={year === y} className={year === y ? 'on' : ''} onClick={() => setYear(y)}>{label(y)}</button>)}
     </div>
   )
 
   if (!st.films) {
     return (
-      <div className="stack stats">
-        {!theirs && <h1>{all ? ts.titleAll : ts.title}</h1>}
+      <>
         {picker}
-        <div className="card"><p className="muted stats-empty">{years.length && !all ? ts.emptyYear(year as number) : ts.empty}</p>{waiting > 0 && <span className="tile-note">{ts.waiting(waiting)}</span>}</div>
-      </div>
+        <div className="stats">
+          {pills}
+          <p className="stats-empty">{years.length && !all ? ts.emptyYear(year as number) : ts.empty}</p>
+          {waiting > 0 && <p className="sub">{ts.waiting(waiting)}</p>}
+        </div>
+      </>
     )
   }
 
+  const FEW = 8
+  const cinemas = allCinemas || st.theaters.length <= FEW + 1 ? st.theaters : st.theaters.slice(0, FEW)
+  const notes = [
+    more !== null && ts.vsLast(more, (year as number) - 1),
+    st.avgRating !== null && ts.avg(fmtDecimal(st.avgRating, t), st.rated === st.films ? 0 : st.rated),
+    unknown > 0 && ts.noRuntime(unknown),
+    waiting > 0 && ts.waiting(waiting),
+  ].filter(Boolean)
+  const line = (key: string, text: ReactNode, n: number, p: StatPick, sign = false) => (
+    <button key={key} type="button" className="line" onClick={pick(p)}><span className={sign ? 'sign' : undefined}>{text}</span><b>{n}</b></button>
+  )
+
   return (
-    <div className="stack stats">
-      {!theirs && <h1>{all ? ts.titleAll : ts.title}</h1>}
+    <>
       {picker}
+      <div className="stats">
+        {pills}
+        <div className="stats-cols">
+          <div className="stats-side">
+            <section className="stats-said">
+              <p className="said">{bold(ts.said(st.films, st.cinemas, minutes ? fmtLong(minutes, t) : ''))}</p>
+              {notes.length > 0 && <p className="sub">{notes.join(' ')}</p>}
+            </section>
 
-      <div className="tiles">
-        <div className="tile">
-          <b className="amber big">{st.films}</b><span>{ts.films}</span>
-          {more !== null && <span className="tile-note">{ts.vsLast(more, (year as number) - 1)}</span>}
-          {waiting > 0 && <span className="tile-note">{ts.waiting(waiting)}</span>}
-        </div>
-        <div className="tile"><b className="big">{st.cinemas}</b><span>{ts.cinemas}</span></div>
-        <div className="tile">
-          <b className="big">{fmtHours(minutes)}</b><span>{ts.hoursReal}</span>
-          {unknown > 0 && <span className="tile-note">{ts.noRuntime(unknown)}</span>}
-        </div>
-        <div className="tile">
-          <b className="big">{st.avgRating ? fmtDecimal(st.avgRating, t) : <span className="none">{ts.noRating}</span>}</b><span>{ts.avg}</span>
-          {st.avgRating !== null && <span className="tile-note">{ts.ratedOf(st.rated, st.films)}</span>}
-        </div>
-      </div>
+            {st.theaters.length > 0 && (
+              <section className="stats-cinemas">
+                <h2>{ts.cinemasTitle}</h2>
+                {cinemas.map((x) => line(x.theater.id, x.theater.name, x.n, { kind: 'theater', value: x.theater.id }, true))}
+                {cinemas.length < st.theaters.length && <button type="button" className="link more" onClick={() => setAllCinemas(true)}>{t.home.moreCinemas(st.theaters.length - cinemas.length)}</button>}
+              </section>
+            )}
 
-      <div className="card">
-        <span className="label">{ts.moments}</span>
-        {shown + others.length > 0 && <div className={`moments${shown === 4 ? ' four' : ''}`}>
-          {first && <button type="button" className="moment" onClick={open(first)}><Poster title={first.title} year={first.year} src={first.poster} /><span><i>{ts.first}</i><b>{name(first)}</b><small>{fmtDate(first.date, t)}</small></span></button>}
-          {last && last !== first && <button type="button" className="moment" onClick={open(last)}><Poster title={last.title} year={last.year} src={last.poster} /><span><i>{ts.last}</i><b>{name(last)}</b><small>{fmtDate(last.date, t)}</small></span></button>}
-          {best && <button type="button" className="moment" onClick={open(best)}><Poster title={best.title} year={best.year} src={best.poster} /><span><i>{ts.best}</i><b>{name(best)}</b><small className="amber">{stars(best.rating, t)}</small></span></button>}
-          {longest && <button type="button" className="moment" onClick={open(longest.film)}><Poster title={longest.film.title} year={longest.film.year} src={longest.film.poster} /><span><i>{ts.longest}</i><b>{name(longest.film)}</b><small>{fmtHours(longest.minutes)}</small></span></button>}
-          {others.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><i>{ts.seenIn(s.date)}</i><b>{name(s)}</b>{s.rating ? <small className="amber">{stars(s.rating, t)}</small> : null}</span></button>)}
-        </div>}
-        {tops.length > 1 && <>
-          <span className="moments-top">{ts.bests} <span className="amber">{stars(tops[0].rating, t)}</span></span>
-          <div className="moments">
-            {tops.map((s) => <button key={s.id} type="button" className="moment" onClick={open(s)}><Poster title={s.title} year={s.year} src={s.poster} /><span><b>{name(s)}</b><small>{fmtDate(s.date, t)}</small></span></button>)}
+            {st.festivals.length > 0 && (
+              <section>
+                <h2>{theirs ? t.friends.festivals : t.festival.yours}</h2>
+                {st.festivals.map((f) => <button key={f.id} type="button" className="line" onClick={() => onOpenFestival(f.id)}><span>{festivalFullName(f.id)}<small>{f.years.join(', ')}</small></span><b>{f.n}</b></button>)}
+              </section>
+            )}
+
+            {friends && !theirs && st.together.length > 0 && (
+              <section>
+                <h2>{ts.together}</h2>
+                {st.together.map((x) => line(x.id, `@${companionsOf({ with: [x] }, friends)[0].name}`, x.n, { kind: 'friend', value: x.id }))}
+                {st.together.length > 1 && <p className="sub">{ts.accompanied(st.accompanied, st.films)}</p>}
+              </section>
+            )}
+
+            {(st.formats.length > 0 || st.premieres > 0 || st.reReleases > 0 || st.rewatches > 0) && (
+              <section>
+                <h2>{ts.how}</h2>
+                {st.formats.map((f) => line(f.label, t.formats[f.label as keyof typeof t.formats] ?? f.label, f.n, { kind: 'format', value: f.label }))}
+                {st.premieres > 0 && line('premieres', ts.picked.premieres, st.premieres, { kind: 'premieres' })}
+                {st.reReleases > 0 && line('reReleases', ts.picked.reReleases, st.reReleases, { kind: 'reReleases' })}
+                {st.rewatches > 0 && line('rewatches', ts.picked.rewatches, st.rewatches, { kind: 'rewatches' })}
+              </section>
+            )}
+
+            {topDirectors.length > 0 && <section><h2>{ts.directors}</h2>{topDirectors.map(([d, n]) => line(d, d, n, { kind: 'director', value: d }))}</section>}
           </div>
-        </>}
-        {(st.premieres > 0 || st.reReleases > 0 || st.rewatches > 0) && (
-          <div className="chips">
-            {st.premieres > 0 && <button type="button" className="chip" onClick={pick({ kind: 'premieres' })}>{ts.premieres(st.premieres)} ›</button>}
-            {st.reReleases > 0 && <button type="button" className="chip" onClick={pick({ kind: 'reReleases' })}>{ts.reReleases(st.reReleases)} ›</button>}
-            {st.rewatches > 0 && <button type="button" className="chip" onClick={pick({ kind: 'rewatches' })}>{ts.rewatches(st.rewatches)} ›</button>}
+
+          <div className="stats-main">
+            {/* a year with no film whose day is known has nothing to show month by month */}
+            {(all || st.dated > 0) && (
+              <section className="stats-months">
+                {all ? (
+                  <div className="columns years">
+                    {perYear.map((n, i) => <div key={asc[i]}><span>{n || ''}</span><i style={{ height: Math.max(2, Math.round((n / maxY) * 120)) }} /><small>{asc.length > 8 ? `’${String(asc[i]).slice(2)}` : asc[i]}</small></div>)}
+                  </div>
+                ) : <MonthPosters films={st.list} />}
+                {(all ? asc.length > 1 : st.dated > 1) && <p className="sub">{all ? ts.busiestYear(String(asc[busiestAt]), busiest) : ts.busiest(t.monthNames[busiestAt], busiest)}{!all && undated > 0 && ` ${ts.yearOnly(undated)}`}</p>}
+              </section>
+            )}
+
+            {tops.length > 0 && (
+              <section className="stats-tops">
+                <h2>{tops.length === 1 ? ts.best : ts.bests} <small className="st">{stars(tops[0].rating, t)}</small></h2>
+                <Shelf key={year} id={`tops-${year}`} films={tops} big onOpen={onOpenFilm} />
+              </section>
+            )}
+
+            {moments.length > 0 && (
+              <section className="stats-moments">
+                <h2>{ts.moments}</h2>
+                <div className="moments">
+                  {moments.map((m) => (
+                    <button key={m.what + m.film.id} type="button" className="moment" onClick={open(m.film)}>
+                      <Poster title={m.film.title} year={m.film.year} src={m.film.poster} />
+                      <span><small>{m.what}</small><b>{name(m.film)}</b>{m.note && <small>{m.note}</small>}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {st.rated > 0 && (
+              <section>
+                <h2>{ts.ratingsTitle}</h2>
+                <div className="columns ratings">
+                  {st.ratings.map((n, i) => (
+                    <button key={i} type="button" disabled={!n} onClick={pick({ kind: 'rating', value: i })} aria-label={`${ts.picked.rating((i + 1) / 2)}: ${ts.nFilms(n)}`}>
+                      <span>{n || ''}</span><i style={{ height: Math.max(2, Math.round((n / maxR) * 72)) }} /><small>{i % 2 ? `${(i + 1) / 2}★` : '½'}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {st.dated > 0 && (
+              <section>
+                <h2>{ts.perWeekday}</h2>
+                <div className="columns days">
+                  {st.weekdays.map((n, i) => <div key={i} className={n === maxW ? 'most' : ''}><span>{n || ''}</span><i style={{ height: Math.max(2, Math.round((n / maxW) * 56)) }} /><small>{weekdayLabels[i]}</small></div>)}
+                </div>
+                {all && undated > 0 && <p className="sub">{ts.yearOnly(undated)}</p>}
+              </section>
+            )}
           </div>
-        )}
-      </div>
-
-      {st.festivals.length > 0 && (
-        <div className="card">
-          <span className="label">{theirs ? t.friends.festivals : t.festival.yours}</span>
-          {st.festivals.map((f) => (
-            <button key={f.id} type="button" className="fest-row" onClick={() => onOpenFestival(f.id)}>
-              <span><b>{festivalFullName(f.id)}</b><small>{f.years.length > 1 ? `${f.years.length} ${t.festival.editions(f.years.length)}: ` : ''}{f.years.join(', ')}</small></span>
-              <span className="mono">{ts.nFilms(f.n)}</span>
-            </button>
-          ))}
         </div>
-      )}
 
-      {st.theaters.length > 0 && <div className="card">
-        <span className="label">{ts.cinemasTitle}</span>
-        {st.theaters.map((x, i) => (
-          <button key={x.theater.id} type="button" className="trow" onClick={pick({ kind: 'theater', value: x.theater.id })}>
-            <div><span>{x.theater.name}{i === 0 && st.theaters.length > 1 && <em className="badge">{ts.homeBadge}</em>}</span><span className="mono">{ts.nFilms(x.n)} ›</span></div>
-            <div className="track"><i style={{ width: `${Math.round((x.n / maxT) * 100)}%` }} /></div>
+        <section className="stats-wall">
+          <button type="button" className="wall-head" onClick={toggleWall} aria-expanded={wallOpen}>
+            <h2>{all ? ts.wallAll : ts.wall(year)} <small>{wall.length}</small></h2>
+            <span className="wall-toggle">{wallOpen ? ts.hide : ts.show}</span>
           </button>
-        ))}
-      </div>}
-
-      {friends && !theirs && st.together.length > 0 && <div className="card">
-        <span className="label">{ts.together}</span>
-        {st.together.map((x) => (
-          <button key={x.id} type="button" className="trow" onClick={pick({ kind: 'friend', value: x.id })}>
-            <div><span>@{companionsOf({ with: [x] }, friends)[0].name}</span><span className="mono">{ts.nFilms(x.n)} ›</span></div>
-            <div className="track"><i style={{ width: `${Math.round((x.n / st.together[0].n) * 100)}%` }} /></div>
-          </button>
-        ))}
-        {st.together.length > 1 && <span className="sub">{ts.accompanied(st.accompanied, st.films)}</span>}
-      </div>}
-
-      {/* a year with no film whose day is known has nothing to show month by month */}
-      {(all || st.dated > 0) && <div className="card">
-        <span className="label">{all ? ts.perYear : ts.perMonth(year)}</span>
-        <div className="bars">
-          {bars.map((n, i) => (
-            <div key={i} className={`bar-col${i > thisMonth ? ' future' : ''}`}>
-              <span>{n || ''}</span>
-              <div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxM) * 70)) }} />
-              <span className={i === busiestI && bars.length > 1 ? 'hi' : ''}>{barLabels[i]}</span>
+          <Fold open={wallOpen}>{() => (
+            <div className="poster-wall">
+              {wall.map((s) => <button key={s.id} type="button" className="poster-btn" onClick={open(s)} aria-label={name(s)}><Poster title={s.title} year={s.year} src={s.poster} /></button>)}
             </div>
-          ))}
-        </div>
-        {!all && undated > 0 && <span className="sub">{ts.yearOnly(undated)}</span>}
-        {bars.length > 1 && bars[busiestI] > 0 && <span className="sub">{all ? ts.busiestYear : ts.busiest}: <b>{all ? asc[busiestI] : t.months[busiestI]}</b> · {ts.nFilms(bars[busiestI])}</span>}
-      </div>}
-
-      {st.dated > 0 && <div className="card">
-        <span className="label">{ts.perWeekday}</span>
-        <div className="bars short">
-          {st.weekdays.map((n, i) => (
-            <div key={i} className="bar-col">
-              <span>{n || ''}</span>
-              <div className={`bar${n === maxW && n ? ' on' : n ? ' mid' : ''}`} style={{ height: Math.max(3, Math.round((n / maxW) * 44)) }} />
-              <span>{weekdayLabels[i]}</span>
-            </div>
-          ))}
-        </div>
-        {all && undated > 0 && <span className="sub">{ts.yearOnly(undated)}</span>}
-      </div>}
-
-      {st.formats.length > 0 && (
-        <div className="card">
-          <span className="label">{ts.how}</span>
-          {st.formats.map((f) => (
-            <button key={f.label} type="button" className="hbar wide" onClick={pick({ kind: 'format', value: f.label })}>
-              <span>{t.formats[f.label as keyof typeof t.formats] ?? f.label}</span>
-              <div><i style={{ width: `${Math.round((f.n / maxF) * 100)}%` }} /></div>
-              <span className="mono">{f.n} ›</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {st.rated > 0 && (
-        <div className="card">
-          <span className="label">{ts.ratingsTitle}</span>
-          <div className="rating-dist">
-            {st.ratings.map((n, i) => (
-              <button key={i} type="button" className="bar-col" disabled={!n} onClick={pick({ kind: 'rating', value: i })} aria-label={`${ts.picked.rating((i + 1) / 2)}: ${ts.nFilms(n)}`}>
-                <span>{n || ''}</span>
-                <div className={`bar${n ? ' on' : ''}`} style={{ height: Math.max(3, Math.round((n / maxR) * 44)) }} />
-                <span className="rating-stars">{stars((i + 1) / 2, t)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {topDirectors.length > 0 && (
-        <div className="card">
-          <span className="label">{ts.directors}</span>
-          {topDirectors.map(([d, n]) => <button key={d} type="button" className="row-line" onClick={pick({ kind: 'director', value: d })}><span>{d}</span><span className="mono">{n} ›</span></button>)}
-        </div>
-      )}
-
-      <div className="card">
-        <button type="button" className="wall-head" onClick={toggleWall} aria-expanded={wallOpen}>
-          <span className="label">{all ? ts.wallAll : ts.wall(year)} <span className="mono">{wall.length}</span></span>
-          <span className="wall-toggle">{wallOpen ? ts.hide : ts.show}</span>
-        </button>
-        <Fold open={wallOpen}>{() => (
-          <div className="poster-wall">
-            {wall.map((s) => <button key={s.id} type="button" className="poster-btn" onClick={open(s)} aria-label={name(s)}><Poster title={s.title} year={s.year} src={s.poster} /></button>)}
-          </div>
-        )}</Fold>
+          )}</Fold>
+        </section>
       </div>
-    </div>
+    </>
   )
 }

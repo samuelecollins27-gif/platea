@@ -4,7 +4,9 @@ import { useFilmFacts } from '../lib/filmInfo'
 import { pickedFilms, yearStats, type StatPick } from '../lib/stats'
 import type { Friend } from '../lib/friends'
 import { companionsOf } from '../lib/together'
-import { Stub } from './Stub'
+import { festivalLabel } from '../lib/festivals'
+import { Back } from './Back'
+import { FilmGrid } from './FilmGrid'
 
 interface Props {
   pick: StatPick
@@ -35,7 +37,7 @@ export function StatFilms({ pick, year, screenings, theaters, onBack, onOpenFilm
 
   const title = () => {
     switch (pick.kind) {
-      case 'rating': return <span className="amber" aria-label={tp.rating((pick.value + 1) / 2)}>{stars((pick.value + 1) / 2, t)}</span>
+      case 'rating': return <span aria-label={tp.rating((pick.value + 1) / 2)}>{stars((pick.value + 1) / 2, t)}</span>
       case 'theater': return cinema(pick.value) ?? ''
       case 'format': return t.formats[pick.value as keyof typeof t.formats] ?? pick.value
       case 'director': return pick.value
@@ -45,16 +47,16 @@ export function StatFilms({ pick, year, screenings, theaters, onBack, onOpenFilm
   }
 
   return (
-    <div className="stack stat-films">
-      <button className="back" onClick={onBack}>{t.film.back}</button>
-      <div>
+    <>
+      <Back onClick={onBack} />
+      <div className="stat-films">
         <h1>{title()}</h1>
-        <p className="sub">{year === 'all' ? t.stats.allTime : year} · {t.stats.nFilms(films.length)}</p>
+        <p className="sub">{year === 'all' ? t.stats.allTime : year}, {t.stats.nFilms(films.length)}</p>
+        {pick.kind === 'theater' && onOpenTheater && <button type="button" className="link" onClick={() => onOpenTheater(pick.value)}>{t.mapSheet.open}</button>}
+        {friend?.friend && onOpenFriend && <button type="button" className="link" onClick={() => onOpenFriend(friend.id, friend.name)}>{t.friends.openPage(friend.name)}</button>}
+        {films.length === 0 && <p className="sub">{tp.none}</p>}
+        <FilmGrid films={films} short={year !== 'all'} onOpen={onOpenFilm} place={pick.kind === 'theater' ? undefined : (s) => cinema(s.theaterId) ?? festivalLabel(s) ?? ''} />
       </div>
-      {pick.kind === 'theater' && onOpenTheater && <button type="button" className="link" onClick={() => onOpenTheater(pick.value)}>{t.mapSheet.open} ›</button>}
-      {friend?.friend && onOpenFriend && <button type="button" className="link" onClick={() => onOpenFriend(friend.id, friend.name)}>{t.friends.openPage(friend.name)} ›</button>}
-      {films.length === 0 && <p className="sub">{tp.none}</p>}
-      {films.map((s) => <Stub key={s.id} screening={s} theaterName={cinema(s.theaterId)} onClick={() => onOpenFilm(s.id)} />)}
-    </div>
+    </>
   )
 }

@@ -29,7 +29,7 @@ export function MapSheet({ theater: th, films, festival, onClose, onOpenFilm, on
     <div className="map-sheet" role="dialog" aria-label={th.name}>
       <div className="map-sheet-head">
         <div>
-          <b>{th.name}</b>
+          <b className="sign">{th.name}</b>
           <span className="sub">{films.length ? t.mapSheet.seen(films.length) : t.mapSheet.none}</span>
         </div>
         <button type="button" className="map-sheet-x" onClick={onClose} aria-label={t.map.close}>✕</button>
@@ -42,13 +42,13 @@ export function MapSheet({ theater: th, films, festival, onClose, onOpenFilm, on
             <button key={s.id} type="button" className="map-sheet-film" onClick={() => { setRowAt(row.current?.scrollLeft ?? 0); onOpenFilm(s.id) }}>
               <Poster title={s.title} year={s.year} src={s.poster} />
               <b>{name(s)}</b>
-              <small>{fmtDate(s.date, t)}{s.rating ? <> · <span className="amber">{stars(s.rating, t)}</span></> : null}</small>
+              <small>{fmtDate(s.date, t)}{s.rating ? <><br />{stars(s.rating, t)}</> : null}</small>
             </button>
             )),
           ])}
         </div>
       )}
-      {onOpenTheater && <button type="button" className="btn ghost map-sheet-open" onClick={onOpenTheater}>{festival ? t.festival.open : t.mapSheet.open} ›</button>}
+      {onOpenTheater && <button type="button" className="btn ghost map-sheet-open" onClick={onOpenTheater}>{festival ? t.festival.open : t.mapSheet.open}</button>}
     </div>
   )
 }

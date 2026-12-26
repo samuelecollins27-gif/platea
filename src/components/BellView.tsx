@@ -5,6 +5,7 @@ import type { Friends } from '../lib/friends'
 import { requestKey, type Bell, type BellTag } from '../lib/bell'
 import { festivalLabel } from '../lib/festivals'
 import { useFilmName } from '../lib/filmTitle'
+import { Back } from './Back'
 import { Poster } from './Poster'
 
 interface Props {
@@ -34,13 +35,14 @@ export function BellView({ bell, friends, theaters, onBack, onOpen, onSay }: Pro
   }, [bell.keys.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="stack">
-      <button className="back" onClick={onBack}>{t.film.back}</button>
+    <>
+      <Back onClick={onBack} />
+      <div className="stack">
       <h1>{t.bell.title}</h1>
       {friends.error && <div className="banner error" role="alert">{t.friends.errors[friends.error] ?? friends.error}</div>}
       {asking.map((x) => (
-        <div key={x.id} className="card friend-row">
-          <span className="row-text"><span><b>@{x.username}</b>{fresh.includes(requestKey(x.id)) && <> <span className="bell-new">{t.bell.fresh}</span></>}</span><span className="row-sub">{t.friends.wants}</span></span>
+        <div key={x.id} className="friend-ask">
+          <span className="place-text"><span><b>@{x.username}</b>{fresh.includes(requestKey(x.id)) && <> <span className="bell-new">{t.bell.fresh}</span></>}</span><small>{t.friends.wants}</small></span>
           <div className="actions">
             <button type="button" className="btn" disabled={busy} onClick={async () => { if (await answer(() => friends.accept(x.id))) onSay(t.friends.nowFriends) }}>{t.friends.accept}</button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => answer(() => friends.remove(x.id))}>{t.friends.decline}</button>
@@ -52,17 +54,18 @@ export function BellView({ bell, friends, theaters, onBack, onOpen, onSay }: Pro
         const s = x.film
         const place = festivalLabel(s) || theaters.find((th) => th.id === s.theaterId)?.name
         return (
-          <button key={x.key} className="row bell-row" onClick={() => onOpen(x)}>
-            <Poster title={s.title} year={s.year} src={s.poster} className="bell-poster" />
-            <span className="row-text">
-              <span className="row-sub">{t.bell.tagged(friends.friends.find((f) => f.id === x.friendId)?.username ?? '?')}</span>
-              <span className="row-title">{name(s)}</span>
-              <span className="row-sub">{[place, fmtDate(s.date, t)].filter(Boolean).join(', ')}</span>
+          <button key={x.key} className="place" onClick={() => onOpen(x)}>
+            <Poster title={s.title} year={s.year} src={s.poster} />
+            <span className="place-text">
+              <small>{t.bell.tagged(friends.friends.find((f) => f.id === x.friendId)?.username ?? '?')}</small>
+              <b>{name(s)}</b>
+              <small>{[place, fmtDate(s.date, t)].filter(Boolean).join(', ')}</small>
             </span>
             {fresh.includes(x.key) && <span className="bell-new">{t.bell.fresh}</span>}
           </button>
         )
       })}
-    </div>
+      </div>
+    </>
   )
 }

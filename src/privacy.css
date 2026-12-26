@@ -1,14 +1,14 @@
 @import './fonts.css';
 :root { color-scheme: dark; }
-body { margin: 0; background: #120f0d; color: #f6eee4; font: 17px/1.55 'Bricolage Grotesque Variable', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #120f0d; color: #f6eee4; font: 17px/1.55 'Archivo Variable', system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 nav, main { max-width: 600px; margin: 0 auto; padding: 0 20px; }
 nav { display: flex; justify-content: space-between; align-items: baseline; padding-top: calc(env(safe-area-inset-top) + 8px); }
 nav a { padding: 12px 0; text-decoration: none; }
-.logo { font-size: 25px; font-weight: 800; letter-spacing: -0.6px; }
+.logo { font-size: 22px; }
 main { padding-bottom: calc(env(safe-area-inset-bottom) + 72px); }
-h1, h2 { font-stretch: 78%; font-weight: 800; text-wrap: balance; }
-h1 { margin: 40px 0 20px; font-size: clamp(46px, 13vw, 76px); line-height: 0.95; letter-spacing: -0.5px; }
-h2 { margin: 44px 0 8px; font-size: 27px; line-height: 1.1; }
+h1, h2, .logo { font-stretch: 125%; font-weight: 750; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { margin: 40px 0 20px; font-size: clamp(36px, 9vw, 58px); line-height: 1.02; }
+h2 { margin: 44px 0 8px; font-size: 23px; line-height: 1.15; }
 p { margin: 0 0 12px; text-wrap: pretty; }
 .lead { margin-bottom: 20px; font-size: 21px; line-height: 1.42; }
 a { color: #f4a940; overflow-wrap: anywhere; }

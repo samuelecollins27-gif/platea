@@ -1,5 +1,5 @@
 import type { Theater } from '../types'
-import { stampKind } from '../components/CinemaStamp'
+import { keyFestival } from './festivals'
 import arena from '../assets/backdrops/arena.webp'
 import poltroneBuio from '../assets/backdrops/poltrone-buio.webp'
 import poltroneLegno from '../assets/backdrops/poltrone-legno.webp'
@@ -39,7 +39,17 @@ const CURTAINS = [
 const PROJECTOR = photo(proiettore, 'Jörg Weingrill', 'joerg73/14932579500')
 const OPEN_AIR = photo(arena, 'Kenneth Lu', 'toasty/1125019024')
 
-const POOLS: Record<ReturnType<typeof stampKind>, Backdrop[]> = {
+type Kind = 'festival' | 'multisala' | 'storico' | 'arena'
+
+/** A festival, a summer arena, a multiplex, or a cinema with a history (historic, d'essai, cultural). */
+export function venueKind(th: Theater): Kind {
+  if (keyFestival(th.id)) return 'festival'
+  if (th.seasonal || /\barena\b|sotto le stelle/i.test(th.name)) return 'arena'
+  if ((th.screens ?? 0) >= 3 || /multisala|multiplex|uci|the space|arcadia|notorious|cinelandia|starplex|movie planet|cinecity|cinestar/i.test(th.name)) return 'multisala'
+  return 'storico'
+}
+
+const POOLS: Record<Kind, Backdrop[]> = {
   multisala: ROOMS,
   storico: [...ROOMS, ...CURTAINS, PROJECTOR],
   festival: CURTAINS,
@@ -55,6 +65,6 @@ function hash(s: string): number {
 
 /** The stock photo behind a cinema with no photo of its own: worked out from its id, so it is always the same one and any cinema added later has one. */
 export function backdropFor(th: Theater): Backdrop {
-  const pool = POOLS[stampKind(th)]
+  const pool = POOLS[venueKind(th)]
   return pool[hash(th.id) % pool.length]
 }

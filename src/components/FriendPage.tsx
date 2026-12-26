@@ -2,12 +2,13 @@ import { ask } from '../lib/ask'
 import { useKept } from '../lib/kept'
 import { fmtDate, useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
-import { festivalFullName, isPlaced, keyFestival, placeKey } from '../lib/festivals'
+import { festivalFullName, festivalLabel, isPlaced, keyFestival, placeKey } from '../lib/festivals'
 import { StatsView } from './StatsView'
 import type { StatPick } from '../lib/stats'
-import { useFilmName } from '../lib/filmTitle'
-import { Poster } from './Poster'
-import { Stub } from './Stub'
+import { bold } from './bold'
+import { Back } from './Back'
+import { FilmGrid } from './FilmGrid'
+import { Shelf } from './Shelf'
 
 interface Props {
   username: string
@@ -38,7 +39,6 @@ interface Props {
 export function FriendPage({ username, screenings, theaters, together, onOpenTogether, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, onPick, fromFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
-  const name = useFilmName()
   const placeName = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
   const cinema = (id: string | null) => theaters.find((x) => x.id === id)?.name ?? ''
   const placed = (screenings ?? []).filter(isPlaced).sort((a, b) => b.date.localeCompare(a.date))
@@ -47,12 +47,12 @@ export function FriendPage({ username, screenings, theaters, together, onOpenTog
   for (const s of placed) byTheater.set(placeKey(s)!, (byTheater.get(placeKey(s)!) ?? 0) + 1)
   const top = [...byTheater.entries()].sort((a, b) => b[1] - a[1])
   const [allCinemas, setAllCinemas] = useKept('friendCinemas', () => false)
-  const [allTogether, setAllTogether] = useKept('friendTogether', () => false)
   const shown = theaterId ? placed.filter((s) => placeKey(s) === theaterId) : placed.slice(0, 20)
 
   return (
-    <div className="stack flow">
-      <button className="back" onClick={onBack}>{fromFilm ? t.film.back : tf.back}</button>
+    <>
+      <Back onClick={onBack} label={fromFilm ? undefined : tf.back} />
+      <div className="stack">
       <h1>@{username}</h1>
       {state === 'ready' && (
         <div className={`friend-tabs ${tab}`} role="tablist" aria-label={`@${username}`}>
@@ -65,45 +65,30 @@ export function FriendPage({ username, screenings, theaters, together, onOpenTog
       {state === 'ready' && tab === 'stats' && <div className="fade-in"><StatsView theirs screenings={screenings ?? []} theaters={theaters} onOpenFilm={onOpenFilm} onOpenFestival={onOpenFestival} onPick={onPick} /></div>}
       {state === 'ready' && tab === 'map' && (
         <div key={theaterId ?? ''} className="stack fade-in">
-          <div className="tiles three">
-            <div className="tile"><b className="amber">{placed.length}</b><span>{tf.films}</span></div>
-            <div className="tile"><b>{new Set(placed.map((s) => s.theaterId).filter(Boolean)).size}</b><span>{tf.cinemas}</span></div>
-            <div className="tile"><b>{placed.filter((s) => s.date.startsWith(year)).length}</b><span>{tf.thisYear}</span></div>
-          </div>
+          {!theaterId && <p className="said small">{bold(tf.said(placed.length, new Set(placed.map((s) => s.theaterId).filter(Boolean)).size, placed.filter((s) => s.date.startsWith(year)).length))}</p>}
           {!theaterId && together.length > 0 && (
-            <section className="stack">
-              <h2 className="label">{tf.together} <span className="mono">{together.length}</span></h2>
-              <div className="moments">
-                {(allTogether ? together : together.slice(0, 3)).map(({ film: s, theirs }, i) => (
-                  <button key={s.id} type="button" className={`moment${i > 2 ? ' stagger' : ''}`} onClick={() => onOpenTogether(s.id, theirs)}>
-                    <Poster title={s.title} year={s.year} src={s.poster} />
-                    <span><b>{name(s)}</b><small>{fmtDate(s.date, t)}</small>{theirs && <i>{tf.onlyTheirs}</i>}</span>
-                  </button>
-                ))}
-              </div>
-              {together.length > 3 && !allTogether && <button className="link" onClick={() => setAllTogether(true)}>{tf.allTogether(together.length)}</button>}
+            <section>
+              <h2>{tf.together} <small>{together.length}</small></h2>
+              <Shelf id="together" films={together.map((x) => x.film)} big onOpen={(id) => onOpenTogether(id, together.find((x) => x.film.id === id)!.theirs)}
+                note={(s) => <>{fmtDate(s.date, t)}{together.find((x) => x.film.id === s.id)!.theirs && <><br />{tf.onlyTheirs}</>}</>} />
             </section>
           )}
           {!theaterId && top.length > 0 && (
-            <section className="stack">
-              <h2 className="label">{tf.topCinemas}</h2>
-              {(allCinemas ? top : top.slice(0, 3)).map(([id, n], i) => (
-                <button key={id} className={`row${i > 2 ? ' stagger' : ''}`} onClick={() => onPickTheater(id)}>
-                  <span className="row-text"><span className="row-title">{placeName(id)}</span></span>
-                  <span className="row-count">{n}</span>
-                </button>
-              ))}
-              {top.length > 3 && !allCinemas && <button className="link" onClick={() => setAllCinemas(true)}>{tf.allCinemas(top.length)}</button>}
+            <section>
+              <h2>{tf.topCinemas}</h2>
+              {(allCinemas ? top : top.slice(0, 3)).map(([id, n]) => <button key={id} type="button" className="line" onClick={() => onPickTheater(id)}><span className="sign">{placeName(id)}</span><b>{n}</b></button>)}
+              {top.length > 3 && !allCinemas && <button type="button" className="link more" onClick={() => setAllCinemas(true)}>{tf.allCinemas(top.length)}</button>}
             </section>
           )}
-          <section className="stack">
-            <h2 className="label">{theaterId ? tf.atCinema(placeName(theaterId)) : tf.recent}</h2>
-            {theaterId && <button className="link" onClick={() => onPickTheater(null)}>‹ {tf.showAll}</button>}
-            {shown.map((s) => <Stub key={s.id} screening={s} theaterName={theaterId ? undefined : cinema(s.theaterId)} onClick={() => onOpenFilm(s.id)} />)}
+          <section>
+            <h2>{theaterId ? tf.atCinema(placeName(theaterId)) : tf.recent}</h2>
+            {theaterId && <button type="button" className="link" onClick={() => onPickTheater(null)}>{tf.showAll}</button>}
+            <FilmGrid films={shown} onOpen={onOpenFilm} place={theaterId ? undefined : (s) => cinema(s.theaterId) || (festivalLabel(s) ?? '')} />
           </section>
         </div>
       )}
       <button className="link danger" onClick={async () => { if (await ask({ ...tf.removeConfirm(username), danger: true })) onRemove() }}>{tf.remove}</button>
-    </div>
+      </div>
+    </>
   )
 }

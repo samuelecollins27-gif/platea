@@ -21,9 +21,9 @@ export function TabBar<N extends string>({ tabs, active, label, onPick }: Props<
   const [lit, setLit] = useState(index)
   const [held, setHeld] = useState(false)
 
-  const drop = useRef<Drop>({ at: index, speed: 0, lift: 0 })
+  const drop = useRef<Drop>({ at: Math.max(0, index), speed: 0, lift: 0 })
   /** the tab the drop rests on, or is on its way to */
-  const goal = useRef(index)
+  const goal = useRef(Math.max(0, index))
   const playing = useRef<Animation | null>(null)
   const touch = useRef<{ id: number; x0: number; x: number; left: number; width: number; sliding: boolean; hold: number; frame: number } | null>(null)
   /** the browser sends a click after a slide too */
@@ -56,7 +56,9 @@ export function TabBar<N extends string>({ tabs, active, label, onPick }: Props<
   // the first time in place; then wherever the app goes by itself (back, a link in a page)
   useLayoutEffect(() => { lens.current!.style.transform = dropTransform(drop.current) }, [])
   useEffect(() => {
-    if (index < 0 || touch.current?.sliding) return
+    if (touch.current?.sliding) return
+    // a page outside the sections: none is lit, and the drop waits out of sight where it was
+    if (index < 0) { setLit(-1); return }
     setLit(index)
     if (goal.current !== index) sendTo(index)
   }, [index])
@@ -121,7 +123,7 @@ export function TabBar<N extends string>({ tabs, active, label, onPick }: Props<
   return (
     <nav
       ref={nav}
-      className={`tabs${held ? ' held' : ''}`}
+      className={`tabs${held ? ' held' : ''}${lit < 0 ? ' none' : ''}`}
       aria-label={label}
       onPointerDown={onDown}
       onPointerMove={onMove}
@@ -132,7 +134,7 @@ export function TabBar<N extends string>({ tabs, active, label, onPick }: Props<
     >
       <span ref={lens} className="tabs-drop" aria-hidden="true" />
       {tabs.map((tab, i) => (
-        <button key={tab.name} className={lit === i ? 'on' : ''} aria-current={active === tab.name ? 'page' : undefined} onClick={() => pick(i)}>
+        <button key={tab.name} className={`tab-${tab.name}${lit === i ? ' on' : ''}`} aria-current={active === tab.name ? 'page' : undefined} onClick={() => pick(i)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={tab.icon} /></svg>
           <span>{tab.label}</span>
         </button>

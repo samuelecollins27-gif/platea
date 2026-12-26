@@ -125,7 +125,7 @@ export function useFilmInfo(title: string, year?: number): { info: FilmInfo | nu
   const cached = cacheGet(k)
   const [state, setState] = useState<{ k: string; info: FilmInfo | null } | null>(null)
   useEffect(() => {
-    if (cached !== undefined) return
+    if (cached !== undefined || !title) return
     let alive = true
     lookup(title, year, lang)
       .then((info) => { cacheSet(k, info); if (alive) setState({ k, info }) })
