@@ -1,4 +1,4 @@
-/* Platea offline: the app and the last programme it saw. Written at build time by vite.config.ts. */
+/* Platea offline: the app itself. Written at build time by vite.config.ts. */
 const CACHE = 'platea-app-__VERSION__'
 // seating plans: their names change with their content, so they outlive a new version of the app
 const PLANS = 'platea-plans'
@@ -64,7 +64,6 @@ self.addEventListener('fetch', (e) => {
   const path = url.slice(ROOT.length).split(/[?#]/)[0]
   if (path === 'version.json' || path === 'sw.js') return
   if (req.mode === 'navigate' && path !== 'privacy.html') return e.respondWith(app())
-  if (path === 'showtimes.json') return e.respondWith(fresh(req, './showtimes.json'))
   if (/^assets\/.*\.json$/.test(path)) return e.respondWith(saved(req, PLANS))
   if (path.startsWith('assets/')) return e.respondWith(saved(req, CACHE))
   if (FILES.includes(path)) return e.respondWith(fresh(req, './' + path))

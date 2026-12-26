@@ -9,7 +9,6 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "showtimes": "node scripts/fetch-showtimes.mjs",
     "seatmaps": "node scripts/fetch-seatmaps.mjs"
   },
   "dependencies": {

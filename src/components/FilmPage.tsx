@@ -13,9 +13,9 @@ import { usePlans } from '../lib/plans'
 import { layoutFor, placeSeat, planFor } from '../lib/seats'
 
 interface Props {
-  /** the screening this page opened from; absent for a film from a cinema's programme */
+  /** the screening this page opened from; absent for a film in cinemas you haven't logged */
   screening?: Screening
-  /** title, year and poster when there is no screening (a film on the programme) */
+  /** title, year and poster when there is no screening (a film in cinemas now) */
   film?: { title: string; year?: number; poster?: string }
   /** every time you saw this film at the cinema */
   others: Screening[]
@@ -36,7 +36,7 @@ interface Props {
   onOpenFestival: (id: string) => void
   /** tapping one of your screenings opens it */
   onOpenVisit?: (id: string) => void
-  /** extra blocks under the plot (showtimes, log button) */
+  /** extra blocks under the plot (the log button) */
   children?: React.ReactNode
 }
 

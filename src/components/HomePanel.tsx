@@ -6,24 +6,20 @@ import { fmtDate, useI18n } from '../i18n'
 import { CinemaStamp } from './CinemaStamp'
 import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } from '../lib/festivals'
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
-import { todayISO } from '../lib/format'
-import type { Showtimes } from '../lib/showtimes'
-import { km, nearestWith, plain, searchNow, type NowFilm } from '../lib/nowShowing'
+import { km } from '../lib/distance'
+import { plain, searchNow, type NowFilm } from '../lib/inCinemas'
 import { byDistance, usePosition } from '../lib/position'
-import { useOnNow } from '../lib/onNow'
+import { NearButton } from './NearButton'
 import { NowStrip } from './NowStrip'
 import { Poster } from './Poster'
 
 interface Props {
   theaters: Theater[]
   screenings: Screening[]
-  showtimes: Showtimes | null
-  /** the films showing now in these cinemas */
+  /** the films in Italian cinemas */
   nowFilms: NowFilm[]
-  /** the cinema you go to most: films are listed from here until the phone's position is known */
-  home: Theater
-  /** where and when a film is showing */
-  onOpenNow: (title: string) => void
+  /** a film in cinemas now */
+  onOpenNow: (film: NowFilm) => void
   onOpenTheater: (id: string) => void
   /** pointer over a cinema card (null when it leaves): highlights its pin */
   onHover: (id: string | null) => void
@@ -35,7 +31,7 @@ interface Props {
 
 export function HomePanel(p: Props) {
   const { t } = useI18n()
-  const { from } = usePosition()
+  const { from, status } = usePosition()
   const nearFirst = byDistance(from)
   /** lists put in a new order come in softly instead of jumping */
   const orderKey = from ? `${from.lat},${from.lon}` : ''
@@ -54,23 +50,18 @@ export function HomePanel(p: Props) {
   const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id)).sort(nearFirst)
   const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
   const notYet = from ? notYetAll.filter((x, i) => i < 12 || x.custom) : notYetAll.filter(near)
-  const nowNear = useOnNow(p.nowFilms, p.theaters, p.home)
   const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12) : []
   const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).sort(nearFirst).slice(0, 60) : []
   const elsewhere = notYetAll.length - notYet.length
   const otherFestivals = FESTIVALS.filter((f) => (q ? matches(q, `${f.fullName} ${f.city}`) : !festivals.has(f.id)))
-  const today = todayISO()
-  const onToday = (id: string) => p.showtimes?.cinemas[id]?.films.filter((f) => f.shows.some((s) => s.d === today)).length ?? 0
-  const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
   const away = (x: Theater) => (from ? `, ${t.where.km(km(from, x))}` : '')
-  /** "In 102 cinema, il più vicino Oz, 4 km"; without a position, which of the ones you know have it */
-  const whereNow = (film: NowFilm) => {
-    const ids = new Set(film.at.map((x) => x.theaterId))
-    const nearest = from && nearestWith(film, p.theaters, from)
-    if (nearest) return t.where.inNearest(ids.size, nearest.theater.name, t.where.km(nearest.far))
-    const known = p.theaters.filter((x) => ids.has(x.id) && (byTheater.has(x.id) || x.city === 'Brescia')).slice(0, 3).map((x) => x.name)
-    return t.where.inCinemas(ids.size, known)
-  }
+  /** the first list of cinemas, with the button that orders them all by distance */
+  const nearHead = (label: string) => (
+    <div>
+      <div className="near-head"><h2 className="label">{label}</h2><NearButton /></div>
+      {status === 'failed' && <p className="sub small" role="status">{t.where.noPosition}</p>}
+    </div>
+  )
   const [films, filmsWord, cinemas, cinemasWord] = t.home.summary(placed, visited.length, p.theaters.length)
 
   const cinemaRow = (x: Theater) => (
@@ -79,7 +70,6 @@ export function HomePanel(p: Props) {
       <span className="row-text">
         <span className="row-title">{x.name}</span>
         <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city ? x.address + ', ' : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}{away(x)}</span>
-        {nowOn(x.id)}
       </span>
     </button>
   )
@@ -98,17 +88,17 @@ export function HomePanel(p: Props) {
       onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'start', behavior: 'smooth' })}
       placeholder={t.home.searchAll} aria-label={t.home.searchAria} />
   )
-  const strip = nowNear.length > 0 && <NowStrip cinemas={nowNear} onOpen={p.onOpenNow} onOpenTheater={p.onOpenTheater} />
+  const strip = p.nowFilms.length > 0 && <NowStrip films={p.nowFilms} onOpen={p.onOpenNow} />
   if (q) return (
     <div className="stack home-found">
       {search}
       {foundFilms.length > 0 && <h2 className="label">{t.where.now}</h2>}
       {foundFilms.map((f) => (
-        <button key={f.key} type="button" className="row quiet film-row" onClick={() => p.onOpenNow(f.title)}>
-          <Poster title={f.title} src={f.poster} className="sm" />
+        <button key={f.id} type="button" className="row quiet film-row" onClick={() => p.onOpenNow(f)}>
+          <Poster title={f.title} year={f.year} src={f.poster} className="sm" />
           <span className="row-text">
             <span className="row-title">{f.title}</span>
-            <span className="row-sub">{whereNow(f)}</span>
+            {f.original && <span className="row-sub">{f.original}</span>}
           </span>
         </button>
       ))}
@@ -152,14 +142,13 @@ export function HomePanel(p: Props) {
         </div>
       )}
 
-      {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
+      {visited.length > 0 && nearHead(t.home.yours)}
       {visited.length > 0 && <div key={`yours ${orderKey}`} className="stack fade-in">{visited.map((x) => (
         <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <CinemaStamp theater={x} visited />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
             <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}{away(x)}</span>
-            {nowOn(x.id)}
           </span>
           <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>
         </button>
@@ -177,7 +166,7 @@ export function HomePanel(p: Props) {
         </button>
       ))}
 
-      <h2 className="label">{visited.length ? t.home.notYet : t.home.allCinemas}</h2>
+      {visited.length ? <h2 className="label">{t.home.notYet}</h2> : nearHead(t.home.allCinemas)}
       <div key={`others ${orderKey}`} className="stack fade-in">{notYet.map(cinemaRow)}</div>
       {elsewhere > 0 && <p className="sub">{t.home.elsewhere(elsewhere)}</p>}
       {otherFestivals.length > 0 && <h2 className="label">{festivals.size ? t.festival.notYet : t.festival.label}</h2>}
