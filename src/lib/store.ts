@@ -8,6 +8,8 @@ import { isYearOnly } from './format'
 export type Action =
   | { type: 'addScreenings'; screenings: Screening[] }
   | { type: 'updateScreening'; id: string; patch: Partial<Screening> }
+  /** running times just found, by screening id */
+  | { type: 'runtimes'; found: Record<string, number> }
   /** byHand: the person took it out (not an import that no longer has it) */
   | { type: 'deleteScreening'; id: string; byHand?: boolean }
   /** films just deleted, put back as they were */
@@ -94,13 +96,26 @@ function wantedBack(removed: Removed | undefined, keys: string[], now: number): 
   return back.length ? { removed: { ...removed, ...Object.fromEntries(back.map((k) => [k, { at: Math.max(now, removed![k].at + 1), back: true }])) } } : {}
 }
 
+/** A film whose title or year changes is another film: the running time found for the old one goes. */
+function forFilm(s: Screening, patch: Partial<Screening>): Screening {
+  const same = (k: 'title' | 'year') => !(k in patch) || patch[k] === s[k]
+  if (!s.runtime || (same('title') && same('year'))) return s
+  const { runtime: _, ...rest } = s
+  return rest
+}
+
 export function reducer(state: AppData, a: Action): AppData {
   const now = Date.now()
   switch (a.type) {
     case 'addScreenings':
       return { ...state, ...wantedBack(state.removed, a.screenings.map(screeningKey), now), screenings: [...state.screenings, ...a.screenings.map((s) => ({ ...s, updatedAt: now }))] }
     case 'updateScreening':
-      return { ...state, screenings: state.screenings.map((s) => (s.id === a.id ? { ...s, ...a.patch, updatedAt: now } : s)) }
+      return { ...state, screenings: state.screenings.map((s) => (s.id === a.id ? { ...forFilm(s, a.patch), ...a.patch, updatedAt: now } : s)) }
+    case 'runtimes': {
+      if (!state.screenings.some((s) => a.found[s.id] && !s.runtime)) return state
+      // one step newer, not "now": it reaches the account, but never wins over an edit made on another device
+      return { ...state, screenings: state.screenings.map((s) => (a.found[s.id] && !s.runtime ? { ...s, runtime: a.found[s.id], updatedAt: (s.updatedAt ?? 0) + 1 } : s)) }
+    }
     case 'deleteScreening': {
       const s = state.screenings.find((x) => x.id === a.id)
       const removed = a.byHand && s && (s.letterboxdUri || s.source === 'letterboxd') ? { removed: { ...state.removed, [screeningKey(s)]: { at: now } } } : {}
@@ -155,7 +170,7 @@ export function mergeData(a: AppData, b: AppData, joining = false): AppData {
     }
     return [...m.values()].sort((p, q) => p.id.localeCompare(q.id))
   }
-  const live = newest(a.screenings, b.screenings).filter((s) => !(deleted[s.id] && deleted[s.id] >= (s.updatedAt ?? 0)))
+  const live = keepRuntimes(newest(a.screenings, b.screenings), a.screenings, b.screenings).filter((s) => !(deleted[s.id] && deleted[s.id] >= (s.updatedAt ?? 0)))
   const screenings = joinHandLogged(dedupe(live, deleted), deleted)
   let theaters = newest(a.theaters, b.theaters)
   if (joining) {
@@ -163,6 +178,15 @@ export function mergeData(a: AppData, b: AppData, joining = false): AppData {
     theaters = theaters.map((t) => [ofA.get(t.id), ofB.get(t.id)].reduce<Theater>((kept, o) => (o ? withOwnTouches(kept, o) : kept), t))
   }
   return { version: 1, theaters: theaters.map(noNote), screenings: screenings.map(noNote), deleted, ...(Object.keys(removed).length ? { removed } : {}) }
+}
+
+/** The version kept may come from a device that didn't know the running time yet: it takes it from the other. */
+function keepRuntimes(kept: Screening[], ...copies: Screening[][]): Screening[] {
+  const key = (s: Screening) => `${s.id}|${s.title}|${s.year ?? ''}`
+  const known = new Map<string, number>()
+  // two different times for one film: the shorter, so that every device picks the same
+  for (const s of copies.flat()) if (s.runtime) known.set(key(s), Math.min(s.runtime, known.get(key(s)) ?? Infinity))
+  return kept.map((s) => { const runtime = known.get(key(s)); return runtime && runtime !== s.runtime ? { ...s, runtime } : s })
 }
 
 /** A cinema with whatever the person added to it on another device: photo, seat plans, moved pin. */
@@ -179,7 +203,7 @@ function withOwnTouches(t: Theater, other: Theater): Theater {
 function withDetailsOf(s: Screening, other: Screening): Screening {
   const extra: Partial<Screening> = {}
   const take = <K extends keyof Screening>(k: K) => { if (s[k] === undefined && other[k] !== undefined) extra[k] = other[k] }
-  for (const k of ['rating', 'year', 'poster', 'rewatch', 'reRelease', 'premiere', 'vo', 'openAir', 'projections', 'tags', 'lb'] as const) take(k)
+  for (const k of ['rating', 'year', 'poster', 'rewatch', 'reRelease', 'premiere', 'vo', 'openAir', 'projections', 'tags', 'lb', 'runtime'] as const) take(k)
   if (!s.theaterId && !s.festival) take('festival')
   // the seat belongs to a room: only from the same cinema, and not into another screen
   if (s.theaterId === other.theaterId && (!s.screen || !other.screen || s.screen === other.screen)) { take('screen'); take('seat') }
