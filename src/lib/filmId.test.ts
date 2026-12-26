@@ -1,29 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatFromVersion } from './showtimes'
-import { genreLabel } from './programmeText'
 import { isReRelease } from './format'
 import { pickFilm, cleanTitle } from './filmId'
-
-describe('formatFromVersion', () => {
-  it('keeps both the 70mm projection and the original language', () => {
-    expect(formatFromVersion('70mm Energia O.V. sub ita')).toEqual({ format: '70mm', vo: true })
-  })
-  it('reads the other labels', () => {
-    expect(formatFromVersion('FILM IN INGLESE IL CINE')).toEqual({ format: 'Digital', vo: true })
-    expect(formatFromVersion('INFINITY VISION')).toEqual({ format: 'Digital', vo: false })
-    expect(formatFromVersion()).toEqual({ format: 'Digital', vo: false })
-  })
-})
-
-describe('programme labels', () => {
-  it('translates the first genre in English and leaves Italian alone', () => {
-    expect(genreLabel('Fantascienza, Azione', 'en')).toBe('Sci-fi')
-    expect(genreLabel('Commedia Romantica', 'en')).toBe('Romantic comedy')
-    expect(genreLabel('Fantascienza, Azione', 'it')).toBe('Fantascienza')
-    expect(genreLabel('Adventure, Comedy', 'it')).toBe('Avventura')
-    expect(genreLabel(' ', 'en')).toBe('')
-  })
-})
 
 it('a re-release switched off by hand stays off', () => {
   expect(isReRelease({ reRelease: false, tags: ['re release'] })).toBe(false)

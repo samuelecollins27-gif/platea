@@ -17,7 +17,7 @@ const cache = () => (mem ??= (() => { try { return JSON.parse(localStorage.getIt
 export const cleanTitle = (t: string) => t.replace(/\s*\((19|20)\d\d\)\s*$/, '').trim()
 
 /**
- * The film a search found: the one from the diary's year or, for a cinema's programme (no year),
+ * The film a search found: the one from the diary's year or, for a film in cinemas now (no year),
  * the one that came out in the last year or so, else the best match. 0 = none.
  */
 export function pickFilm(hits: { id: number; release_date?: string }[], year: number | undefined, today: string): number {
@@ -81,7 +81,7 @@ export async function sameOnTmdb(a: { title: string; year?: number }, b: { title
 }
 
 /**
- * For films on a cinema's programme: which of your screenings are of that film, newest first.
+ * For films in cinemas now: which of your screenings are of that film, newest first.
  * Titles are compared directly, then through TMDb for the ones translated beyond recognition.
  */
 export function useSeen(screenings: Screening[], titles: string[]): (title: string) => Screening[] {

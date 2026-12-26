@@ -4,9 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    # refresh the cinemas' programme twice a day (05:15 and 13:15 Italian winter time)
-    - cron: '15 4,12 * * *'
 
 permissions:
   contents: read
@@ -15,8 +12,7 @@ permissions:
 
 concurrency:
   group: pages
-  # one after the other: a change published during a scheduled reading must not cancel it
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -29,13 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Read the cinemas' programme (only twice a day)
-        if: github.event_name == 'schedule'
-        run: node scripts/fetch-showtimes.mjs || node scripts/fetch-showtimes.mjs --keep
-      # if it can't be had, the deploy stops and the site online stays as it is
-      - name: Keep the programme already online
-        if: github.event_name != 'schedule'
-        run: node scripts/fetch-showtimes.mjs --keep
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
