@@ -679,7 +679,7 @@ export default function App() {
   return (
     <div className={`app${mapOnPhone ? ' with-map' : ''}${mapBig ? ' map-big' : ''}`}>
       <header className="top">
-        <div className="brand"><span className="logo">Platea</span></div>
+        <button type="button" className="brand logo" aria-label={t.aria.home} onClick={() => go({ name: 'map' })}>Platea</button>
         <TabBar tabs={TABS.map((tab) => ({ ...tab, label: t.tabs[tab.name] }))} active={activeTab} label={t.aria.sections} onPick={(name) => go({ name })} />
         {sync.userId && (
           <button type="button" className={`bell${view.name === 'bell' ? ' on' : ''}`} aria-label={t.bell.open(bell.unseen)} onClick={() => go({ name: 'bell' })}>
