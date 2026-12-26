@@ -12,6 +12,8 @@ import { StatFilms } from './components/StatFilms'
 import type { StatPick } from './lib/stats'
 import { FilmPage } from './components/FilmPage'
 import { DataView } from './components/DataView'
+import { Moved } from './components/Moved'
+import { SIGN_IN, useMoved } from './lib/moved'
 import { Welcome } from './components/Welcome'
 import { FriendsView } from './components/FriendsView'
 import { BellView } from './components/BellView'
@@ -137,6 +139,9 @@ export default function App() {
   const friends = useFriends(sync.userId)
   const bell = useBell(sync.userId, friends.ready ? friends.friends.filter((f) => f.incoming && !f.accepted).map((f) => f.id) : null)
   const [noAccount, setNoAccount] = useState(() => skipHolds(data.screenings.length))
+  // Platea has a new address and this is the old one
+  const moved = useMoved()
+  const [movedLater, setMovedLater] = useState(false)
   // shown on the welcome screen after signing out
   const [goodbye, setGoodbye] = useState('')
   const choosingPassword = !!sync.userId && sync.recovering
@@ -673,13 +678,17 @@ export default function App() {
       break
   }
 
+  if (moved && !movedLater && !choosingPassword && view.name !== 'log' && view.name !== 'edit') {
+    return <Moved to={moved} sync={sync} films={data.screenings.length} onLater={() => { sync.clearError(); sync.endReset(); setMovedLater(true) }} />
+  }
+
   if (firstLaunch || choosingPassword || (view.name === 'account' && !sync.userId)) {
     const inside = view.name === 'account' && !firstLaunch && !choosingPassword
     return (
       <Welcome
         sync={sync}
         films={hasOwner() ? 0 : data.screenings.length}
-        returning={hasOwner() || !!goodbye}
+        returning={hasOwner() || !!goodbye || location.hash === SIGN_IN}
         note={goodbye}
         onSkip={() => {
           safeSet(NO_ACCOUNT, `films:${data.screenings.length}`)
