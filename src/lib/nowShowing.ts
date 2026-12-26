@@ -1,5 +1,5 @@
 import type { Theater } from '../types'
-import { niceTitle, type ProgrammeFilm, type Show, type Showtimes } from './showtimes'
+import { niceTitle, type ProgrammeFilm, type Showtimes } from './showtimes'
 import { titleKey } from './titleKey'
 
 /** A film showing now, with every cinema that has it. */
@@ -10,7 +10,7 @@ export interface NowFilm {
   original?: string
   poster?: string
   director?: string
-  at: { theaterId: string; film: ProgrammeFilm; /** it has a show today, also one already started */ today?: boolean }[]
+  at: { theaterId: string; film: ProgrammeFilm; /** it is on today */ today?: boolean }[]
 }
 
 /**
@@ -81,16 +81,13 @@ export function searchNow(films: NowFilm[], query: string): NowFilm[] {
   }).sort((a, b) => start(b) - start(a))
 }
 
-/** Where a film is still to be seen, day by day: today's shows that have already started are left out. */
-export function showsByDay(film: NowFilm, today: string, now: string): Map<string, { theaterId: string; shows: Show[] }[]> {
-  const days = new Map<string, Map<string, Show[]>>()
-  for (const { theaterId, film: f } of film.at) for (const s of f.shows) {
-    if (s.d < today || (s.d === today && s.t < now)) continue
-    const day = days.get(s.d) ?? new Map<string, Show[]>()
-    days.set(s.d, day.set(theaterId, [...(day.get(theaterId) ?? []), s]))
+/** The cinemas that have a film from `today` on, each with the first day it is on there. */
+export function placesWith(film: NowFilm, today: string): Map<string, string> {
+  const first = new Map<string, string>()
+  for (const { theaterId, film: f } of film.at) for (const { d } of f.shows) {
+    if (d >= today && d < (first.get(theaterId) ?? '9')) first.set(theaterId, d)
   }
-  return new Map([...days].sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([d, at]) => [d, [...at].map(([theaterId, shows]) => ({ theaterId, shows: shows.sort((a, b) => a.t.localeCompare(b.t)) }))]))
+  return first
 }
 
 export interface Point { lat: number; lon: number }
