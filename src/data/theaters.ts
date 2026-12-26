@@ -2,6 +2,7 @@ import type { Theater } from '../types'
 import italia from './italia.json'
 import lombardia from './lombardia.json'
 import province from './province.json'
+import world from './world.json'
 import { HALLS } from './halls'
 
 const commons = (file: string, credit: string, license: string, caption?: string): Theater['photo'] => ({
@@ -136,6 +137,14 @@ export const ITALY_THEATERS: Theater[] = (italia as [string, string, string, str
 }))
 
 /**
+ * The main cinemas of the world outside Italy (Sam 2026-12-26): the historic ones, the film archives and the leading
+ * ones of 250 big cities, in world.json. Chosen by hand; positions only from open data: OpenStreetMap (© OpenStreetMap
+ * contributors, ODbL), checked against Overture Maps 2026-12-16 or Wikidata. The country is in the id (see
+ * lib/abroad.ts, which also names city and country in the app's language). Ids must never change.
+ */
+export const WORLD_THEATERS: Theater[] = world.cinemas.map((t) => ({ ...t, area: t.city }))
+
+/**
  * Whether a cinema appears in lists, search, pickers and on the map: permanent cinemas only (no summer
  * arenas or event spaces). Cinemas you've logged a film at always stay, so your history keeps its place.
  */
@@ -145,7 +154,7 @@ export function isListed(t: Theater, visited = false): boolean {
 }
 
 /** Every built-in cinema: Brescia first (the map opens there and name matching prefers them). */
-export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS, ...PROVINCE_THEATERS, ...ITALY_THEATERS].map((t) => ({ ...t, ...HALLS[t.id] }))
+export const ALL_THEATERS: Theater[] = [...BRESCIA_THEATERS, ...LOMBARDY_THEATERS, ...PROVINCE_THEATERS, ...ITALY_THEATERS, ...WORLD_THEATERS].map((t) => ({ ...t, ...HALLS[t.id] }))
 
-/** From the long lists (Lombardy, provinces, Italy), not one of the hand-picked cinemas: their names never match a bare tag. */
-export const fromLongList = (id: string) => /^(lo|it)-/.test(id)
+/** From the long lists (Lombardy, provinces, Italy, the world), not one of the hand-picked cinemas: their names never match a bare tag. */
+export const fromLongList = (id: string) => /^(lo|it|w)-/.test(id)

@@ -7,6 +7,7 @@ import type { FeatureCollection, Position } from 'geojson'
 import type { Theater } from '../types'
 import { isMinorPlace, keyFestival } from '../lib/festivals'
 import { groupPins, toPins, worldPx, type Pin } from '../lib/mapGroups'
+import { cityOf } from '../lib/abroad'
 import type { MapStart } from '../lib/mapStart'
 import { usePosition } from '../lib/position'
 import { useI18n } from '../i18n'
@@ -150,7 +151,7 @@ const MINOR_ZOOM = 9
 interface Drawn { marker: Marker; pins: Pin[] }
 
 export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen, start, toYou }: Props) {
-  const { t: tr } = useI18n()
+  const { t: tr, lang } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const { from, exact, status } = usePosition()
@@ -389,7 +390,7 @@ export function CinemaMap({ theaters, counts, selectedId, hoverId = null, onOpen
   return (
     <>
       <div ref={box} className="cinema-map" />
-      <Sheet ref={pile} title={piled[0]?.theater.city || tr.aria.map} done={tr.log.close} className="cinema-sheet">
+      <Sheet ref={pile} title={(piled[0] && cityOf(piled[0].theater, lang)) || tr.aria.map} done={tr.log.close} className="cinema-sheet">
         <div className="cinema-list">
           {piled.map(({ theater: t, n }) => (
             <button type="button" key={t.id} className="cinema-pick" onClick={() => { pile.current?.close(); onOpen(t.id) }}>

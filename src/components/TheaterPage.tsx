@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Screening, Theater } from '../types'
+import { areaOf } from '../lib/abroad'
 import { fmtDate, fmtDecimal, useI18n } from '../i18n'
 import { compressPhoto } from '../lib/photo'
 import { Stub } from './Stub'
@@ -17,7 +18,7 @@ interface Props {
 }
 
 export function TheaterPage({ theater: th, screenings, onBack, fromList, onUpdate, onEdit, onLogHere }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const list = screenings.filter((s) => s.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
   const rated = list.filter((s) => s.rating)
   const avg = rated.length ? fmtDecimal(rated.reduce((a, s) => a + (s.rating ?? 0), 0) / rated.length, t) : '–'
@@ -37,7 +38,7 @@ export function TheaterPage({ theater: th, screenings, onBack, fromList, onUpdat
 
   // each hall stays on one line with its seats
   const halls = th.halls && th.halls.length > 1 ? th.halls.map((h) => (h.seats ? `${h.name} (${t.theater.seats(h.seats)})` : h.name).replaceAll(' ', '\u00a0')).join(', ') : null
-  const facts = [th.area, halls ?? (th.screens ? t.theater.screens(th.screens) + (th.seats ? ` (${t.theater.seats(th.seats)})` : '') : null), th.seasonal ? t.summerOnly : null, th.closed ? t.closedSince(th.closed) : null].filter(Boolean).join(' · ')
+  const facts = [areaOf(th, lang), halls ?? (th.screens ? t.theater.screens(th.screens) + (th.seats ? ` (${t.theater.seats(th.seats)})` : '') : null), th.seasonal ? t.summerOnly : null, th.closed ? t.closedSince(th.closed) : null].filter(Boolean).join(' · ')
 
   return (
     <div className="stack theater">
