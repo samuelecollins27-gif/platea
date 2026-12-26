@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findNow, km, nearestFilms, nowShowing, searchNow, showsByDay } from './nowShowing'
+import { findNow, km, filmsByCinema, nearestWith, nowShowing, searchNow, showsByDay } from './nowShowing'
 import { niceTitle } from './showtimes'
 
 const show = (d: string, t: string, v?: string) => ({ d, t, ...(v ? { v } : {}) })
@@ -40,12 +40,15 @@ describe('films showing now', () => {
       ['2026-12-26', [{ theaterId: 'milano', shows: [show('2026-12-26', '20:00', 'O.V.')] }]],
     ])
   })
-  it('puts first the films showing nearby, each with its nearest cinema', () => {
+  it('lists each film once, under the nearest cinema that has it', () => {
     const place = (id: string, lat: number) => ({ id, name: id, city: id, area: id, address: '', lat, lon: 10 })
     const theaters = [place('oz', 45.5), place('milano', 45.6), place('castlebar', 53), place('bolzano', 46.5)]
-    const order = (lat: number) => nearestFilms(films, theaters, { lat, lon: 10 }).map((x) => [x.film.title, x.nearest?.theater.id])
-    expect(order(53)).toEqual([['Hexe: Il Regno delle Streghe', 'castlebar'], ['Dune: Part Two', 'castlebar'], ['Dune Parte Tre', 'milano']])
-    expect(order(45.4)).toEqual([['Hexe: Il Regno delle Streghe', 'oz'], ['Dune Parte Tre', 'oz'], ['Dune: Part Two', 'castlebar']])
+    const order = (lat: number, until = '2026-12-31') => filmsByCinema(films, theaters, { lat, lon: 10 }, until).map((x) => [x.theater.id, ...x.films.map((f) => f.title)])
+    expect(order(53)).toEqual([['castlebar', 'Hexe: Il Regno delle Streghe', 'Dune: Part Two'], ['milano', 'Dune Parte Tre']])
+    expect(order(45.4)).toEqual([['oz', 'Hexe: Il Regno delle Streghe', 'Dune Parte Tre'], ['castlebar', 'Dune: Part Two']])
+    // only what is on by then
+    expect(order(45.4, '2026-12-25')).toEqual([['oz', 'Dune Parte Tre']])
+    expect(nearestWith(findNow(films, 'Dune: Part Two')!, theaters, { lat: 45.4, lon: 10 })?.theater.id).toBe('castlebar')
   })
   it('measures distances', () => {
     expect(km({ lat: 45.5416, lon: 10.2118 }, { lat: 45.4642, lon: 9.19 })).toBeCloseTo(80, -1)

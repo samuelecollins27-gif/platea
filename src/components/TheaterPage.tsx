@@ -12,6 +12,8 @@ interface Props {
   theater: Theater
   screenings: Screening[]
   onBack: () => void
+  /** opened from the list of cinemas, not from a film or another page */
+  fromList: boolean
   onUpdate: (patch: Partial<Theater>) => void
   onEdit: (id: string) => void
   onLogHere: () => void
@@ -20,7 +22,7 @@ interface Props {
   onOpenProgFilm: (title: string, day: string) => void
 }
 
-export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit, onLogHere, showtimes, onSeen, onOpenProgFilm }: Props) {
+export function TheaterPage({ theater: th, screenings, onBack, fromList, onUpdate, onEdit, onLogHere, showtimes, onSeen, onOpenProgFilm }: Props) {
   const { t } = useI18n()
   const list = screenings.filter((s) => s.theaterId === th.id).sort((a, b) => b.date.localeCompare(a.date))
   const rated = list.filter((s) => s.rating)
@@ -48,7 +50,7 @@ export function TheaterPage({ theater: th, screenings, onBack, onUpdate, onEdit,
 
   return (
     <div className="stack theater">
-      <button className="back" onClick={onBack}>{t.theater.back}</button>
+      <button className="back" onClick={onBack}>{fromList ? t.theater.back : t.film.back}</button>
       <Hero theater={th}>
         <span className="hero-facts">{facts}</span>
         <h1>{th.name}</h1>

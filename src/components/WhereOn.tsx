@@ -63,7 +63,7 @@ export function WhereOn({ film, showtimes, theaters, home, onOpenTheater }: Prop
         <NearButton />
       </div>
       <p className="sub small where-note" aria-live="polite">{status === 'failed' ? t.where.noPosition : `${t.where.count(found.length)}, ${from ? t.where.fromYou : t.where.from(home.name)}`}</p>
-      <div key={day} className="where-list fade-in">
+      <div key={`${day} ${from?.lat},${from?.lon}`} className="where-list fade-in">
         {list.map(({ th, shows, far }) => (
           <button key={th.id} type="button" className="where-row" onClick={() => onOpenTheater(th.id)}>
             <span className="where-head">

@@ -8,7 +8,7 @@ import { FESTIVALS, festivalFullName, festivalKey, festivalPlace, isPlaced } fro
 import { tagsAreNew, tagsAreRead } from '../lib/letterboxd'
 import { todayISO } from '../lib/format'
 import type { Showtimes } from '../lib/showtimes'
-import { km, nearestFilms, plain, searchNow, type NearFilm, type NowFilm } from '../lib/nowShowing'
+import { filmsByCinema, km, nearestWith, plain, searchNow, type NowFilm } from '../lib/nowShowing'
 import { byDistance, usePosition } from '../lib/position'
 import { NowStrip } from './NowStrip'
 import { Poster } from './Poster'
@@ -36,6 +36,8 @@ export function HomePanel(p: Props) {
   const { t } = useI18n()
   const { from } = usePosition()
   const nearFirst = byDistance(from)
+  /** lists put in a new order come in softly instead of jumping */
+  const orderKey = from ? `${from.lat},${from.lon}` : ''
   const byTheater = new Map<string, Screening[]>()
   for (const s of p.screenings) if (s.theaterId) byTheater.set(s.theaterId, [...(byTheater.get(s.theaterId) ?? []), s])
   for (const list of byTheater.values()) list.sort((a, b) => b.date.localeCompare(a.date))
@@ -51,8 +53,13 @@ export function HomePanel(p: Props) {
   const notYetAll = p.theaters.filter((x) => !byTheater.has(x.id)).sort(nearFirst)
   const near = (x: Theater) => x.city === 'Brescia' || x.custom || x.listed
   const notYet = from ? notYetAll.filter((x, i) => i < 12 || x.custom) : notYetAll.filter(near)
-  const nowNear = useMemo(() => nearestFilms(p.nowFilms, p.theaters, from ?? p.home), [p.nowFilms, p.theaters, p.home, from])
-  const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12).map((f) => nowNear.find((x) => x.film === f)!) : []
+  // on now: with a show in the next seven days, not the opera on sale for spring (the search finds that too)
+  // and in Italy: Castlebar only for who is over there
+  const nowNear = useMemo(() => {
+    const here = from ?? p.home
+    return filmsByCinema(p.nowFilms, p.theaters.filter((x) => !x.area.endsWith('Irlanda') || km(here, x) < 300), here, todayISO(-6))
+  }, [p.nowFilms, p.theaters, p.home, from])
+  const foundFilms = q ? searchNow(p.nowFilms, q).slice(0, 12) : []
   const foundCinemas = q ? [...visited, ...notYetAll].filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`)).sort(nearFirst).slice(0, 60) : []
   const elsewhere = notYetAll.length - notYet.length
   const otherFestivals = FESTIVALS.filter((f) => (q ? matches(q, `${f.fullName} ${f.city}`) : !festivals.has(f.id)))
@@ -61,9 +68,10 @@ export function HomePanel(p: Props) {
   const nowOn = (id: string) => { const n = onToday(id); return n ? <span className="now-on">{t.prog.nowOn(n)}</span> : null }
   const away = (x: Theater) => (from ? `, ${t.where.km(km(from, x))}` : '')
   /** "In 102 cinema, il più vicino Oz, 4 km"; without a position, which of the ones you know have it */
-  const whereNow = ({ film, nearest }: NearFilm) => {
+  const whereNow = (film: NowFilm) => {
     const ids = new Set(film.at.map((x) => x.theaterId))
-    if (from && nearest) return t.where.inNearest(ids.size, nearest.theater.name, t.where.km(nearest.far))
+    const nearest = from && nearestWith(film, p.theaters, from)
+    if (nearest) return t.where.inNearest(ids.size, nearest.theater.name, t.where.km(nearest.far))
     const known = p.theaters.filter((x) => ids.has(x.id) && (byTheater.has(x.id) || x.city === 'Brescia')).slice(0, 3).map((x) => x.name)
     return t.where.inCinemas(ids.size, known)
   }
@@ -94,17 +102,17 @@ export function HomePanel(p: Props) {
       onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'start', behavior: 'smooth' })}
       placeholder={t.home.searchAll} aria-label={t.home.searchAria} />
   )
-  const strip = p.nowFilms.length > 0 && <NowStrip films={nowNear.slice(0, 24)} onOpen={p.onOpenNow} />
+  const strip = nowNear.length > 0 && <NowStrip cinemas={nowNear} onOpen={p.onOpenNow} onOpenTheater={p.onOpenTheater} />
   if (q) return (
     <div className="stack home-found">
       {search}
       {foundFilms.length > 0 && <h2 className="label">{t.where.now}</h2>}
-      {foundFilms.map(({ film: f, nearest }) => (
+      {foundFilms.map((f) => (
         <button key={f.key} type="button" className="row quiet film-row" onClick={() => p.onOpenNow(f.title)}>
           <Poster title={f.title} src={f.poster} className="sm" />
           <span className="row-text">
             <span className="row-title">{f.title}</span>
-            <span className="row-sub">{whereNow({ film: f, nearest })}</span>
+            <span className="row-sub">{whereNow(f)}</span>
           </span>
         </button>
       ))}
@@ -149,7 +157,7 @@ export function HomePanel(p: Props) {
       )}
 
       {visited.length > 0 && <h2 className="label">{t.home.yours}</h2>}
-      {visited.map((x) => (
+      {visited.length > 0 && <div key={`yours ${orderKey}`} className="stack fade-in">{visited.map((x) => (
         <button key={x.id} className="row" onClick={() => p.onOpenTheater(x.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && p.onHover(x.id)} onPointerLeave={() => p.onHover(null)} onFocus={() => p.onHover(x.id)} onBlur={() => p.onHover(null)}>
           <CinemaStamp theater={x} visited />
           <span className="row-text">
@@ -159,7 +167,7 @@ export function HomePanel(p: Props) {
           </span>
           <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>
         </button>
-      ))}
+      ))}</div>}
 
       {festivals.size > 0 && <h2 className="label">{t.festival.yours}</h2>}
       {[...festivals].sort((a, b) => b[1].length - a[1].length).map(([id, films]) => (
@@ -174,7 +182,7 @@ export function HomePanel(p: Props) {
       ))}
 
       <h2 className="label">{visited.length ? t.home.notYet : t.home.allCinemas}</h2>
-      {notYet.map(cinemaRow)}
+      <div key={`others ${orderKey}`} className="stack fade-in">{notYet.map(cinemaRow)}</div>
       {elsewhere > 0 && <p className="sub">{t.home.elsewhere(elsewhere)}</p>}
       {otherFestivals.length > 0 && <h2 className="label">{festivals.size ? t.festival.notYet : t.festival.label}</h2>}
       {otherFestivals.map(festivalRow)}
