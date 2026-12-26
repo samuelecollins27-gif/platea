@@ -18,10 +18,10 @@ const commons = (file: string, credit: string, license: string, caption?: string
 export const BRESCIA_THEATERS: Theater[] = [
   { id: 'eden', name: 'Nuovo Eden', city: 'Brescia', area: 'Centro storico', address: 'Via Nino Bixio 9', lat: 45.5444, lon: 10.21739, screens: 2, halls: [{ name: 'Sala 1', seats: 217 }, { name: 'Sala 2', seats: 38 }],
     programmeUrl: 'https://www.bresciamusei.com/musei-e-luoghi/cinema-nuovo-eden/agenda-cinema/' },
-  { id: 'moretto', name: 'Cinema Moretto', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 71', lat: 45.53545, lon: 10.22328, screens: 4 },
-  { id: 'sociale', name: 'Cinema Sociale', city: 'Brescia', area: 'Centro storico', address: 'Via Felice Cavallotti 20', lat: 45.53614, lon: 10.22021, screens: 1,
+  { id: 'moretto', name: 'Cinema Moretto', city: 'Brescia', area: 'Centro storico', address: 'Via Moretto 71', lat: 45.53545, lon: 10.22328, screens: 4, programmeUrl: 'https://www.ilregnodelcinema.com/moretto/index.php' },
+  { id: 'sociale', name: 'Cinema Sociale', city: 'Brescia', area: 'Centro storico', address: 'Via Felice Cavallotti 20', lat: 45.53614, lon: 10.22021, screens: 1, programmeUrl: 'https://www.ilregnodelcinema.com/sociale/index.php',
     photo: commons('Sociale_Brescia.jpg', 'BresciaCity', 'CC BY-SA 3.0', 'Teatro Sociale') },
-  { id: 'oz', name: 'Multisala Oz', city: 'Brescia', area: 'Chiesanuova', address: 'Via Sorbanella 12', lat: 45.5235, lon: 10.1781, screens: 10 },
+  { id: 'oz', name: 'Multisala Oz', city: 'Brescia', area: 'Chiesanuova', address: 'Via Sorbanella 12', lat: 45.5235, lon: 10.1781, screens: 10, programmeUrl: 'https://www.ilregnodelcinema.com/multisalaoz/index.php' },
   { id: 'santagiulia', name: 'Cinema Teatro Santa Giulia', city: 'Brescia', area: 'Villaggio Prealpino', address: 'Via Quinta 4', lat: 45.58258, lon: 10.23432, screens: 1 },
   { id: 'sereno', name: 'Cinema Sereno', city: 'Brescia', area: 'Villaggio Sereno', address: 'Traversa XII 158', lat: 45.51058, lon: 10.18694, screens: 1 },
   // closed since 16 January 2023 with the Freccia Rossa mall (Sam 2026-12-24): kept to log films seen there.
