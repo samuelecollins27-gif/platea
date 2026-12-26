@@ -17,7 +17,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
 /* ---------- layout: map pane + panel ---------- */
 .app { height: 100dvh; display: flex; flex-direction: column; }
 .top { flex-shrink: 0; height: calc(58px + env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 18px; padding-top: env(safe-area-inset-top); background: var(--bg); border-bottom: 1px solid var(--line); z-index: 10; }
-.brand { display: flex; align-items: baseline; gap: 8px; }
+/* the name takes you home; wider than it looks, so a thumb finds it */
+.brand { flex: none; pointer-events: auto; min-height: 44px; margin-left: -10px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font-family: inherit; line-height: inherit; cursor: pointer; }
+.brand:active { opacity: 0.7; }
 .logo { font-size: 25px; font-weight: 800; letter-spacing: -0.6px; color: var(--amber); }
 .tag { font-size: 14px; color: var(--muted); }
 .mono { font-family: var(--mono); font-size: 12px; }

@@ -8,7 +8,7 @@ const LANG_KEY = 'platea:lang'
 
 const it = {
   locale: 'it-IT',
-  aria: { sections: 'Sezioni', map: 'Mappa dei tuoi cinema' },
+  aria: { home: 'Platea, torna alla schermata principale', sections: 'Sezioni', map: 'Mappa dei tuoi cinema' },
   crash: { title: 'Qualcosa si è inceppato', text: 'I tuoi film sono al sicuro. Riapri Platea dalla pagina iniziale.', reopen: 'Riapri Platea' },
   storageFull: 'Spazio pieno su questo dispositivo: le ultime modifiche non sono salvate qui. Togli qualche foto dei cinema per fare posto.',
   seats: {
@@ -484,7 +484,7 @@ export type Dict = typeof it
 
 const en: Dict = {
   locale: 'en-GB',
-  aria: { sections: 'Sections', map: 'Map of your cinemas' },
+  aria: { home: 'Platea, back to the main screen', sections: 'Sections', map: 'Map of your cinemas' },
   crash: { title: 'Something jammed', text: 'Your films are safe. Reopen Platea from the home page.', reopen: 'Reopen Platea' },
   storageFull: 'This device is out of space: your latest changes are not saved here. Remove some cinema photos to make room.',
   seats: {
