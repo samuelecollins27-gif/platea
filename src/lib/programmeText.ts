@@ -1,5 +1,4 @@
 import type { Lang } from '../i18n'
-import { niceTitle } from './showtimes'
 
 /** Genres as the cinemas' sites write them, for the English app. */
 const GENRES: Record<string, string> = {
@@ -21,13 +20,4 @@ const GENRES_IT: Record<string, string> = {
 export function genreLabel(genre: string | undefined, lang: Lang): string {
   const first = (genre ?? '').split(',')[0].trim()
   return (lang === 'en' ? GENRES : GENRES_IT)[first.toLowerCase()] ?? first
-}
-
-/** The cinema's version label ("O.V. sub ita", "OSPITE IN SALA"), in the app's language. */
-export function versionLabel(v: string, lang: Lang): string {
-  if (lang === 'it') return niceTitle(v)
-  if (/ospite in sala/i.test(v)) return 'Guest in attendance'
-  if (/film in inglese/i.test(v)) return 'In English'
-  const en = v.replace(/o\.\s?v\.\s*sub\.?\s*ita\w*/i, 'original version, Italian subtitles').replace(/o\.\s?v\./i, 'original version').replace(/versione originale/i, 'original version')
-  return en === v ? niceTitle(v) : en.replace(/^o/, 'O')
 }

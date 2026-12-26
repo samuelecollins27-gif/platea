@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatFromVersion } from './showtimes'
-import { genreLabel, versionLabel } from './programmeText'
+import { genreLabel } from './programmeText'
 import { isReRelease } from './format'
 import { pickFilm, cleanTitle } from './filmId'
 
@@ -22,11 +22,6 @@ describe('programme labels', () => {
     expect(genreLabel('Fantascienza, Azione', 'it')).toBe('Fantascienza')
     expect(genreLabel('Adventure, Comedy', 'it')).toBe('Avventura')
     expect(genreLabel(' ', 'en')).toBe('')
-  })
-  it('translates version labels in English', () => {
-    expect(versionLabel('70mm Energia O.V. sub ita', 'en')).toBe('70mm Energia original version, Italian subtitles')
-    expect(versionLabel('OSPITE IN SALA', 'en')).toBe('Guest in attendance')
-    expect(versionLabel('OSPITE IN SALA', 'it')).toBe('Ospite in Sala')
   })
 })
 
