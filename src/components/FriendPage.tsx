@@ -5,6 +5,7 @@ import type { Screening, Theater } from '../types'
 import { festivalFullName, isPlaced, keyFestival, placeKey } from '../lib/festivals'
 import { StatsView } from './StatsView'
 import type { StatPick } from '../lib/stats'
+import { useFilmName } from '../lib/filmTitle'
 import { Poster } from './Poster'
 import { Stub } from './Stub'
 
@@ -37,7 +38,8 @@ interface Props {
 export function FriendPage({ username, screenings, theaters, together, onOpenTogether, state, theaterId, tab, onTab, onOpenFestival, onPickTheater, onOpenFilm, onPick, fromFilm, onBack, onRemove }: Props) {
   const { t } = useI18n()
   const tf = t.friends
-  const name = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
+  const name = useFilmName()
+  const placeName = (id: string | null) => { const f = keyFestival(id); return f ? festivalFullName(f) : cinema(id) }
   const cinema = (id: string | null) => theaters.find((x) => x.id === id)?.name ?? ''
   const placed = (screenings ?? []).filter(isPlaced).sort((a, b) => b.date.localeCompare(a.date))
   const year = String(new Date().getFullYear())
@@ -75,7 +77,7 @@ export function FriendPage({ username, screenings, theaters, together, onOpenTog
                 {(allTogether ? together : together.slice(0, 3)).map(({ film: s, theirs }, i) => (
                   <button key={s.id} type="button" className={`moment${i > 2 ? ' stagger' : ''}`} onClick={() => onOpenTogether(s.id, theirs)}>
                     <Poster title={s.title} year={s.year} src={s.poster} />
-                    <span><b>{s.title}</b><small>{fmtDate(s.date, t)}</small>{theirs && <i>{tf.onlyTheirs}</i>}</span>
+                    <span><b>{name(s)}</b><small>{fmtDate(s.date, t)}</small>{theirs && <i>{tf.onlyTheirs}</i>}</span>
                   </button>
                 ))}
               </div>
@@ -87,7 +89,7 @@ export function FriendPage({ username, screenings, theaters, together, onOpenTog
               <h2 className="label">{tf.topCinemas}</h2>
               {(allCinemas ? top : top.slice(0, 3)).map(([id, n], i) => (
                 <button key={id} className={`row${i > 2 ? ' stagger' : ''}`} onClick={() => onPickTheater(id)}>
-                  <span className="row-text"><span className="row-title">{name(id)}</span></span>
+                  <span className="row-text"><span className="row-title">{placeName(id)}</span></span>
                   <span className="row-count">{n}</span>
                 </button>
               ))}
@@ -95,7 +97,7 @@ export function FriendPage({ username, screenings, theaters, together, onOpenTog
             </section>
           )}
           <section className="stack">
-            <h2 className="label">{theaterId ? tf.atCinema(name(theaterId)) : tf.recent}</h2>
+            <h2 className="label">{theaterId ? tf.atCinema(placeName(theaterId)) : tf.recent}</h2>
             {theaterId && <button className="link" onClick={() => onPickTheater(null)}>‹ {tf.showAll}</button>}
             {shown.map((s) => <Stub key={s.id} screening={s} theaterName={theaterId ? undefined : cinema(s.theaterId)} onClick={() => onOpenFilm(s.id)} />)}
           </section>

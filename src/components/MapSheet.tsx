@@ -3,6 +3,7 @@ import { fmtDate, stars, useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
 import { byEdition } from '../lib/festivals'
 import { useKept } from '../lib/kept'
+import { useFilmName } from '../lib/filmTitle'
 import { Poster } from './Poster'
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 /** The card that opens over the map when you tap a cinema: the films seen there, each one tappable. */
 export function MapSheet({ theater: th, films, festival, onClose, onOpenFilm, onOpenTheater }: Props) {
   const { t } = useI18n()
+  const name = useFilmName()
   // back from a film, its poster is still in sight in the row
   const row = useRef<HTMLDivElement>(null)
   const [rowAt, setRowAt] = useKept(`sheet-${th.id}`, () => 0)
@@ -39,7 +41,7 @@ export function MapSheet({ theater: th, films, festival, onClose, onOpenFilm, on
             ...list.map((s) => (
             <button key={s.id} type="button" className="map-sheet-film" onClick={() => { setRowAt(row.current?.scrollLeft ?? 0); onOpenFilm(s.id) }}>
               <Poster title={s.title} year={s.year} src={s.poster} />
-              <b>{s.title}</b>
+              <b>{name(s)}</b>
               <small>{fmtDate(s.date, t)}{s.rating ? <> · <span className="amber">{stars(s.rating, t)}</span></> : null}</small>
             </button>
             )),

@@ -8,6 +8,7 @@ import type { Screening, Theater } from '../types'
 import { ImportError, adoptTranslated, importDiary, readDiaryFile, tagsAreRead, type ImportReport } from '../lib/letterboxd'
 import { sameOnTmdb } from '../lib/filmId'
 import { fmtDate, stars, useI18n } from '../i18n'
+import { useFilmName } from '../lib/filmTitle'
 import { Poster } from './Poster'
 
 interface ImportProps {
@@ -109,11 +110,12 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
   const rows = useRef<HTMLDivElement>(null)
   useSlidingRows(rows)
   const { t } = useI18n()
+  const name = useFilmName()
   const [query, setQuery] = useKept('query', () => '')
   const [sel, setSel] = useState<Set<string>>(new Set())
   const allUnplaced = screenings.filter((s) => !isPlaced(s)).sort((a, b) => b.date.localeCompare(a.date))
   const q = query.trim().toLowerCase()
-  const unplaced = q ? allUnplaced.filter((s) => s.title.toLowerCase().includes(q) || String(s.year ?? '').includes(q)) : allUnplaced
+  const unplaced = q ? allUnplaced.filter((s) => [s.title, name(s)].some((x) => x.toLowerCase().includes(q)) || String(s.year ?? '').includes(q)) : allUnplaced
   const selected = [...sel].filter((id) => allUnplaced.some((s) => s.id === id))
   const toggle = (id: string) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const custom = customFestivals(screenings)
@@ -136,16 +138,16 @@ export function PileView({ theaters, screenings, onPlace, onPlaceMany, onIgnore,
       <div className="pile" ref={rows}>
         {unplaced.map((s) => (
           <div key={s.id} className={`pile-row${sel.has(s.id) ? ' on' : ''}`}>
-            <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={t.import.selectAria(s.title)} />
+            <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} aria-label={t.import.selectAria(name(s))} />
             <button type="button" className="pile-text" onClick={() => onOpenFilm(s.id)}>
               <Poster title={s.title} year={s.year} src={s.poster} className="pile-poster" />
               <span className="pile-words">
-                <span className="pile-title">{s.title} <span className="year">{s.year}</span></span>
+                <span className="pile-title">{name(s)} <span className="year">{s.year}</span></span>
                 <span className="pile-meta">{fmtDate(s.date, t)}{s.rating ? ` · ${stars(s.rating, t)}` : ''}</span>
               </span>
             </button>
-            <button type="button" className="pile-select" aria-haspopup="dialog" aria-label={`${s.title}: ${t.import.where}`} onClick={() => choose([s.id])}>{t.log.cinema}</button>
-            <button type="button" className="pile-ignore" onClick={() => onIgnore(s.id)} aria-label={t.import.ignoreAria(s.title)} title={t.import.ignore}>✕</button>
+            <button type="button" className="pile-select" aria-haspopup="dialog" aria-label={`${name(s)}: ${t.import.where}`} onClick={() => choose([s.id])}>{t.log.cinema}</button>
+            <button type="button" className="pile-ignore" onClick={() => onIgnore(s.id)} aria-label={t.import.ignoreAria(name(s))} title={t.import.ignore}>✕</button>
           </div>
         ))}
       </div>
