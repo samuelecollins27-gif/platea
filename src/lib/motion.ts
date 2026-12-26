@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 
 export const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const EASE = 'cubic-bezier(0.25, 0.8, 0.25, 1)'
@@ -53,3 +53,32 @@ export function smoothDetails(e: MouseEvent) {
   }
 }
 const margins = (el: Element) => { const s = getComputedStyle(el); return parseFloat(s.marginTop) + parseFloat(s.marginBottom) }
+
+/** A row that slides sideways can also be dragged with the mouse; a drag doesn't count as a click on what is under it. */
+export function useMouseDrag(row: RefObject<HTMLElement | null>) {
+  const at = useRef<{ x: number; left: number; moved: boolean } | null>(null)
+  const dragged = useRef(false)
+  return {
+    onPointerDown: (e: ReactPointerEvent) => {
+      dragged.current = false
+      if (e.pointerType === 'mouse' && e.button === 0 && row.current) at.current = { x: e.clientX, left: row.current.scrollLeft, moved: false }
+    },
+    onPointerMove: (e: ReactPointerEvent) => {
+      const d = at.current
+      if (!d || !row.current) return
+      // the button was let go outside the window
+      if (!(e.buttons & 1)) { at.current = null; return }
+      if (!d.moved) {
+        if (Math.abs(e.clientX - d.x) < 6) return
+        d.moved = dragged.current = true
+        row.current.setPointerCapture(e.pointerId)
+      }
+      row.current.scrollLeft = d.left - (e.clientX - d.x)
+    },
+    onPointerUp: () => { at.current = null },
+    onPointerCancel: () => { at.current = null },
+    onClickCapture: (e: ReactMouseEvent) => { if (dragged.current) { dragged.current = false; e.preventDefault(); e.stopPropagation() } },
+    // the browser would pick up the poster instead
+    onDragStart: (e: ReactDragEvent) => e.preventDefault(),
+  }
+}
