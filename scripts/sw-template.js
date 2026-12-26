@@ -1,6 +1,5 @@
 /* Platea offline: the app and the last programme it saw. Written at build time by vite.config.ts. */
 const CACHE = 'platea-app-__VERSION__'
-const FONTS = 'platea-fonts'
 // seating plans: their names change with their content, so they outlive a new version of the app
 const PLANS = 'platea-plans'
 const FILES = __FILES__
@@ -11,8 +10,9 @@ self.addEventListener('install', (e) => {
 })
 
 self.addEventListener('activate', (e) => {
+  // platea-fonts: the letters came from Google until 2026-12
   e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('platea-app-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then((ks) => Promise.all(ks.filter((k) => (k.startsWith('platea-app-') && k !== CACHE) || k === 'platea-fonts').map((k) => caches.delete(k))))
     .then(() => self.clients.claim()))
 })
 
@@ -60,8 +60,6 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET') return
   const url = req.url
-  if (/^https:\/\/fonts\.gstatic\.com\//.test(url)) return e.respondWith(saved(req, FONTS))
-  if (/^https:\/\/fonts\.googleapis\.com\//.test(url)) return e.respondWith(saved(new Request(url, { mode: 'cors', credentials: 'omit' }), FONTS))
   if (!url.startsWith(ROOT)) return
   const path = url.slice(ROOT.length).split(/[?#]/)[0]
   if (path === 'version.json' || path === 'sw.js') return
