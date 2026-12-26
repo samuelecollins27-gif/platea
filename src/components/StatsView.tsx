@@ -1,12 +1,12 @@
 import { safeSet } from '../lib/storage'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
 import type { Friend } from '../lib/friends'
 import { companionsOf } from '../lib/together'
 import { type StatPick, isCounted, overLastYear, topRated, undatedMoments, yearStats } from '../lib/stats'
 import { fmtHours } from '../lib/format'
-import { useFilmFacts } from '../lib/filmInfo'
+import { lookingUp, useFilmFacts } from '../lib/filmInfo'
 import { fmtDate, fmtDecimal, stars, useI18n } from '../i18n'
 import { festivalFullName, isPlaced } from '../lib/festivals'
 import { Poster } from './Poster'
@@ -23,11 +23,13 @@ interface Props {
   onPick: (pick: StatPick, year: number | 'all') => void
   /** your friends, for the films seen together; absent on a friend's statistics, where who they went with stays private */
   friends?: Friend[]
+  /** running times found for films that had none, by screening id, to be kept in the diary; absent for a friend's */
+  onRuntimes?: (found: Record<string, number>) => void
   /** a friend's statistics, inside their page: worded about them, without a title or their films still to place */
   theirs?: boolean
 }
 
-export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, onPick, friends, theirs }: Props) {
+export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, onPick, friends, onRuntimes, theirs }: Props) {
   const { t } = useI18n()
   const ts = theirs ? { ...t.stats, ...t.friends.stats } : t.stats
   const ids = new Set(theaters.map((t) => t.id))
@@ -44,9 +46,17 @@ export function StatsView({ screenings, theaters, onOpenFilm, onOpenFestival, on
   for (const s of counted) { const y = Number(s.date.slice(0, 4)); perYearN.set(y, (perYearN.get(y) ?? 0) + 1) }
   const more = all ? null : overLastYear(year, perYearN)
 
-  // real running times (Wikidata, else TMDb) and directors (cached on the device, filled in the background)
-  const facts = useFilmFacts(st.list)
+  // real running times (kept in the diary once found) and directors, filled in the background:
+  // this period's films first, then the rest of your own, so the other years are ready too
+  const facts = useFilmFacts(theirs ? st.list : [...st.list, ...counted])
   const info = (s: Screening) => facts.get(`${s.title.toLowerCase()}|${s.year ?? ''}`)
+  const found = onRuntimes ? counted.flatMap((s): [string, number][] => { const min = s.runtime ? undefined : info(s)?.runtime; return min ? [[s.id, min]] : [] }) : []
+  // a few at a time: each save also goes to the account
+  const toKeep = found.length >= 10 || !lookingUp() ? found.map(([id]) => id).join() : ''
+  useEffect(() => {
+    if (toKeep) onRuntimes?.(Object.fromEntries(found))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toKeep])
   let minutes = 0, unknown = 0
   const directors = new Map<string, number>()
   for (const s of st.list) {

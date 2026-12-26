@@ -558,7 +558,7 @@ export default function App() {
       break
     }
     case 'stats':
-      screen = <StatsView screenings={shared} friends={friends.friends} theaters={data.theaters} onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'stats' } })} onOpenFestival={(id) => go({ name: 'festival', id })} onPick={(pick, year) => go({ name: 'statFilms', pick, year })} />
+      screen = <StatsView screenings={shared} onRuntimes={(found) => dispatch({ type: 'runtimes', found })} friends={friends.friends} theaters={data.theaters} onOpenFilm={(id) => go({ name: 'film', id, from: { name: 'stats' } })} onOpenFestival={(id) => go({ name: 'festival', id })} onPick={(pick, year) => go({ name: 'statFilms', pick, year })} />
       break
     case 'statFilms': {
       const v = view

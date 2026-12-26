@@ -20,8 +20,12 @@ export interface FilmInfo {
 // v3: v2 could hold a sequel's facts (e.g. Beyond the Spider-Verse for Across)
 const KEY = 'platea:filminfo:v3'
 try { localStorage.removeItem('platea:filminfo:v2') } catch { /* no storage */ }
-const cacheGet = (k: string): FilmInfo | null | undefined => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}')[k] } catch { return undefined } }
+// what was found since the app opened: still there when the device has no room to cache it
+const memInfo: Record<string, FilmInfo | null> = {}
+const infoAll = (): Record<string, FilmInfo | null> => { try { return { ...JSON.parse(localStorage.getItem(KEY) ?? '{}'), ...memInfo } } catch { return memInfo } }
+const cacheGet = (k: string): FilmInfo | null | undefined => infoAll()[k]
 const cacheSet = (k: string, v: FilmInfo | null) => {
+  memInfo[k] = v
   try { const all = JSON.parse(localStorage.getItem(KEY) ?? '{}'); all[k] = v; localStorage.setItem(KEY, JSON.stringify(all)) } catch { /* storage full */ }
 }
 
@@ -159,11 +163,12 @@ export function useFilmPlot(title: string, year?: number): Plot | null | undefin
 /* ---------- facts for many films at once (stats: real running times, directors) ---------- */
 
 const RT_KEY = 'platea:runtime:v1'
-const rtAll = (): Record<string, number | null> => { try { return JSON.parse(localStorage.getItem(RT_KEY) ?? '{}') } catch { return {} } }
-const rtSet = (k: string, v: number | null) => { try { const all = rtAll(); all[k] = v; localStorage.setItem(RT_KEY, JSON.stringify(all)) } catch { /* storage full */ } }
+const memRt: Record<string, number | null> = {}
+const rtAll = (): Record<string, number | null> => { try { return { ...JSON.parse(localStorage.getItem(RT_KEY) ?? '{}'), ...memRt } } catch { return memRt } }
+const rtSet = (k: string, v: number | null) => { memRt[k] = v; try { const all = rtAll(); all[k] = v; localStorage.setItem(RT_KEY, JSON.stringify(all)) } catch { /* storage full */ } }
 const filmKey = (f: { title: string; year?: number }) => `${f.title.toLowerCase()}|${f.year ?? ''}`
 
-type Job = { kind: 'info'; k: string; title: string; year?: number; lang: Lang } | { kind: 'runtime'; k: string; title: string; year?: number }
+type Job = { kind: 'info'; k: string; title: string; year?: number; lang: Lang; timed: boolean } | { kind: 'runtime'; k: string; title: string; year?: number }
 const queue: Job[] = []
 const queued = new Set<string>()
 const listeners = new Set<() => void>()
@@ -176,23 +181,28 @@ async function drain() {
     const job = queue.shift()!
     try {
       if (job.kind === 'info') {
-        const info = await lookup(job.title, job.year, job.lang)
-        cacheSet(job.k, info)
+        // Wikipedia can't be reached (it limits many requests in a row): the running time can still come from TMDb
+        const info = await lookup(job.title, job.year, job.lang).catch(() => undefined)
+        if (info !== undefined) cacheSet(job.k, info)
         // Wikidata has no running time: ask TMDb right away
-        if (!info?.runtime && rtAll()[filmKey(job)] === undefined) rtSet(filmKey(job), await tmdbRuntime(job.title, job.year))
+        if (!info?.runtime && !job.timed && rtAll()[filmKey(job)] === undefined) rtSet(filmKey(job), await tmdbRuntime(job.title, job.year))
       } else rtSet(job.k, await tmdbRuntime(job.title, job.year))
     } catch { /* offline: try again next visit */ }
     listeners.forEach((f) => f())
     await new Promise((r) => setTimeout(r, 250))
   }
   running = false
+  listeners.forEach((f) => f())
 }
+
+/** Films are still being looked up. */
+export const lookingUp = () => running
 
 /**
  * Cached film facts for a list of films; looks up the missing ones in the background, one at a time.
- * Running times come from Wikidata, else TMDb; a film neither knows has no runtime (never a guess).
+ * Running times come from the diary when it has them, else Wikidata, else TMDb; a film neither knows has no runtime (never a guess).
  */
-export function useFilmFacts(films: { title: string; year?: number }[]): Map<string, FilmInfo | null> {
+export function useFilmFacts(films: { title: string; year?: number; runtime?: number }[]): Map<string, FilmInfo | null> {
   const { lang } = useI18n()
   const [, bump] = useState(0)
   useEffect(() => {
@@ -203,11 +213,11 @@ export function useFilmFacts(films: { title: string; year?: number }[]): Map<str
   const keyOf = (f: { title: string; year?: number }) => `${lang}|${filmKey(f)}`
   const sig = films.map(keyOf).join('\n')
   useEffect(() => {
-    const rts = rtAll()
+    const rts = rtAll(), infos = infoAll()
     for (const f of films) {
-      const k = keyOf(f), info = cacheGet(k)
-      if (info === undefined) { if (!queued.has(k)) { queued.add(k); queue.push({ kind: 'info', k, title: f.title, year: f.year, lang }) } }
-      else if (!info?.runtime && rts[filmKey(f)] === undefined && !queued.has(`rt|${filmKey(f)}`)) {
+      const k = keyOf(f), info = infos[k]
+      if (info === undefined) { if (!queued.has(k)) { queued.add(k); queue.push({ kind: 'info', k, title: f.title, year: f.year, lang, timed: !!f.runtime }) } }
+      else if (!info?.runtime && !f.runtime && rts[filmKey(f)] === undefined && !queued.has(`rt|${filmKey(f)}`)) {
         queued.add(`rt|${filmKey(f)}`)
         queue.push({ kind: 'runtime', k: filmKey(f), title: f.title, year: f.year })
       }
@@ -215,15 +225,15 @@ export function useFilmFacts(films: { title: string; year?: number }[]): Map<str
     drain()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig])
-  let all: Record<string, FilmInfo | null> = {}
-  try { all = JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { /* ignore */ }
+  const all = infoAll()
   const rts = rtAll()
   const out = new Map<string, FilmInfo | null>()
   for (const f of films) {
     const k = keyOf(f), fk = filmKey(f)
     const info = k in all ? all[k] : undefined
-    const rt = rts[fk]
-    if (!info?.runtime && rt) out.set(fk, { ...(info ?? { title: f.title, directors: [], countries: [] }), runtime: rt })
+    // the diary's own first: the total must not change from one visit to the next
+    const rt = f.runtime ?? out.get(fk)?.runtime ?? info?.runtime ?? rts[fk]
+    if (rt) out.set(fk, { ...(info ?? { title: f.title, directors: [], countries: [] }), runtime: rt })
     else if (info !== undefined) out.set(fk, info)
   }
   return out
