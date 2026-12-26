@@ -1,7 +1,5 @@
 /* Platea offline: the app itself. Written at build time by vite.config.ts. */
 const CACHE = 'platea-app-__VERSION__'
-// seating plans: their names change with their content, so they outlive a new version of the app
-const PLANS = 'platea-plans'
 const FILES = __FILES__
 const ROOT = new URL('./', self.location).href
 
@@ -10,9 +8,9 @@ self.addEventListener('install', (e) => {
 })
 
 self.addEventListener('activate', (e) => {
-  // platea-fonts: the letters came from Google until 2026-12
+  // platea-fonts: the letters came from Google until 2026-12; platea-plans: the cinemas' seating plans, removed on 2026-12-26
   e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => (k.startsWith('platea-app-') && k !== CACHE) || k === 'platea-fonts').map((k) => caches.delete(k))))
+    .then((ks) => Promise.all(ks.filter((k) => (k.startsWith('platea-app-') && k !== CACHE) || k === 'platea-fonts' || k === 'platea-plans').map((k) => caches.delete(k))))
     .then(() => self.clients.claim()))
 })
 
@@ -64,7 +62,6 @@ self.addEventListener('fetch', (e) => {
   const path = url.slice(ROOT.length).split(/[?#]/)[0]
   if (path === 'version.json' || path === 'sw.js') return
   if (req.mode === 'navigate' && path !== 'privacy.html') return e.respondWith(app())
-  if (/^assets\/.*\.json$/.test(path)) return e.respondWith(saved(req, PLANS))
   if (path.startsWith('assets/')) return e.respondWith(saved(req, CACHE))
   if (FILES.includes(path)) return e.respondWith(fresh(req, './' + path))
 })

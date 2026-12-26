@@ -9,8 +9,7 @@ import { FilmTicket } from './FilmTicket'
 import { FilmPlot } from './FilmPlot'
 import { SeatView } from './SeatView'
 import { SeatMap } from './SeatMap'
-import { usePlans } from '../lib/plans'
-import { layoutFor, placeSeat, planFor } from '../lib/seats'
+import { layoutFor, placeSeat } from '../lib/seats'
 
 interface Props {
   /** the screening this page opened from; absent for a film in cinemas you haven't logged */
@@ -46,7 +45,6 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
   const name = useFilmName()
   const s: Pick<Screening, 'title' | 'year' | 'poster' | 'seat' | 'theaterId' | 'screen' | 'letterboxdUri'> & { id?: string } =
     screening ?? { title: film?.title ?? '', year: film?.year ?? others[0]?.year, poster: film?.poster ?? others[0]?.poster, theaterId: null, letterboxdUri: others[0]?.letterboxdUri }
-  const plans = usePlans(s.seat ? s.theaterId : null)
   const { info, loading } = useFilmInfo(s.title, s.year)
   const plot = useFilmPlot(s.title, s.year)
   const poster = s.poster ?? info?.poster
@@ -76,14 +74,14 @@ export function FilmPage({ screening, film, others, theaters, theirs, friends, m
       {children}
       {/* a Wikipedia summary only when TMDb has no plot: it is mostly about how the film was made */}
       {plot ? <FilmPlot text={plot.text} /> : plot === undefined || loading ? <p className="sub film-wait">{t.film.loading}</p> : info?.summary ? <FilmPlot text={info.summary} /> : <p className="sub">{t.film.noInfo}</p>}
-      {(plans === 'none' || plans === 'ready') && (() => {
+      {/* only in a hall you drew: without its seating, the place of a seat would be made up (the ticket has its name) */}
+      {(() => {
         const layout = layoutFor(theater(s.theaterId), s.screen)
-        const plan = planFor(s.theaterId, s.screen)
-        return placeSeat(s.seat, layout, plan) && (
+        return layout && placeSeat(s.seat, layout) && (
           <details className="film-seat">
             <summary><span>{theirs ? t.seats.titleTheirs : t.seats.title}</span><span>{t.seats.seat(s.seat!)}</span></summary>
-            <SeatView seat={s.seat!} layout={layout} plan={plan} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
-            <SeatMap layout={layout} plan={plan} seat={s.seat} />
+            <SeatView seat={s.seat!} layout={layout} title={[theater(s.theaterId)?.name, s.screen].filter(Boolean).join(' · ')} />
+            <SeatMap layout={layout} seat={s.seat} />
           </details>
         )
       })()}
