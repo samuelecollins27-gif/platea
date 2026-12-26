@@ -4,6 +4,7 @@ import './index.css'
 import './glass.css'
 import './log.css'
 import App from './App'
+import { AskHost } from './components/AskHost'
 import { Crash } from './components/Crash'
 import { LangProvider } from './i18n'
 import { takeScroll } from './lib/scrollKeep'
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
     <LangProvider>
       <Crash>
         <App />
+        <AskHost />
       </Crash>
     </LangProvider>
   </StrictMode>,

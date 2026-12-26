@@ -91,7 +91,7 @@ const it = {
     none: 'Tocca + e aggiungi un amico con il suo nome utente: vedrete a vicenda mappa e statistiche.',
     waiting: 'In attesa di risposta',
     cancel: 'Annulla',
-    removeConfirm: (u: string) => `Togliere @${u} dagli amici? Non vedrete più le vostre mappe e statistiche.`,
+    removeConfirm: (u: string) => ({ title: `Togliere @${u} dagli amici?`, text: 'Non vedrete più le vostre mappe e statistiche.', yes: 'Togli' }),
     remove: 'Togli dagli amici',
     errors: {
       noTable: 'Nel progetto Supabase mancano le tabelle degli amici: esegui lo script supabase/friends.sql.',
@@ -475,15 +475,15 @@ const it = {
     intro: 'Tutto resta su questo dispositivo, in questo browser. Ogni tanto scarica una copia di sicurezza: serve anche per spostare il diario su un altro telefono o computer.',
     download: 'Scarica',
     restore: 'Ripristina',
-    restoreConfirm: (n: number) => `Sostituire tutto con questa copia (${n} visioni)?`,
+    restoreConfirm: (n: number) => ({ title: 'Ripristinare questa copia?', text: `${n === 1 ? 'La visione' : `Le ${n} visioni`} della copia ${n === 1 ? 'prende' : 'prendono'} il posto di tutto quello che c’è ora.`, yes: 'Ripristina' }),
     restored: 'Copia ripristinata.',
     version: 'Versione',
     notBackup: 'Questo non è un file di copia di Platea.',
     erase: 'Cancella tutto da questo dispositivo',
-    eraseConfirm: 'Cancellare tutte le visioni da questo dispositivo?',
-    eraseConfirmSynced: 'Cancellare il diario da questo dispositivo e uscire? Resta nel tuo account e sugli altri dispositivi.',
+    eraseConfirm: { title: 'Cancellare tutto?', text: 'Tutte le visioni spariscono da questo dispositivo.', yes: 'Cancella' },
+    eraseConfirmSynced: { title: 'Cancellare il diario da questo dispositivo e uscire?', text: 'Resta nel tuo account e sugli altri dispositivi.', yes: 'Cancella ed esci' },
     eraseAccount: 'Cancella tutto anche dall’account',
-    eraseAccountConfirm: 'Cancellare tutte le visioni ovunque, dal tuo account e da tutti i tuoi dispositivi? Non si può annullare.',
+    eraseAccountConfirm: { title: 'Cancellare tutte le visioni ovunque?', text: 'Spariscono dal tuo account e da tutti i tuoi dispositivi. Non si può annullare.', yes: 'Cancella tutto' },
     language: 'Lingua',
   },
   toast: {
@@ -493,8 +493,9 @@ const it = {
     placedMany: (n: number, cinema: string) => `${cinema}: ${n === 1 ? 'aggiunto 1 film' : `aggiunti ${n} film`}.`,
     saved: (title: string, cinema: string | null) => (cinema ? `${cinema}: biglietto di ${title} salvato.` : `Biglietto di ${title} salvato.`),
     edited: 'Modifiche salvate.',
-    deleteConfirm: (title: string) => `Eliminare ${title}?`,
+    deleteConfirm: { title: 'Eliminare questo biglietto?', yes: 'Elimina', no: 'Tienilo' },
   },
+  ask: { cancel: 'Annulla' },
 }
 
 export type Dict = typeof it
@@ -584,7 +585,7 @@ const en: Dict = {
     none: 'Tap + and add a friend by username: you’ll see each other’s map and stats.',
     waiting: 'Waiting for an answer',
     cancel: 'Cancel',
-    removeConfirm: (u) => `Remove @${u} from friends? You’ll stop seeing each other’s maps and stats.`,
+    removeConfirm: (u) => ({ title: `Remove @${u} from friends?`, text: 'You’ll stop seeing each other’s maps and stats.', yes: 'Remove' }),
     remove: 'Remove friend',
     errors: {
       noTable: 'The Supabase project has no friends tables yet: run supabase/friends.sql.',
@@ -967,15 +968,15 @@ const en: Dict = {
     intro: 'Everything lives on this device, in this browser. Download a backup now and then, and use it to move your diary to another phone or computer.',
     download: 'Download',
     restore: 'Restore',
-    restoreConfirm: (n) => `Replace everything with this backup (${n} screenings)?`,
+    restoreConfirm: (n) => ({ title: 'Restore this backup?', text: `Its ${n} ${n === 1 ? 'screening replaces' : 'screenings replace'} everything that is here now.`, yes: 'Restore' }),
     restored: 'Backup restored.',
     version: 'Version',
     notBackup: 'That is not a Platea backup file.',
     erase: 'Erase everything on this device',
-    eraseConfirm: 'Erase all screenings on this device?',
-    eraseConfirmSynced: 'Erase the diary from this device and sign out? It stays in your account and on your other devices.',
+    eraseConfirm: { title: 'Erase everything?', text: 'All screenings disappear from this device.', yes: 'Erase' },
+    eraseConfirmSynced: { title: 'Erase the diary from this device and sign out?', text: 'It stays in your account and on your other devices.', yes: 'Erase, sign out' },
     eraseAccount: 'Erase everything from the account too',
-    eraseAccountConfirm: 'Erase all screenings everywhere, from your account and all your devices? This can’t be undone.',
+    eraseAccountConfirm: { title: 'Erase all screenings everywhere?', text: 'They disappear from your account and all your devices. This can’t be undone.', yes: 'Erase everything' },
     language: 'Language',
   },
   toast: {
@@ -985,8 +986,9 @@ const en: Dict = {
     placedMany: (n, cinema) => `${cinema}: added ${n} ${n === 1 ? 'film' : 'films'}.`,
     saved: (title, cinema) => (cinema ? `Stub saved. ${title} is now part of ${cinema}.` : `Stub saved: ${title}.`),
     edited: 'Saved.',
-    deleteConfirm: (title) => `Delete ${title}?`,
+    deleteConfirm: { title: 'Delete this ticket?', yes: 'Delete', no: 'Keep it' },
   },
+  ask: { cancel: 'Cancel' },
 }
 
 export const DICTS: Record<Lang, Dict> = { it, en }
