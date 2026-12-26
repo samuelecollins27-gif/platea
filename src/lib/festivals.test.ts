@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { festivalById, festivalFromTag, festivalLabel, FESTIVAL_PINS, FESTIVALS, festivalsFromSavedTags, searchFestivals, isPlaced, placeKey, resolveFestival } from './festivals'
 import { importDiary, plainCinemaTag, resolveCinema } from './letterboxd'
 import { yearStats } from './stats'
+import { isAbroad } from './abroad'
 import { ALL_THEATERS, isListed } from '../data/theaters'
 import type { Screening } from '../types'
 
@@ -91,7 +92,7 @@ describe('cinemas shown to everyone', () => {
     expect(['ariston', 'moderno', 'the space cinema bologna', 'latina'].map((x) => plainCinemaTag(x, ALL_THEATERS))).toEqual([null, null, null, null])
   })
   it('are the permanent ones of all Italy, each with an id and a position of its own', () => {
-    const shown = ALL_THEATERS.filter((t) => isListed(t))
+    const shown = ALL_THEATERS.filter((t) => isListed(t) && !isAbroad(t))
     expect(shown.length).toBeGreaterThan(1300)
     expect(shown.filter((t) => t.seasonal || t.event || t.hidden)).toEqual([])
     const outside = shown.filter((t) => !(t.lat > 35 && t.lat < 47.2 && t.lon > 6.6 && t.lon < 18.6)).map((t) => t.name)

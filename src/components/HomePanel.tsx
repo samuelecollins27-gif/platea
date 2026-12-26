@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { areaOf, isAbroad } from '../lib/abroad'
 import { findCinemas, matches } from '../lib/cinemaSearch'
 import { useKept } from '../lib/kept'
 import type { Screening, Theater } from '../types'
@@ -81,7 +82,7 @@ export function HomePanel(p: Props) {
       <CinemaStamp theater={x} visited={byTheater.has(x.id)} />
       <span className="row-text">
         <span className="row-title">{x.name}</span>
-        <span className="row-sub">{x.city !== 'Brescia' && x.area === x.city && x.address ? `${x.address}, ` : ''}{x.area}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}{away(x)}</span>
+        <span className="row-sub">{x.city !== 'Brescia' && !isAbroad(x) && x.area === x.city && x.address ? `${x.address}, ` : ''}{areaOf(x, lang)}{x.seasonal ? `, ${t.summerOnly}` : ''}{x.closed ? `, ${t.closedSince(x.closed)}` : ''}{away(x)}</span>
       </span>
     </button>
   )
@@ -175,7 +176,7 @@ export function HomePanel(p: Props) {
           <CinemaStamp theater={x} visited />
           <span className="row-text">
             <span className="row-title">{x.name}</span>
-            <span className="row-sub">{t.home.lastVisit(x.area, fmtDate(byTheater.get(x.id)![0].date, t))}{away(x)}</span>
+            <span className="row-sub">{t.home.lastVisit(areaOf(x, lang), fmtDate(byTheater.get(x.id)![0].date, t))}{away(x)}</span>
           </span>
           <span className="row-count" aria-label={t.theater.filmsHere}>{byTheater.get(x.id)!.length}</span>
         </button>

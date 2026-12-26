@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useI18n } from '../i18n'
 import type { Screening, Theater } from '../types'
 import { usePosition } from '../lib/position'
+import { areaOf, isAbroad } from '../lib/abroad'
 import { cinemaGroups, matches } from '../lib/cinemaSearch'
 import { FESTIVALS, festivalById, festivalFullName, festivalKey, searchFestivals } from '../lib/festivals'
 import { Sheet, type SheetRef } from './Sheet'
@@ -23,7 +24,7 @@ interface Props {
 
 /** Choosing a cinema: a list with a search on top, by name or town. */
 export function CinemaSheet({ ref, title, theaters, diary, value, none, festivals, onPick }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [query, setQuery] = useState('')
   const q = query.trim()
   const { from } = usePosition()
@@ -66,8 +67,8 @@ export function CinemaSheet({ ref, title, theaters, diary, value, none, festival
         {!q && none && row('', none)}
         {groups.map((g) => (
           <section key={g.city ?? ''}>
-            {!q && <h3>{g.city ?? t.log.yourCinemas}</h3>}
-            {g.cinemas.map((x) => row(x.id, x.name, g.city === null && !x.custom ? x.city : undefined))}
+            {!q && <h3>{g.city === null ? t.log.yourCinemas : isAbroad(g.cinemas[0]) ? areaOf(g.cinemas[0], lang) : g.city}</h3>}
+            {g.cinemas.map((x) => row(x.id, x.name, g.city === null && !x.custom ? (isAbroad(x) ? areaOf(x, lang) : x.city) : undefined))}
           </section>
         ))}
         {elsewhere > 0 && <p className="sub">{t.home.elsewhere(elsewhere)}</p>}

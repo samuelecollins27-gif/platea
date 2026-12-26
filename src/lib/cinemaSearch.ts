@@ -1,5 +1,6 @@
 import type { Screening, Theater } from '../types'
 import { km, type Point } from './distance'
+import { cityNames, isAbroad, searchText } from './abroad'
 
 /** lower case without accents, for searching */
 export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -10,21 +11,31 @@ export function matches(query: string, text: string) {
   return fold(query).split(/\s+/).every((w) => inside.includes(w))
 }
 
+/** What each cinema is searched by, worked out once: there are over two thousand, looked through at every letter typed. */
+const texts = new WeakMap<Theater, string>()
+function textOf(x: Theater) {
+  let s = texts.get(x)
+  if (s === undefined) texts.set(x, (s = fold(searchText(x))))
+  return s
+}
+
 export interface CinemaGroup { /** a town, or null for your own cinemas and for the results of a search */ city: string | null; cinemas: Theater[] }
 
 const byName = (a: Theater, b: Theater) => a.name.localeCompare(b.name, 'it')
 
-/** What a list shows at most, out of the many hundreds of cinemas in Italy: the others come up in the search. */
+/** What a list shows at most, out of the many hundreds of cinemas there are: the others come up in the search. */
 export const MOST = 60
 
-/** The cinemas a search finds: those of the town typed first ("roma" is the city before the many "Cinema Roma"), then by `order`, the main ones and the name. */
+/** The cinemas a search finds: those of the town typed first ("roma" is the city before the many "Cinema Roma"), then by `order`, those in Italy, the main ones and the name. */
 export function findCinemas(theaters: Theater[], query: string, order: (a: Theater, b: Theater) => number): Theater[] {
   const q = fold(query.trim())
   if (!q) return []
-  const inTown = (x: Theater) => (fold(x.city) === q ? 0 : 1)
+  const inTown = (x: Theater) => (cityNames(x).some((c) => fold(c) === q) ? 0 : 1)
   const main = (x: Theater) => (x.listed || x.main ? 0 : 1)
-  return theaters.filter((x) => matches(q, `${x.name} ${x.city} ${x.area}`))
-    .sort((a, b) => inTown(a) - inTown(b) || order(a, b) || main(a) - main(b) || byName(a, b))
+  const words = q.split(/\s+/)
+  const abroad = (x: Theater) => (isAbroad(x) ? 1 : 0)
+  return theaters.filter((x) => { const text = textOf(x); return words.every((w) => text.includes(w)) })
+    .sort((a, b) => inTown(a) - inTown(b) || order(a, b) || abroad(a) - abroad(b) || main(a) - main(b) || byName(a, b))
     .slice(0, MOST)
 }
 

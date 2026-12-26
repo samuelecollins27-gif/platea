@@ -5,6 +5,7 @@ import { safeSet } from './storage'
 import JSZip from 'jszip'
 import { parseCSV } from './csv'
 import { fromLongList } from '../data/theaters'
+import { cityNames } from './abroad'
 import type { Screening, Theater } from '../types'
 
 export interface ImportReport {
@@ -121,8 +122,9 @@ const spellings = new WeakMap<Theater, { id: string; names: Set<string> }>()
 function spelled(t: Theater) {
   let s = spellings.get(t)
   if (!s) {
-    // the list of all Italy has dozens of "Cinema Italia" and "Eden": those match only with their town ("eden prato")
-    const names = !t.id.startsWith('it-') || t.main ? [t.name] : [`${t.name} ${t.city}`, t.name].filter((n) => slug(n).includes(slug(t.city)))
+    // the lists of all Italy and of the world have dozens of "Cinema Italia" and "Odeon": those match only with their town ("eden prato")
+    const towns = cityNames(t)
+    const names = !/^(it|w)-/.test(t.id) || t.main ? [t.name] : [...towns.map((c) => `${t.name} ${c}`), ...(towns.some((c) => slug(t.name).includes(slug(c))) ? [t.name] : [])]
     s = { id: slug(t.id), names: new Set(names.flatMap((n) => [`=${slug(n)}`, `~${short(n)}`])) }
     spellings.set(t, s)
   }
